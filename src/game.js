@@ -1686,6 +1686,9 @@ export class Game {
     this.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.12, 0xffd27a, 0.06);
     this.particles.smoke.spawn(_v2, { x: 0, y: 0.4, z: 0 }, 0.15, 0x9a9a92, 0.8);
     this.audio.rifle(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
+    // A man running across open ground behind our line is a tempting target.
+    if (burst === 0) e.runTarget = this.pickRunner(e);
+    if (e.runTarget && e.runTarget.alive) { this.shootRunner(e, e.runTarget); return; }
     const st = e.target;
     let p = (0.1 + this.wave * 0.012) * THREE.MathUtils.clamp(1.2 - dist / 120, 0.15, 1.2);
     if (dist < 8) p = 0.65;
@@ -1709,6 +1712,39 @@ export class Game {
         this.particles.dirt(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6));
       }
     }, delay * 1000);
+  }
+
+  /** Maybe pick a replacement on his way up as this rifleman's target. */
+  pickRunner(e) {
+    let best = null, bd = e.weapon === 'smg' ? 45 : 130;
+    for (const r of this.runners) {
+      if (!r.alive) continue;
+      const d = r.pos.distanceTo(e.pos);
+      if (d < bd) { bd = d; best = r; }
+    }
+    if (!best) return null;
+    // Their own nest's crew is still shooting back: they usually keep their heads on that.
+    const chance = e.target.crew.alive && !e.target.overrun ? 0.3 : 0.75;
+    return Math.random() < chance * (0.5 + e.pers.aggression * 0.5) ? best : null;
+  }
+
+  shootRunner(e, r) {
+    const d = r.pos.distanceTo(e.pos);
+    let p = (0.14 + this.wave * 0.01) * THREE.MathUtils.clamp(1.2 - d / 120, 0.15, 1.1);
+    if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - d / 45, 0.08, 1) * 0.5;
+    if (e.state === 'kneel' || e.prone) p *= 1.15;
+    if (e.suppress > 1) p *= 0.4;
+    p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
+    p *= 0.45 + 0.55 * this.weather.visibility;
+    p *= r.duckT > 0 ? 0.3 : 0.75; // flat on the ground, or a moving target
+    const willHit = Math.random() < p;
+    const aim = { aimPos: new THREE.Vector3(r.pos.x, r.pos.y + 1.1, r.pos.z) };
+    if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, aim, willHit);
+    const from = e.pos.clone();
+    setTimeout(() => {
+      if (this.over || !r.alive) return;
+      if (willHit) r.shot(from); else r.nearMiss();
+    }, d / 700 * 1000);
   }
 
   throwGrenade(e) {

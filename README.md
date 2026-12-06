@@ -64,8 +64,10 @@ the sounds are made with WebAudio.
     along the line toward the next nest. Between waves lost nests are retaken.
   - **Reinforcements**: about 12 s after a crew is killed (at once between waves) a
     replacement, usually a green recruit, runs up from the rear and takes over the gun. The
-    nest's card reads "relief coming" meanwhile. Shells landing nearby make him hit the dirt;
-    a close one kills him, and another is sent.
+    nest's card reads "relief coming" meanwhile. Enemy riflemen and SMG gunners in range
+    take shots at him, especially once the nest has gone quiet: a hit drops him for a moment
+    and he limps on slower; a second usually kills him. Near misses and shells landing nearby
+    make him hit the dirt; a close shell kills him. Then another is sent.
 - **Medics** (white armband, unarmed, worth no points) run out for men who are down and
   can't get back on their own, dress the wound, then drag them back to their lines by the
   collar. Shoot either man and the stretcher party falls apart. Your crews leave them alone.

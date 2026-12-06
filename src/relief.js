@@ -5,8 +5,8 @@ import { crewLabel } from './stations.js';
 
 // Friendly reinforcements: when a nest falls silent a replacement gunner is sent up from the
 // rear. He runs forward across our own ground (zig-zagging, ducking when shells land close)
-// and takes over the gun when he gets there. Shells and mortar bombs can kill him on the way,
-// and then another is sent.
+// and takes over the gun when he gets there. Enemy riflemen take shots at him in the open, and
+// shells and mortar bombs can kill him on the way; then another is sent.
 
 const START_Z = 17;
 
@@ -17,6 +17,7 @@ export class ReliefRunner {
     this.pos = new THREE.Vector3(x, heightAt(x, START_Z), START_Z + Math.random() * 2.5);
     this.speed = (fast ? 4.8 : 3.9) + Math.random() * 0.5; // loaded down with ammunition
     this.phase = Math.random() * 6; this.zig = 0; this.zigT = 0; this.duckT = 0;
+    this.hp = 100; this.wounded = false;
     this.rig = buildSoldier({ ally: true, weapon: 'rifle', scale: 0.95 + Math.random() * 0.1 });
     this.rig.root.position.copy(this.pos);
     game.scene.add(this.rig.root);
@@ -46,7 +47,7 @@ export class ReliefRunner {
     if (this.zigT <= 0) { this.zigT = 0.7 + Math.random() * 1.3; this.zig = (Math.random() - 0.5) * 0.7; }
     let hx = dx / d, hz = dz / d;
     if (d > 8) { hx += -hz * this.zig; hz += hx * this.zig; const l = Math.hypot(hx, hz); hx /= l; hz /= l; }
-    let sp = this.speed * (d < 4 ? 0.6 : 1) * (1 - g.weather.mud * 0.3);
+    let sp = this.speed * (d < 4 ? 0.6 : 1) * (1 - g.weather.mud * 0.3) * (this.wounded ? 0.6 : 1);
     if (waterLevel(this.pos.x, this.pos.z) > heightAt(this.pos.x, this.pos.z)) sp *= 0.45;
     this.pos.x += hx * sp * dt; this.pos.z += hz * sp * dt;
     this.pos.y = heightAt(this.pos.x, this.pos.z);
@@ -69,14 +70,40 @@ export class ReliefRunner {
   /** Caught by a blast on the way up. */
   blast(center, power) {
     if (!this.alive) return;
-    const g = this.game;
-    this.alive = false;
     const v = new THREE.Vector3(this.pos.x - center.x, 0, this.pos.z - center.z).normalize().multiplyScalar(power * 0.6);
     v.y = power * 0.5;
-    g.ragdolls.push(new Ragdoll(this.rig, g.world, g.scene, g.bodyMat, v));
+    this.die(v, 'was killed on the way up');
+  }
+
+  /** Hit by a rifle or SMG round fired from `from`. */
+  shot(from) {
+    if (!this.alive) return;
+    const g = this.game;
+    const dir = new THREE.Vector3(this.pos.x - from.x, 0, this.pos.z - from.z).normalize();
+    g.particles.blood(new THREE.Vector3(this.pos.x, this.pos.y + 1.1, this.pos.z), dir);
+    const pd = this.pos.distanceTo(g.playerPos);
+    if (pd < 60) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.95);
+    this.hp -= 40 + Math.random() * 35;
+    if (this.hp <= 0) { this.die(dir.multiplyScalar(3).setY(1), 'was shot on the way up'); return; }
+    // Wounded: down for a moment, then on at a limp.
+    this.wounded = true;
+    this.duckT = Math.max(this.duckT, 0.9 + Math.random() * 0.8);
+  }
+
+  /** A round cracks past or kicks up dirt beside him: sometimes he dives for cover. */
+  nearMiss() {
+    if (!this.alive) return;
+    const g = this.game;
+    g.particles.dirt(new THREE.Vector3(this.pos.x + (Math.random() - 0.5) * 2, this.pos.y + 0.05, this.pos.z + (Math.random() - 0.5) * 2));
+    if (this.duckT <= 0 && Math.random() < 0.3) this.duckT = 0.5 + Math.random() * 0.8;
+  }
+
+  die(vel, how) {
+    const g = this.game;
+    this.alive = false; this.done = true;
+    g.ragdolls.push(new Ragdoll(this.rig, g.world, g.scene, g.bodyMat, vel));
     this.rig.root.removeFromParent();
-    this.done = true;
-    g.notify(`Replacement for ${this.st.name.toLowerCase()} was killed on the way up`, 'bad');
+    g.notify(`Replacement for ${this.st.name.toLowerCase()} ${how}`, 'bad');
     this.st.reliefT = 6; // another is sent shortly
   }
 

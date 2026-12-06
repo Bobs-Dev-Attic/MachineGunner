@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.12.1
+- Enemy riflemen shoot at replacements running up to the nests, more often once a nest has gone quiet. A wounded runner goes down, then limps on; a second hit usually kills him, and another is sent.
+
 ## 0.12.0
 - Reinforcements: when a nest's gunner is killed, a replacement runs up from the rear to take over the gun (straight away between waves). Shells can kill him on the way; then another is sent.
 - Mini map shows them in blue, heading for their nest, plus your artillery strikes (target circles while the shells fall), enemy shells about to land on our line, and a flash at every impact.
