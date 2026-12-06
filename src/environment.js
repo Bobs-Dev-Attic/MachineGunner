@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { heightAt, mulberry32 } from './terrain.js';
+import { heightAt, mulberry32, STATION_SITES } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
@@ -35,31 +35,40 @@ export function createEnvironment(scene, world, groundMaterial) {
     }
   }
 
-  // ---- defensive nest: ring of sandbags in front of the gun
+  // ---- defensive nests: a ring of sandbags in front of each gun, ammo crates beside it
   const bagGeo = new THREE.BoxGeometry(0.6, 0.19, 0.34);
   bagGeo.translate(0, 0.095, 0);
   const bagMat = lam(0x8c7b55);
-  const g0 = heightAt(0, 0);
-  for (let layer = 0; layer < 2; layer++) {
-    const n = 14;
-    for (let i = 0; i < n; i++) {
-      const ang = Math.PI + (i / (n - 1) - 0.5) * Math.PI * 1.15 + (layer % 2) * 0.08;
-      const R = 1.55;
-      const m = new THREE.Mesh(bagGeo, bagMat);
-      m.position.set(Math.sin(ang) * R, g0 - 0.02 + layer * 0.18, Math.cos(ang) * R - 0.2);
-      m.rotation.y = ang + Math.PI / 2 + (rng() - 0.5) * 0.15;
-      m.scale.set(1, 1 + (rng() - 0.5) * 0.2, 1);
-      scene.add(m);
+  const crateMat = lam(0x5d5a35);
+  const crateGeo = new THREE.BoxGeometry(0.5, 0.25, 0.3);
+  // One instanced draw call for all the bags, one for all the crates.
+  const bags = new THREE.InstancedMesh(bagGeo, bagMat, STATION_SITES.length * 28);
+  const crates = new THREE.InstancedMesh(crateGeo, crateMat, STATION_SITES.length * 3);
+  const tmp = new THREE.Object3D();
+  let nb = 0, nc = 0;
+  for (const st of STATION_SITES) {
+    const g0 = heightAt(st.x, st.z);
+    const cf = Math.cos(st.facing), sf = Math.sin(st.facing);
+    // Local (lx, lz) around the gun, rotated to the nest's facing.
+    const put = (lx, ly, lz) => tmp.position.set(st.x + lx * cf + lz * sf, g0 + ly, st.z - lx * sf + lz * cf);
+    for (let layer = 0; layer < 2; layer++) {
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.PI + (i / (n - 1) - 0.5) * Math.PI * 1.15 + (layer % 2) * 0.08;
+        const R = 1.55;
+        put(Math.sin(ang) * R, -0.02 + layer * 0.18, Math.cos(ang) * R - 0.2);
+        tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (rng() - 0.5) * 0.15, 0);
+        tmp.scale.set(1, 1 + (rng() - 0.5) * 0.2, 1);
+        tmp.updateMatrix(); bags.setMatrixAt(nb++, tmp.matrix);
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      put(0.9 + i * 0.1, 0.12 + i * 0.25, 0.4 - i * 0.05);
+      tmp.rotation.set(0, 0.3 * i + st.facing, 0); tmp.scale.set(1, 1, 1);
+      tmp.updateMatrix(); crates.setMatrixAt(nc++, tmp.matrix);
     }
   }
-  // Ammo crates beside the gun.
-  const crateMat = lam(0x5d5a35);
-  for (let i = 0; i < 3; i++) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.3), crateMat);
-    c.position.set(0.9 + i * 0.1, g0 + 0.12 + i * 0.25, 0.4 - i * 0.05);
-    c.rotation.y = 0.3 * i;
-    scene.add(c);
-  }
+  scene.add(bags, crates);
 
   // ---- obstacles on the field
   const addStaticBox = (pos, half, quat) => {

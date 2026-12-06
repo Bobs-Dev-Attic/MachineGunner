@@ -1,0 +1,571 @@
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { heightAt } from './terrain.js';
+import { GROUP } from './soldier.js';
+
+// Enemy vehicles. Local +Z is forward for every model (the same as soldiers).
+//   Jeep:  fast, carries a driver, a gunner on a pintle MG and passengers who dismount.
+//   Tank:  slow, MG bullets glance off; the driver's visor is the weak spot. Artillery wrecks it.
+//   Plane: strafing runs along a nest, sometimes with a bomb. Can be shot down.
+
+const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const clamp = THREE.MathUtils.clamp;
+
+function box(w, h, d, mat, x, y, z, parent, part, owner) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  if (part) { m.userData.vehicle = owner; m.userData.vpart = part; owner.hitMeshes.push(m); }
+  return m;
+}
+function cyl(rt, rb, h, seg, mat, x, y, z, parent, part, owner) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  if (part) { m.userData.vehicle = owner; m.userData.vpart = part; owner.hitMeshes.push(m); }
+  return m;
+}
+
+/** Shared bits: terrain following, sound, burning wreck physics. */
+class GroundVehicle {
+  constructor(game, kind, x, z, target) {
+    this.game = game; this.kind = kind; this.target = target;
+    this.alive = true; this.done = false; this.wreck = null;
+    this.hitMeshes = []; this.mats = [];
+    this.group = new THREE.Group();
+    this.group.rotation.order = 'YXZ';
+    this.pos = new THREE.Vector3(x, heightAt(x, z), z);
+    this.vel = new THREE.Vector3();
+    this.heading = 0; this.speed = 0;
+    this.engine = game.audio.engine(kind);
+    game.scene.add(this.group);
+  }
+  mat(color) { const m = lam(color); this.mats.push(m); return m; }
+
+  /** Sit the hull on the ground: pitch and roll from the slope under it. */
+  follow(len, wid) {
+    const h = this.heading, fx = Math.sin(h), fz = Math.cos(h);
+    const p = this.pos;
+    const hf = heightAt(p.x + fx * len, p.z + fz * len), hb = heightAt(p.x - fx * len, p.z - fz * len);
+    const hl = heightAt(p.x + fz * wid, p.z - fx * wid), hr = heightAt(p.x - fz * wid, p.z + fx * wid);
+    p.y = (hf + hb + hl + hr) / 4;
+    this.group.position.copy(p);
+    this.group.rotation.set(-Math.atan2(hf - hb, len * 2), h, Math.atan2(hl - hr, wid * 2));
+  }
+
+  sound(base) {
+    const g = this.game;
+    const d = this.pos.distanceTo(g.playerPos);
+    const v = Math.pow(clamp(1 - d / 170, 0, 1), 1.4);
+    this.engine.set(v * base, g.panOf(this.pos), 0.75 + this.speed / 12);
+  }
+
+  /** Burn out: darken, flip with a physics body, leave the hull as cover that stops bullets. */
+  makeWreck(half, mass, launch) {
+    const g = this.game;
+    for (const m of this.mats) m.color.multiplyScalar(0.3);
+    this.engine.stop();
+    this.group.updateMatrixWorld(true);
+    const body = new CANNON.Body({
+      mass, shape: new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)),
+      position: new CANNON.Vec3(this.group.position.x, this.group.position.y + half.y + 0.1, this.group.position.z),
+      quaternion: new CANNON.Quaternion().setFromEuler(this.group.rotation.x, this.group.rotation.y, this.group.rotation.z, 'YXZ'),
+      collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.GROUND | GROUP.RAGDOLL,
+      linearDamping: 0.05, angularDamping: 0.3, allowSleep: true, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.6,
+    });
+    body.velocity.set(this.vel.x + launch.x, launch.y, this.vel.z + launch.z);
+    body.angularVelocity.set((Math.random() - 0.5) * launch.spin, (Math.random() - 0.5) * launch.spin * 0.5, (Math.random() - 0.5) * launch.spin);
+    g.world.addBody(body);
+    this.wreck = { body, t: 0, oy: half.y + 0.1 };
+    for (const m of this.hitMeshes) { m.userData.vehicle = null; g.wreckProps.push(m); }
+  }
+
+  updateWreck(dt) {
+    const w = this.wreck;
+    if (!w.body) return;
+    w.t += dt;
+    const b = w.body;
+    this.group.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    this.group.position.set(b.position.x, b.position.y, b.position.z).add(_v.set(0, -w.oy, 0).applyQuaternion(this.group.quaternion));
+    if (w.t > 9 || (w.t > 1.5 && b.sleepState === CANNON.Body.SLEEPING)) { this.game.world.removeBody(b); w.body = null; }
+  }
+
+  dispose() {
+    this.engine.stop();
+    if (this.wreck && this.wreck.body) this.game.world.removeBody(this.wreck.body);
+    this.game.scene.remove(this.group);
+    if (this.turretBody) this.game.world.removeBody(this.turretBody);
+    if (this.turretLoose) this.game.scene.remove(this.turretLoose);
+  }
+}
+
+// ======================================================================== jeep
+export class Jeep extends GroundVehicle {
+  constructor(game, x, target) {
+    super(game, 'jeep', x, -122, target);
+    this.hp = 240; this.radius = 3.2;
+    this.lane = (Math.random() - 0.5) * 16;
+    this.stopDist = 38 + Math.random() * 14;
+    this.weave = Math.random() * 6;
+    this.maxSpeed = 9 + Math.random() * 3;
+    this.crashT = 0; this.stopped = false; this.dismounted = false;
+    this.fireT = 2 + Math.random() * 2; this.burstN = 0; this.burstT = 0;
+    const G = this.group;
+    const body = this.mat(0x6b6a55), dark = this.mat(0x2b2a26), tire = lam(0x1a1a1a), seat = this.mat(0x4a3c2a);
+    box(1.55, 0.5, 3.4, body, 0, 0.7, 0, G, 'body', this);              // tub
+    box(1.45, 0.32, 1.0, body, 0, 0.98, 1.15, G, 'engine', this);       // bonnet
+    box(1.5, 0.04, 0.05, dark, 0, 1.45, 0.62, G);                       // windscreen frame top
+    for (const sx of [-0.72, 0.72]) box(0.05, 0.5, 0.05, dark, sx, 1.2, 0.62, G);
+    box(0.5, 0.3, 0.45, seat, 0.35, 1.03, 0.1, G); box(0.5, 0.3, 0.45, seat, -0.35, 1.03, 0.1, G);
+    box(1.3, 0.3, 0.5, seat, 0, 1.03, -0.85, G);
+    cyl(0.33, 0.33, 0.18, 8, tire, 0, 1.05, -1.78, G).rotation.x = Math.PI / 2;  // spare wheel
+    this.wheels = [];
+    for (const [wx, wz] of [[-0.82, 1.15], [0.82, 1.15], [-0.82, -1.1], [0.82, -1.1]]) {
+      const w = cyl(0.36, 0.36, 0.24, 8, tire, wx, 0.36, wz, G, 'wheel', this);
+      w.rotation.z = Math.PI / 2; this.wheels.push(w);
+    }
+    // Pintle MG on a post behind the front seats.
+    cyl(0.04, 0.05, 0.75, 6, dark, 0, 1.4, -0.35, G);
+    this.mg = new THREE.Group(); this.mg.position.set(0, 1.8, -0.35); G.add(this.mg);
+    box(0.08, 0.1, 0.5, dark, 0, 0, 0.1, this.mg);
+    box(0.035, 0.035, 0.5, dark, 0, 0.01, 0.55, this.mg);
+    this.mgMuzzle = new THREE.Object3D(); this.mgMuzzle.position.set(0, 0.01, 0.82); this.mg.add(this.mgMuzzle);
+    // Seats in vehicle-local space. `y` is the seat surface (sitters) or floor (standing gunner).
+    this.seats = [
+      { role: 'driver', x: 0.35, y: 0.95, z: 0.1, pose: 'sit', e: null },
+      { role: 'passenger', x: -0.35, y: 0.95, z: 0.1, pose: 'sit', e: null },
+      { role: 'gunner', x: 0, y: 0.75, z: -0.8, pose: 'aim', e: null },
+      { role: 'passenger', x: -0.45, y: 0.95, z: -1.0, pose: 'sit', e: null },
+    ];
+    this.follow(1.4, 0.7);
+  }
+
+  rider(role) {
+    const seat = this.seats.find((s) => s.role === role && s.e && s.e.alive && s.e.vehicle === this);
+    return seat ? seat.e : null;
+  }
+
+  /** World transform of a seat, for the soldier sitting in it. */
+  seatWorld(seat, out) {
+    this.group.updateMatrixWorld();
+    return out.set(seat.x, seat.y - (seat.pose === 'sit' ? 0.48 : 0), seat.z).applyMatrix4(this.group.matrixWorld);
+  }
+
+  update(dt) {
+    if (this.wreck) { this.updateWreck(dt); return; }
+    const g = this.game, t = this.target;
+    if (t.overrun) this.target = g.pickStation(this.pos);
+    const driver = this.rider('driver');
+    if (!driver && !this.stopped && this.crashT <= 0) {
+      // Driver hit: the jeep swerves off line and stalls.
+      this.crashT = 1.4; this.swerve = (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.8);
+    }
+    if (this.crashT > 0) {
+      this.crashT -= dt;
+      this.heading += this.swerve * dt * clamp(this.speed / 6, 0, 1);
+      this.speed = Math.max(0, this.speed - dt * 7);
+      if (this.speed < 0.5) { this.crashT = 0; this.stopped = true; this.speed = 0; }
+    } else if (!this.stopped) {
+      const tx = this.target.pos.x + this.lane, tz = this.target.pos.z - this.stopDist;
+      const dx = tx - this.pos.x, dz = tz - this.pos.z;
+      const rem = Math.hypot(dx, dz);
+      let want = Math.atan2(dx, dz) + Math.sin(g.time * 0.7 + this.weave) * 0.12 * clamp(rem / 30, 0, 1);
+      let dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
+      this.heading += clamp(dh, -dt * 1.2, dt * 1.2);
+      const target = rem < 12 ? this.maxSpeed * rem / 12 : this.maxSpeed;
+      this.speed += clamp(target - this.speed, -dt * 6, dt * 4);
+      if (rem < 1.5 || this.pos.z > tz) { this.stopped = true; this.speed = 0; }
+    }
+    this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
+    this.pos.addScaledVector(this.vel, dt);
+    this.follow(1.4, 0.7);
+    if (this.stopped && !this.dismounted) this.dismount();
+    for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.36;
+    // Bounce over rough ground.
+    this.group.position.y += Math.abs(Math.sin(g.time * 13 + this.weave)) * 0.04 * clamp(this.speed / 8, 0, 1);
+    this.sound(this.speed > 0.2 ? 1 : 0.45);
+
+    // The gunner works the pintle MG once in range.
+    const gunner = this.rider('gunner');
+    if (gunner) {
+      _v.copy(this.target.aimPos).sub(this.pos);
+      const d = _v.length();
+      const localYaw = Math.atan2(_v.x, _v.z) - this.heading;
+      this.mg.rotation.y = Math.atan2(Math.sin(localYaw), Math.cos(localYaw));
+      this.mg.rotation.x = -Math.atan2(_v.y - 1.8, Math.hypot(_v.x, _v.z));
+      if (d < 95) {
+        this.fireT -= dt;
+        if (this.fireT <= 0 && this.burstN <= 0) { this.burstN = 5 + ((Math.random() * 5) | 0); this.fireT = 2 + Math.random() * 2; }
+        if (this.burstN > 0 && (this.burstT -= dt) <= 0) {
+          this.burstT = 0.09; this.burstN--;
+          this.mgMuzzle.getWorldPosition(_v2);
+          g.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.14, 0xffd27a, 0.05);
+          g.vehicleShot(this, _v2, this.target, (this.stopped ? 0.08 : 0.04) * gunner.pers.accuracy * (gunner.suppress > 1 ? 0.5 : 1), 6);
+        }
+      }
+    }
+  }
+
+  dismount() {
+    this.dismounted = true;
+    for (const s of this.seats) {
+      if (s.role !== 'passenger' || !s.e || !s.e.alive) continue;
+      const e = s.e;
+      e.vehicle = null; e.seat = null;
+      this.seatWorld(s, _v);
+      const side = s.x < 0 ? -1 : 1;
+      e.pos.set(_v.x + Math.cos(this.heading) * side * 1.1, 0, _v.z - Math.sin(this.heading) * side * 1.1);
+      e.pos.y = heightAt(e.pos.x, e.pos.z);
+      e.state = 'advance'; e.stateT = 0.5 + Math.random();
+      this.game.startJump(e);
+    }
+  }
+
+  onBullet(part, point, dir, byPlayer) {
+    const g = this.game;
+    g.particles.spark(point);
+    if (Math.random() < 0.2) g.audio.ricochet(point.distanceTo(g.playerPos), g.panOf(point));
+    this.hp -= part === 'engine' ? 11 : part === 'wheel' ? 4 : 6;
+    if (part === 'engine' && Math.random() < 0.3) g.particles.plume(point, 0.4, 0x444038);
+    if (this.hp <= 0) this.destroy(byPlayer);
+  }
+
+  onBlast(center, radius, power) {
+    const d = center.distanceTo(this.pos);
+    if (d < radius * 1.6) { this.hp -= power * 32 * (1 - d / (radius * 1.6)); if (this.hp <= 0) this.destroy(false); }
+  }
+
+  destroy(byPlayer) {
+    if (!this.alive) return;
+    this.alive = false;
+    const g = this.game;
+    const c = this.pos.clone(); c.y += 1;
+    g.particles.explosion(c, 1.3);
+    // Fuel goes up and takes the crew with it.
+    for (const s of this.seats) {
+      if (s.e && s.e.alive && s.e.vehicle === this) g.killEnemy(s.e, { explosion: { center: c, power: 11 }, burning: Math.random() < 0.5 });
+    }
+    g.explode(c, 4.5, 10, null, false, true);
+    this.makeWreck({ x: 0.78, y: 0.45, z: 1.7 }, 700, { x: (Math.random() - 0.5) * 3, y: 5 + Math.random() * 3, z: (Math.random() - 0.5) * 3, spin: 5 });
+    g.addFire(new THREE.Vector3(), 35, 1.0, 'fire', this.group);
+    g.vehicleDestroyed(this, byPlayer ? 600 : 150, 'JEEP DESTROYED');
+  }
+}
+
+// ======================================================================== tank
+export class Tank extends GroundVehicle {
+  constructor(game, x, target) {
+    super(game, 'tank', x, -135, target);
+    this.hp = 480; this.radius = 4.3;
+    this.standoff = 55 + Math.random() * 12;
+    this.lane = (Math.random() - 0.5) * 20;
+    this.fireT = 7 + Math.random() * 3; this.coaxT = 4; this.coaxN = 0; this.coaxShotT = 0;
+    this.shots = 0; this.shotTarget = null; this.recoil = 0; this.withdrawing = false;
+    const G = this.group;
+    const hull = this.mat(0x4f5246), dark = lam(0x222220), track = lam(0x2b2a27), wheel = lam(0x353531);
+    box(2.6, 0.95, 5.4, hull, 0, 1.0, 0, G, 'hull', this);
+    const glacis = box(2.6, 0.5, 1.2, hull, 0, 1.18, 2.75, G, 'hull', this); glacis.rotation.x = 0.55;
+    box(2.6, 0.3, 0.8, hull, 0, 1.35, -2.6, G, 'hull', this);
+    // Driver's visor: a narrow slit in the front plate, the one place a bullet gets in.
+    box(0.55, 0.16, 0.12, dark, 0.6, 1.45, 2.45, G, 'visor', this).rotation.x = 0.55;
+    this.wheels = [];
+    for (const side of [-1, 1]) {
+      box(0.62, 0.85, 5.8, track, side * 1.55, 0.48, 0, G, 'track', this);
+      for (let i = 0; i < 5; i++) {
+        const w = cyl(0.33, 0.33, 0.12, 7, wheel, side * 1.89, 0.42, -2.1 + i * 1.05, G);
+        w.rotation.z = Math.PI / 2; this.wheels.push(w);
+      }
+    }
+    this.turret = new THREE.Group(); this.turret.position.set(0, 1.5, -0.25); G.add(this.turret);
+    box(1.9, 0.75, 2.4, hull, 0, 0.37, 0, this.turret, 'turret', this);
+    box(1.0, 0.55, 0.4, hull, 0, 0.38, 1.3, this.turret, 'turret', this);
+    cyl(0.32, 0.36, 0.35, 7, hull, 0.45, 0.9, -0.4, this.turret, 'turret', this);
+    this.barrel = new THREE.Group(); this.barrel.position.set(0, 0.4, 1.4); this.turret.add(this.barrel);
+    const tube = cyl(0.08, 0.1, 3.2, 7, dark, 0, 0, 1.6, this.barrel, 'turret', this); tube.rotation.x = Math.PI / 2;
+    const brake = cyl(0.13, 0.13, 0.3, 7, dark, 0, 0, 3.15, this.barrel); brake.rotation.x = Math.PI / 2;
+    this.muzzle = new THREE.Object3D(); this.muzzle.position.set(0, 0, 3.4); this.barrel.add(this.muzzle);
+    this.coax = new THREE.Object3D(); this.coax.position.set(0.32, 0.35, 1.55); this.turret.add(this.coax);
+    this.exhaust = new THREE.Object3D(); this.exhaust.position.set(0.8, 1.5, -2.9); G.add(this.exhaust);
+    this.follow(2.4, 1.3);
+  }
+
+  update(dt) {
+    if (this.wreck) {
+      this.updateWreck(dt);
+      if (this.turretBody) {
+        const b = this.turretBody;
+        this.turretLoose.position.set(b.position.x, b.position.y, b.position.z);
+        this.turretLoose.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+        this.turretT += dt;
+        if (this.turretT > 8 || (this.turretT > 1.5 && b.sleepState === CANNON.Body.SLEEPING)) { this.game.world.removeBody(b); this.turretBody = null; }
+      }
+      return;
+    }
+    const g = this.game;
+    if (this.target.overrun || !g.stations.includes(this.target)) this.target = g.pickStation(this.pos);
+    const tp = this.target.pos;
+    const dist = Math.hypot(tp.x - this.pos.x, tp.z - this.pos.z);
+    let want = this.heading, target = 0;
+    if (this.withdrawing) {
+      // Reverse out of range, then away.
+      want = Math.atan2(tp.x - this.pos.x, tp.z - this.pos.z);
+      target = -2.6;
+      if (this.pos.z < -140) { this.done = true; this.alive = false; this.dispose(); return; }
+    } else if (dist > this.standoff) {
+      want = Math.atan2(tp.x + this.lane - this.pos.x, tp.z - this.standoff * 0.9 - this.pos.z);
+      target = 2.4;
+    }
+    const dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
+    this.heading += clamp(dh, -dt * 0.35, dt * 0.35);
+    this.speed += clamp(target - this.speed, -dt * 1.5, dt * 1.0);
+    this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
+    this.pos.addScaledVector(this.vel, dt);
+    this.follow(2.4, 1.3);
+    for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.33;
+    this.group.position.y += Math.sin(g.time * 9) * 0.015 * Math.abs(this.speed) / 2.4;
+    if (Math.random() < dt * (3 + Math.abs(this.speed))) {
+      this.exhaust.getWorldPosition(_v);
+      g.particles.smoke.spawn(_v, { x: (Math.random() - 0.5) * 0.4, y: 1.2, z: -0.5 }, 0.25, 0x3a3835, 2.5);
+    }
+    this.sound(1);
+
+    // Turret tracks the nest it is shelling.
+    _v.copy(this.target.aimPos).sub(this.pos);
+    let ly = Math.atan2(_v.x, _v.z) - this.heading;
+    ly = Math.atan2(Math.sin(ly), Math.cos(ly));
+    const ty = this.turret.rotation.y;
+    let td = Math.atan2(Math.sin(ly - ty), Math.cos(ly - ty));
+    this.turret.rotation.y = ty + clamp(td, -dt * 0.5, dt * 0.5);
+    const aimed = Math.abs(td) < 0.03;
+    this.barrel.rotation.x = -Math.atan2(_v.y - 1.9, Math.hypot(_v.x, _v.z)) - 0.02;
+    this.recoil = Math.max(0, this.recoil - dt * 1.5);
+    this.barrel.position.z = 1.4 - this.recoil * 0.5;
+    if (this.withdrawing) return;
+
+    if (dist < 120 && aimed) {
+      this.fireT -= dt;
+      if (this.fireT <= 0) { this.fireT = 7 + Math.random() * 3; this.fireMain(); }
+      // Coaxial MG bursts between main-gun rounds.
+      this.coaxT -= dt;
+      if (this.coaxT <= 0 && this.coaxN <= 0) { this.coaxN = 6 + ((Math.random() * 6) | 0); this.coaxT = 3 + Math.random() * 3; }
+      if (this.coaxN > 0 && (this.coaxShotT -= dt) <= 0) {
+        this.coaxShotT = 0.08; this.coaxN--;
+        this.coax.getWorldPosition(_v2);
+        g.vehicleShot(this, _v2, this.target, 0.06, 6);
+      }
+    }
+  }
+
+  fireMain() {
+    const g = this.game;
+    this.muzzle.getWorldPosition(_v);
+    this.muzzle.getWorldQuaternion(_q);
+    _v2.set(0, 0, 1).applyQuaternion(_q);
+    g.particles.explosion(_v, 0.35);
+    for (let i = 0; i < 10; i++) {
+      g.particles.smoke.spawn(_v, { x: _v2.x * 6 + (Math.random() - 0.5) * 3, y: 1 + Math.random(), z: _v2.z * 6 + (Math.random() - 0.5) * 3 },
+        0.6 + Math.random() * 0.5, 0xb0aaa0, 2.5 + Math.random() * 2);
+    }
+    this.recoil = 1;
+    const d = this.pos.distanceTo(g.playerPos);
+    g.audio.cannon(d, g.panOf(this.pos));
+    g.boomLight.position.copy(_v); g.boomLight.intensity = 30;
+    // Bracketing fire: the first rounds land wide, then walk onto the nest.
+    if (this.shotTarget !== this.target) { this.shotTarget = this.target; this.shots = 0; }
+    const err = Math.max(0.9, 16 * Math.pow(0.55, this.shots++)) * (0.6 + Math.random() * 0.6);
+    const a = Math.random() * Math.PI * 2;
+    const p = new THREE.Vector3(this.target.pos.x + Math.cos(a) * err, 0, this.target.pos.z + Math.sin(a) * err * 0.7 - (this.shots === 1 ? 6 : 0));
+    const flight = this.pos.distanceTo(this.target.pos) / 420;
+    g.shells.push({ pos: p, t: flight, r: 5, p: 10 });
+    if (this.target.isPlayer && this.shots > 1) setTimeout(() => g.audio.shellIncoming(), Math.max(0, flight * 1000 - 400));
+  }
+
+  withdraw() {
+    if (this.withdrawing || !this.alive) return;
+    this.withdrawing = true;
+    this.game.notify('Enemy armour is pulling back', 'good');
+  }
+
+  onBullet(part, point, dir, byPlayer) {
+    const g = this.game;
+    if (part === 'visor') {
+      this.hp -= 40;
+      g.particles.spark(point); g.particles.blood(point, dir);
+      if (byPlayer) { g.hud.popup('VISOR HIT'); g.audio.hitMarker(); g.hud.hitMarker(this.hp <= 0); }
+      if (this.hp <= 0) this.destroy(byPlayer);
+      return;
+    }
+    // Everything else glances off the armour.
+    g.particles.spark(point); g.particles.spark(point);
+    this.hp -= 0.3;
+    if (Math.random() < 0.5) {
+      // Ricochet tracer flies off at a skewed angle.
+      _v.copy(dir).multiplyScalar(-0.4).add(_v2.set((Math.random() - 0.5) * 2, Math.random() * 1.2, (Math.random() - 0.5) * 2)).normalize();
+      if (Math.random() < 0.3) g.spawnTracer(point, _v2.copy(point).addScaledVector(_v, 25));
+    }
+    if (Math.random() < 0.35) g.audio.ricochet(point.distanceTo(g.playerPos), g.panOf(point));
+    if (this.hp <= 0) this.destroy(byPlayer);
+  }
+
+  onBlast(center, radius, power) {
+    const d = center.distanceTo(this.pos);
+    if (d < radius * 1.6) {
+      this.hp -= power * 42 * (1 - d / (radius * 1.6));
+      if (this.hp <= 0) this.destroy(false);
+    }
+  }
+
+  destroy(byPlayer) {
+    if (!this.alive) return;
+    this.alive = false;
+    const g = this.game;
+    const c = this.pos.clone(); c.y += 1.5;
+    g.particles.explosion(c, 2);
+    g.explode(c, 6, 13, null, false, true);
+    // Ammunition cooks off: the turret is blown clean off.
+    this.turret.updateMatrixWorld(true);
+    g.scene.attach(this.turret);
+    this.turretLoose = this.turret; this.turretT = 0;
+    const tb = new CANNON.Body({
+      mass: 1500, shape: new CANNON.Box(new CANNON.Vec3(0.95, 0.4, 1.2)),
+      position: new CANNON.Vec3(this.turret.position.x, this.turret.position.y + 0.4, this.turret.position.z),
+      quaternion: new CANNON.Quaternion(this.turret.quaternion.x, this.turret.quaternion.y, this.turret.quaternion.z, this.turret.quaternion.w),
+      collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.GROUND | GROUP.RAGDOLL, angularDamping: 0.2,
+    });
+    tb.velocity.set((Math.random() - 0.5) * 4, 11 + Math.random() * 4, (Math.random() - 0.5) * 4);
+    tb.angularVelocity.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 5);
+    g.world.addBody(tb);
+    this.turretBody = tb;
+    this.makeWreck({ x: 1.4, y: 0.7, z: 2.8 }, 20000, { x: 0, y: 1.5, z: 0, spin: 0.3 });
+    g.addFire(this.pos.clone().setY(this.pos.y + 1.6), 150, 1.6);
+    g.vehicleDestroyed(this, byPlayer ? 1500 : 400, 'TANK DESTROYED');
+  }
+}
+
+// ======================================================================== plane
+export class Plane {
+  constructor(game, target, bomb) {
+    this.game = game; this.kind = 'plane'; this.target = target; this.bomb = bomb;
+    this.alive = true; this.done = false; this.falling = false;
+    this.hp = 90; this.radius = 6.5;
+    this.hitMeshes = [];
+    const side = (Math.random() - 0.5) * 50;
+    this.pos = new THREE.Vector3(target.pos.x + side, 60, -330);
+    this.vel = new THREE.Vector3(0, 0, 62);
+    this.strafeX = (Math.random() - 0.5) * 3;
+    this.gunT = 0; this.gunSnd = 0; this.bombDropped = false; this.roll = 0; this.smokeT = 0; this.hitT = new Map();
+    const G = this.group = new THREE.Group();
+    G.rotation.order = 'YXZ';
+    const skin = lam(0x5e6653), belly = lam(0x8c938a), dark = lam(0x262624);
+    const fus = cyl(0.42, 0.6, 7.2, 7, skin, 0, 0, 0, G, 'body', this); fus.rotation.x = Math.PI / 2;
+    cyl(0.62, 0.62, 0.9, 8, dark, 0, 0, 3.9, G, 'engine', this).rotation.x = Math.PI / 2;
+    box(10.5, 0.14, 1.7, skin, 0, -0.25, 0.9, G, 'wing', this);
+    box(9.5, 0.06, 1.5, belly, 0, -0.33, 0.9, G);
+    box(3.4, 0.1, 0.9, skin, 0, 0.1, -3.2, G, 'wing', this);
+    box(0.1, 1.2, 1.0, skin, 0, 0.65, -3.3, G, 'wing', this);
+    box(0.6, 0.45, 1.3, dark, 0, 0.55, 0.6, G);  // canopy
+    this.prop = new THREE.Group(); this.prop.position.set(0, 0, 4.4); G.add(this.prop);
+    for (let i = 0; i < 3; i++) { const b = box(0.12, 1.5, 0.05, dark, 0, 0, 0, this.prop); b.rotation.z = (i / 3) * Math.PI * 2; b.geometry.translate(0, 0.75, 0); }
+    this.guns = [new THREE.Object3D(), new THREE.Object3D()];
+    this.guns[0].position.set(-2.4, -0.25, 1.6); this.guns[1].position.set(2.4, -0.25, 1.6);
+    this.guns.forEach((o) => G.add(o));
+    this.engine = game.audio.engine('plane');
+    game.scene.add(G);
+  }
+
+  update(dt) {
+    const g = this.game, p = this.pos, v = this.vel;
+    const tz = this.target.pos.z, tx = this.target.pos.x + this.strafeX;
+    if (!this.falling) {
+      // Cruise in, dive onto the nest, strafe, then climb away over our lines.
+      let wantY;
+      if (p.z < tz - 170) wantY = 60;
+      else if (p.z < tz - 80) wantY = THREE.MathUtils.lerp(60, 13, (p.z - (tz - 170)) / 90);
+      else if (p.z < tz + 5) wantY = 13;
+      else wantY = 13 + (p.z - tz - 5) * 0.5;
+      v.y = clamp((wantY - p.y) * 1.6, -26, 22);
+      v.x = p.z < tz - 30 ? clamp((tx - p.x) * 0.6, -10, 10) : v.x * 0.98;
+      v.z = 62;
+      this.roll = -v.x * 0.06 + Math.sin(g.time * 1.3) * 0.04;
+      // Wing guns: impacts walk along the ground ahead of the plane, across the nest.
+      const head = p.z + 42;
+      if (head > tz - 48 && head < tz + 10) {
+        this.gunT += dt * 32;
+        while (this.gunT >= 1) {
+          this.gunT--;
+          const gi = Math.random() < 0.5 ? 0 : 1;
+          const ix = p.x + (gi ? 1.3 : -1.3) + (Math.random() - 0.5) * 1.6, iz = head + (Math.random() - 0.5) * 4;
+          const ip = new THREE.Vector3(ix, heightAt(ix, iz) + 0.05, iz);
+          g.particles.dirt(ip);
+          if (Math.random() < 0.15) { this.guns[gi].getWorldPosition(_v); g.spawnTracer(_v, ip); }
+          for (const st of g.stations) {
+            if (Math.hypot(st.pos.x - ix, st.pos.z - iz) < 2.4) {
+              const last = this.hitT.get(st) || 0;
+              if (g.time - last > 0.12) { this.hitT.set(st, g.time); g.hitStation(st, 6); }
+            }
+          }
+        }
+        this.gunSnd -= dt;
+        if (this.gunSnd <= 0) { this.gunSnd = 0.13; g.audio.planeGuns(p.distanceTo(g.playerPos), g.panOf(p)); }
+      }
+      // Bomb release: thrown forward, timed to land on the nest.
+      if (this.bomb && !this.bombDropped) {
+        const fall = Math.sqrt(2 * Math.max(1, p.y - heightAt(p.x, p.z)) / 9.8);
+        if (p.z + v.z * fall >= tz - 2 + (Math.random() - 0.5) * 6) {
+          this.bombDropped = true;
+          g.dropBomb(p.clone().add(_v.set(0, -0.7, 0.5)), v.clone());
+        }
+      }
+      if (p.z > 280) { this.done = true; this.dispose(); return; }
+    } else {
+      // Shot down: trailing smoke and fire, rolling into the ground.
+      v.y -= 9.8 * dt;
+      this.roll += dt * this.rollRate;
+      this.smokeT -= dt;
+      if (this.smokeT <= 0) {
+        this.smokeT = 0.03;
+        g.particles.smoke.spawn(p, { x: 0, y: 0.5, z: 0 }, 0.7 + Math.random() * 0.4, Math.random() < 0.5 ? 0x2a2725 : 0x3d3936, 4 + Math.random() * 2);
+        g.particles.fire.spawn(p, { x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 }, 0.5, 0xff8a2a, 0.3);
+      }
+      if (p.y < heightAt(p.x, p.z) + 0.6 || p.z > 280) {
+        this.done = true;
+        if (p.z < 280) {
+          p.y = heightAt(p.x, p.z);
+          g.particles.explosion(p, 1.7);
+          g.explode(p.clone(), 6, 11, null, false, true);
+          g.addFire(p.clone(), 50, 1.4);
+        }
+        this.dispose();
+        return;
+      }
+    }
+    p.addScaledVector(v, dt);
+    const horiz = Math.hypot(v.x, v.z);
+    this.group.position.copy(p);
+    this.group.rotation.set(-Math.atan2(v.y, horiz), Math.atan2(v.x, v.z), this.roll);
+    this.prop.rotation.z += dt * 60;
+    // Engine drone with Doppler shift relative to the listener.
+    const d = p.distanceTo(g.playerPos);
+    const radial = _v.copy(g.playerPos).sub(p).normalize().dot(v);
+    const rate = clamp(340 / (340 - radial), 0.6, 1.6) * (this.falling ? 1.25 : 1);
+    this.engine.set(Math.pow(clamp(1 - d / 420, 0, 1), 1.6), g.panOf(p), rate);
+  }
+
+  onBullet(part, point, dir, byPlayer) {
+    const g = this.game;
+    g.particles.spark(point);
+    this.hp -= part === 'engine' ? 12 : 7;
+    if (part === 'engine' || this.hp < 45) g.particles.smoke.spawn(point, { x: 0, y: 0.3, z: 0 }, 0.5, 0x3a3734, 2);
+    if (byPlayer) { g.audio.hitMarker(); g.hud.hitMarker(this.hp <= 0); }
+    if (this.hp <= 0 && !this.falling) {
+      this.alive = false; this.falling = true; this.rollRate = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 2);
+      this.vel.y = Math.min(this.vel.y, 2);
+      g.vehicleDestroyed(this, byPlayer ? 800 : 250, 'AIRCRAFT DOWN');
+    }
+  }
+
+  onBlast() {}
+
+  dispose() { this.engine.stop(); this.game.scene.remove(this.group); }
+}

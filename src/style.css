@@ -34,6 +34,24 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #center-stats { display: flex; gap: 18px; font-size: 15px; font-weight: bold; text-shadow: 0 1px 3px #000; letter-spacing: 1px; }
 #pause-btn { width: 40px; height: 40px; border-radius: 6px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .3); font-weight: bold; }
 
+#stations { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+#stations .st { pointer-events: auto; width: 104px; padding: 4px 6px 5px; border-radius: 6px; text-align: left; touch-action: none;
+  background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .25); font-size: 10px; line-height: 1.25; }
+#stations .st b { display: block; font-size: 11px; letter-spacing: 2px; white-space: nowrap; }
+#stations .st b small { float: right; letter-spacing: 0; color: #ffd36a; font-size: 10px; }
+#stations .st .crew { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+#stations .st i { display: block; height: 3px; margin-top: 3px; background: rgba(255, 255, 255, .15); }
+#stations .st i em { display: block; height: 100%; background: #9fc16a; }
+#stations .st.player { border-color: #ffd36a; background: rgba(90, 70, 20, .55); }
+#stations .st.silent { border-color: #b08a3a; }
+#stations .st.silent .crew { color: #e0b34a; }
+#stations .st.overrun { border-color: #e0503a; background: rgba(100, 20, 10, .55); }
+#stations .st.overrun .crew { color: #ff7a5a; }
+#stations .st.alert { animation: blink .4s infinite; }
+#feed { position: absolute; top: 92px; left: calc(14px + env(safe-area-inset-left)); width: min(42vw, 320px); font-size: 12px; line-height: 1.5;
+  text-shadow: 0 1px 2px #000; }
+#feed div { transition: opacity .6s; }
+#feed .bad { color: #ff7a5a; } #feed .warn { color: #f0c060; } #feed .good { color: #a8d878; }
 #banner { position: absolute; top: 24%; width: 100%; text-align: center; font-size: clamp(22px, 5vw, 46px); font-weight: bold;
   letter-spacing: 6px; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .3s; }
 #popup { position: absolute; top: 58%; width: 100%; text-align: center; font-size: 18px; font-weight: bold; color: #ffd36a;
@@ -78,6 +96,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 @media (pointer: coarse) { .desktop { display: none; } }
 @media (max-height: 420px) {
+  .screen { gap: 4px; padding: 8px 20px; } .screen h1 { font-size: 34px; letter-spacing: 6px; } .screen h2 { font-size: 13px; }
+  #stations { top: 34px; } #stations .st { width: 92px; font-size: 9px; padding: 3px 5px; } #feed { top: 80px; font-size: 11px; }
   .help { font-size: 11px; line-height: 1.4; } .brief { font-size: 12px; } .big { padding: 10px 30px; }
   #fire-btn { width: 100px; height: 100px; }
 }

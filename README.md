@@ -1,7 +1,7 @@
 # Machine Gunner: Hold the Line
 
-A low-poly, first-person WWII defense shooter for Android. You man a belt-fed machine gun
-in a sandbagged nest and hold off waves of charging infantry. Killed soldiers become
+A low-poly, first-person WWII defense shooter for Android. You man one of three belt-fed
+machine-gun nests and hold the line against waves of infantry, jeeps, tanks and aircraft. Killed soldiers become
 physics ragdolls that tumble, slide into craters and get thrown by explosions.
 
 Built with **Three.js** (rendering), **cannon-es** (ragdoll physics) and **Vite**, packaged
@@ -15,7 +15,8 @@ the sounds are made with WebAudio.
   Short bursts are more accurate.
 - **Barrel heat**: sustained fire heats the barrel. It glows, starts smoking (and keeps
   smoking as it cools), and locks up if it overheats.
-- **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s).
+- **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
+  or 1.9 s while the nest's crewman is alive to load for you).
 - **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage (one charge
   per wave cleared).
 - **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
@@ -49,8 +50,35 @@ the sounds are made with WebAudio.
   jump, thud when they land or dive flat, and scrape through the dirt as they crawl
   (wounded crawlers groan).
 
+- **Three nests**: left, centre and right. Tap a nest at the top of the screen to run to
+  it (about a second, the gun can't fire meanwhile). Each gun keeps its own belt and barrel heat.
+  The crewman of the nest you're in acts as your loader; the other two nests fight on their own.
+  - Each gunner has a name, rank, **skill** (how quickly and steadily he lays the gun),
+    **experience** (shown as stars: target priority, burst length, barrel discipline) and
+    **nerve** (how much close danger he takes before he ducks and stops firing).
+    Veterans fire short bursts and go for flamethrowers, grenadiers and men near the wire;
+    recruits hold the trigger down, overheat their gun and pick targets almost at random.
+    Crews gain experience from their kills.
+  - Crews take hits from rifles, grenades, flames, shells and strafing, and can be killed.
+    A silent nest is stormed: when the enemy reaches it, it is **overrun** and they push
+    along the line toward the next nest. Between waves lost nests are retaken and dead
+    gunners are replaced by green recruits.
+- **Medics** (white armband, unarmed, worth no points) run out for men who are down and
+  can't get back on their own, dress the wound, then drag them back to their lines by the
+  collar. Shoot either man and the stretcher party falls apart. Your crews leave them alone.
+- **Jeeps** (from wave 2) race in with a driver, a gunner on a pintle MG and passengers who
+  jump out when it stops. Kill the driver and it swerves and stalls. Riddle the engine and
+  it explodes, flips and burns.
+- **Tanks** (from wave 4) roll up to about 60 m and shell a nest. The first rounds land wide,
+  then walk onto the nest, so move or kill it. Bullets glance off with sparks and ricochets;
+  hit the **driver's visor** or bring artillery down on it (ARTY aims at armour). A wrecked
+  tank loses its turret and burns. Tanks pull back once their infantry is beaten.
+- **Aircraft** (from wave 3) dive on a nest and strafe it; impacts walk across the ground
+  toward the guns. From wave 5 some drop a bomb. Shoot them down (the gun elevates high
+  enough) and they trail smoke and crash. Engines are heard with a Doppler shift.
+
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
-R reload, F artillery, P pause.
+R reload, F artillery, 1/2/3 or Q/E switch nests, P pause.
 
 ## Development
 ```bash
@@ -81,15 +109,17 @@ The app runs fullscreen in landscape (immersive mode, screen kept on). See `Main
 ## Code map
 | File | Purpose |
 | --- | --- |
-| `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI, grenades, artillery |
+| `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
+| `src/stations.js` | The three nests: crews (skill, experience, nerve), AI gunners, loaders, damage and death |
+| `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `src/terrain.js` | Height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Sky, lighting, sandbag nest, hedgehogs, barbed wire, trees, ruins |
+| `src/environment.js` | Sky, lighting, sandbag nests, hedgehogs, barbed wire, trees, ruins |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
-| `src/audio.js` | Synthesised sound effects |
+| `src/audio.js` | Synthesised sound effects and looping engine voices |
 | `src/main.js` | Renderer, HUD, touch, mouse and keyboard input, menus |
 
 Performance notes: settled ragdolls are frozen (their physics bodies are removed and the
-meshes stay as corpses). Corpses are capped at 28. Particles use one instanced draw call
+meshes stay as corpses). Corpses are capped at 28 and burnt-out vehicle hulks at 6. Sandbags are instanced. Particles use one instanced draw call
 per pool, and the pixel ratio is capped at 1.5 on touch devices.

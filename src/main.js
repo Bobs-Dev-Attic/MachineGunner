@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
+import { crewStars } from './stations.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -14,6 +15,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
 const cache = {};
 const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
 const setStyle = (id, k, v) => { const key = id + k; if (cache[key] !== v) { cache[key] = v; $(id).style[k] = v; } };
+const stEls = [...document.querySelectorAll('#stations .st')];
 const hud = {
   bannerT: 0, hitT: 0, hurtT: 0,
   update(g) {
@@ -33,6 +35,26 @@ const hud = {
     $('vignette').classList.toggle('low', g.health <= 30 && !g.over);
     const gap = 6 + g.sustained * 8 + g.heat * 12;
     $('crosshair').style.setProperty('--g', gap.toFixed(1) + 'px');
+    g.stations.forEach((st, i) => {
+      const el = stEls[i], c = st.crew, state = st.state;
+      const key = 'st' + i;
+      const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (state === 'player' ? 'no loader' : 'SILENT') : `${c.rank} ${c.name}`;
+      if (cache[key] !== label) { cache[key] = label; el.querySelector('.crew').textContent = label; }
+      const stars = c.alive ? crewStars(c) : '';
+      if (cache[key + 's'] !== stars) { cache[key + 's'] = stars; el.querySelector('small').textContent = stars; }
+      const cls = 'st ' + state + (st.pressure > 1.2 && c.alive && state === 'manned' ? ' alert' : '');
+      if (cache[key + 'c'] !== cls) { cache[key + 'c'] = cls; el.className = cls; }
+      const hp = c.alive ? Math.round(100 * c.hp / c.maxHp) : 0;
+      if (cache[key + 'h'] !== hp) { cache[key + 'h'] = hp; const em = el.querySelector('em'); em.style.width = hp + '%'; em.style.background = hp > 50 ? '#9fc16a' : hp > 25 ? '#e0b34a' : '#e0503a'; }
+    });
+  },
+  notify(text, kind) {
+    const feed = $('feed');
+    const d = document.createElement('div');
+    d.className = kind; d.textContent = text;
+    feed.appendChild(d);
+    while (feed.children.length > 4) feed.firstChild.remove();
+    setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 4500);
   },
   banner(text, dur) { const b = $('banner'); b.textContent = text; b.style.opacity = 1; this.bannerT = dur; },
   popup(text) { const p = $('popup'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); },
@@ -48,7 +70,7 @@ const hud = {
   },
   gameOver(g, best) {
     $('final').innerHTML = `You held until <b>wave ${g.wave}</b><br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
-      `Score: <b>${g.score.toLocaleString()}</b><br>Best: <b>${best.toLocaleString()}</b>`;
+      `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Best: <b>${best.toLocaleString()}</b>`;
     setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); }, 1800);
   },
 };
@@ -154,12 +176,14 @@ for (const el of [hudEl, canvas]) {
   el.addEventListener('touchcancel', onTouchEnd);
 }
 const tapBtn = (id, fn) => {
-  $(id).addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
-  $(id).addEventListener('click', fn);
+  const el = typeof id === 'string' ? $(id) : id;
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+  el.addEventListener('click', fn);
 };
 tapBtn('reload-btn', () => game.reload());
 tapBtn('arty-btn', () => game.callArtillery());
 tapBtn('zoom-btn', () => game.toggleZoom());
+for (const el of stEls) tapBtn(el, () => game.switchStation(+el.dataset.i));
 
 // ---------------------------------------------------------------- mouse/keyboard input
 canvas.addEventListener('mousedown', (e) => {
@@ -183,6 +207,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') game.callArtillery();
   if (e.code === 'Space') game.firing = true;
   if (e.code === 'KeyP') pause(!paused);
+  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') game.switchStation(+e.code.slice(5) - 1);
+  if (e.code === 'KeyQ') game.cycleStation(-1);
+  if (e.code === 'KeyE') game.cycleStation(1);
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') game.firing = false; });
 
@@ -201,7 +228,7 @@ function frame(now) {
     menuT += dt;
     game.yaw = Math.sin(menuT * 0.15) * 0.6;
     game.pitch = -0.05;
-    game.yawObj.rotation.y = game.yaw;
+    game.yawObj.rotation.y = game.station.facing + game.yaw;
     game.pitchObj.rotation.x = game.pitch;
     game.env.update(menuT);
   }

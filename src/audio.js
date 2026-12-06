@@ -210,4 +210,88 @@ export class Audio {
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
   hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
   whistleBlow() { this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
+  // ---- other guns
+  /** A friendly gun firing from another nest: same gun, further off and to the side. */
+  mgDistant(dist, pan) {
+    const v = Math.max(0.05, 0.42 - dist / 120);
+    const delay = dist / 340;
+    this._noise(0.1, { freq: 1700 + Math.random() * 400, gain: v * 0.6, decay: 0.08, pan, delay });
+    this._noise(0.22, { freq: 300, gain: v, decay: 0.18, pan, delay });
+  }
+  ricochet(dist = 40, pan = 0) {
+    if (!this.ctx) return;
+    const v = Math.max(0.04, 0.25 - dist / 300);
+    const t = this.ctx.currentTime + dist / 340;
+    // Metallic ping with a falling whine.
+    const o = this.ctx.createOscillator(); o.type = 'triangle';
+    const f0 = 2600 + Math.random() * 1600;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + 0.35);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    o.connect(g); node.connect(this.master); o.start(t); o.stop(t + 0.4);
+    this._noise(0.04, { freq: 5000, type: 'highpass', gain: v * 0.8, decay: 0.03, pan, delay: dist / 340 });
+  }
+  cannon(dist, pan) {
+    const v = Math.max(0.25, 1.3 - dist / 150);
+    const delay = dist / 340;
+    this._noise(1.2, { freq: 240, gain: v, decay: 1.0, pan, delay });
+    this._noise(0.15, { freq: 2600, gain: v * 0.5, decay: 0.12, pan, delay });
+    this._tone(48, 0.6, { gain: v * 0.5, slide: -20, delay });
+  }
+  shellIncoming() { this._noise(0.45, { freq: 1500, q: 3, type: 'bandpass', gain: 0.18, attack: 0.3, decay: 0.45 }); }
+  planeGuns(dist, pan) {
+    const v = Math.max(0.06, 0.5 - dist / 200);
+    for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / 340 });
+  }
+  bombWhistle() { this._tone(1300, 1.4, { type: 'sine', gain: 0.07, slide: -800 }); }
+
+  /**
+   * Continuous engine voice. kind: 'jeep' | 'tank' | 'plane'. Returns a handle:
+   * set(volume 0..1, pan, rate multiplier), stop().
+   */
+  engine(kind) {
+    if (!this.ctx) return { set() {}, stop() {} };
+    const ctx = this.ctx;
+    const base = kind === 'tank' ? 34 : kind === 'plane' ? 92 : 62;
+    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = base;
+    const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = base * 0.5;
+    const o2g = ctx.createGain(); o2g.gain.value = kind === 'tank' ? 0.8 : 0.4;
+    // Firing pulses: amplitude-modulate the tone for the chug of the cylinders.
+    const lfo = ctx.createOscillator(); lfo.frequency.value = kind === 'plane' ? base * 0.25 : base * 0.18;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.35;
+    const amp = ctx.createGain(); amp.gain.value = 0.65;
+    lfo.connect(lfoG); lfoG.connect(amp.gain);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 'plane' ? 900 : kind === 'tank' ? 380 : 650;
+    const out = ctx.createGain(); out.gain.value = 0;
+    o1.connect(amp); o2.connect(o2g); o2g.connect(amp); amp.connect(lp); lp.connect(out);
+    // Tracks clatter / prop wash: filtered noise.
+    const n = ctx.createBufferSource(); n.buffer = this.noise; n.loop = true;
+    const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = kind === 'tank' ? 1400 : kind === 'plane' ? 600 : 900; nf.Q.value = 0.8;
+    const ng = ctx.createGain(); ng.gain.value = kind === 'tank' ? 0.5 : kind === 'plane' ? 0.6 : 0.2;
+    n.connect(nf); nf.connect(ng); ng.connect(out);
+    let node = out, panner = null;
+    if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); out.connect(panner); node = panner; }
+    node.connect(this.master);
+    const t = ctx.currentTime;
+    for (const src of [o1, o2, lfo, n]) src.start(t);
+    let stopped = false;
+    return {
+      set(vol, pan = 0, rate = 1) {
+        if (stopped) return;
+        const now = ctx.currentTime;
+        out.gain.setTargetAtTime(Math.max(0, vol) * (kind === 'plane' ? 0.4 : 0.32), now, 0.08);
+        o1.frequency.setTargetAtTime(base * rate, now, 0.1);
+        o2.frequency.setTargetAtTime(base * 0.5 * rate, now, 0.1);
+        lfo.frequency.setTargetAtTime((kind === 'plane' ? base * 0.25 : base * 0.18) * rate, now, 0.1);
+        if (panner) panner.pan.setTargetAtTime(pan, now, 0.1);
+      },
+      stop() {
+        if (stopped) return; stopped = true;
+        const now = ctx.currentTime;
+        out.gain.setTargetAtTime(0, now, 0.15);
+        for (const src of [o1, o2, lfo, n]) src.stop(now + 0.8);
+      },
+    };
+  }
 }

@@ -6,14 +6,18 @@ import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP } from './sol
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
+import { createStations, crewLabel } from './stations.js';
+import { Jeep, Tank, Plane } from './vehicles.js';
 
 const FIRE_RATE = 14;        // rounds per second
 const BELT = 250;
 const RELOAD_TIME = 3.2;
+const RELOAD_LOADER = 1.9;   // with a loader feeding the new belt
+const SWITCH_TIME = 1.1;
 const HEAT_PER_SHOT = 0.0105;
 const COOL_RATE = 0.24;
 const MAX_CORPSES = 28;
-const YAW_LIMIT = 1.15, PITCH_MIN = -0.38, PITCH_MAX = 0.22;
+const YAW_LIMIT = 1.15, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
 const MAX_FIRES = 26;
 
@@ -53,7 +57,7 @@ export class Game {
     this.scene.add(this.horizonFlash);
     // Ambient orange light that pulses when flames are close.
     this.flameLight = new THREE.PointLight(0xff7a2a, 0, 25, 2);
-    this.flameLight.position.set(0, heightAt(0, 0) + 1.5, -4);
+    this.flameLight.position.set(0, heightAt(0, 0) + 1.5, -4); // moved to the player's nest
     this.scene.add(this.flameLight);
 
     // ---- gun rig: yaw -> pitch -> (gun, camera)
@@ -73,6 +77,11 @@ export class Game {
     this.camera.position.copy(this.camBase);
     this.pitchObj.add(this.camera);
     this.playerPos = new THREE.Vector3(0, g0 + 1.1, 0);
+    this.stations = createStations(this);
+    this.wreckProps = [];
+    this.vehicles = []; this.planes = []; this.bombs = [];
+    this.feedT = 0;
+    this.bombGeo = new THREE.CylinderGeometry(0.16, 0.12, 1.1, 6); this.bombGeo.rotateX(Math.PI / 2);
 
     // Tracer pool
     this.tracers = [];
@@ -99,6 +108,18 @@ export class Game {
     for (const g of this.grenades || []) this.scene.remove(g.mesh);
     for (const w of this.looseWeapons || []) w.dispose();
     this.looseWeapons = [];
+    for (const v of [...(this.vehicles || []), ...(this.planes || [])]) v.dispose();
+    for (const b of this.bombs || []) this.scene.remove(b.mesh);
+    this.vehicles = []; this.planes = []; this.bombs = []; this.wreckProps = [];
+    this.vq = []; this.planeT = Infinity; this.medicT = 4; this.armourHint = false;
+    // Fresh crews of mixed quality: one old hand and one green replacement on the flanks.
+    const flank = Math.random() < 0.5 ? [0.85, 0.12] : [0.12, 0.85];
+    this.stations[0].reset(flank[0]); this.stations[2].reset(flank[1]); this.stations[1].reset(0.3 + Math.random() * 0.5);
+    this.stationIdx = 1; this.station = this.stations[1]; this.switchT = 0;
+    this.station.setPlayer(true);
+    this.yawObj.position.copy(this.station.mount);
+    this.playerPos.copy(this.station.aimPos);
+    this.flameLight.position.set(this.station.pos.x, this.station.ground + 1.5, this.station.pos.z - 4);
     this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = [];
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
@@ -106,10 +127,10 @@ export class Game {
     this.heat = 0; this.overheated = false;
     this.fireAcc = 0; this.shotCount = 0; this.sustained = 0;
     this.shake = 0;
-    this.wave = 0; this.kills = 0; this.score = 0; this.headshots = 0;
+    this.wave = 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
     this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
     this.arty = 1; this.ambientTimer = 8;
-    this.time = 0; this.over = false;
+    this.time = 0; this.over = false; this.reloadTime = RELOAD_TIME;
     this.firing = false; this.zoom = false; this.zoomT = 0;
     // Gun recoil springs: z kick, muzzle climb (x), yaw (y) and roll (z).
     this.rec = { z: 0, vz: 0, x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, bolt: 0 };
@@ -133,13 +154,74 @@ export class Game {
   }
   toggleZoom(on) { this.zoom = on === undefined ? !this.zoom : on; }
   reload() {
-    if (this.reloading > 0 || this.ammo === BELT || this.over) return;
-    this.reloading = RELOAD_TIME;
+    if (this.reloading > 0 || this.ammo === BELT || this.over || this.switchT > 0) return;
+    // The nest's own crewman feeds the belt if he is still alive.
+    this.reloadTime = this.station.crew.alive ? RELOAD_LOADER : RELOAD_TIME;
+    this.reloading = this.reloadTime;
     this.audio.reload();
+  }
+
+  /** Run to another nest. The gun state (belt, barrel heat) belongs to each gun. */
+  switchStation(i) {
+    if (this.over || this.switchT > 0) return;
+    const to = this.stations[i];
+    if (!to || to === this.station) return;
+    if (to.overrun) { this.notify(`${to.name} is overrun`, 'bad'); return; }
+    const from = this.station;
+    Object.assign(from, { ammo: this.ammo, heat: this.heat, overheated: this.overheated, reloading: this.reloading > 0 ? 2 : 0 });
+    from.yaw = this.yaw; from.pitch = this.pitch;
+    from.setPlayer(false);
+    this.ammo = to.reloading > 0 ? BELT : to.ammo; this.heat = to.heat; this.overheated = to.overheated; this.reloading = 0;
+    to.setPlayer(true);
+    this.station = to; this.stationIdx = i;
+    this.switchFrom = this.yawObj.position.clone(); this.switchT = SWITCH_TIME;
+    this.firing = false; this.zoom = false; this.sustained = 0;
+    this.yaw = THREE.MathUtils.clamp(to.yaw, -YAW_LIMIT, YAW_LIMIT); this.pitch = -0.06;
+    const c = to.crew;
+    this.hud.banner(to.name, 1.4);
+    if (c.alive) this.notify(`${crewLabel(c)} loading for you`, 'info');
+    else this.notify('Nobody left to load here', 'warn');
+    this.flameLight.position.set(to.pos.x, to.ground + 1.5, to.pos.z - 4);
+  }
+  cycleStation(d) { this.switchStation((this.stationIdx + d + this.stations.length) % this.stations.length); }
+
+  /** Nearest nest still in our hands, as seen from `pos` (enemies pick their objective with it). */
+  pickStation(pos, jitter = 0) {
+    let best = null, bd = Infinity;
+    for (const st of this.stations) {
+      if (st.overrun) continue;
+      const d = Math.abs(st.pos.x - pos.x) + Math.abs(st.pos.z - pos.z) * 0.3 + Math.random() * jitter;
+      if (d < bd) { bd = d; best = st; }
+    }
+    return best || this.station;
+  }
+
+  /** Damage to a nest: the player if he is there (his loader sometimes catches it), else its crew. */
+  hitStation(st, n, burn = false) {
+    if (st.isPlayer) {
+      if (st.crew.alive && !burn && Math.random() < 0.15) st.hurt(n);
+      else this.damage(n, burn);
+    } else st.hurt(n * (burn ? 1.3 : 1), burn ? 'burn' : 'shot');
+  }
+
+  notify(text, kind = 'info') { this.hud.notify(text, kind); }
+
+  /** Stereo pan of a world position relative to where the player is looking. */
+  panOf(pos) {
+    const dx = pos.x - this.playerPos.x, dz = pos.z - this.playerPos.z;
+    const len = Math.hypot(dx, dz) || 1, a = this.station.facing + this.yaw;
+    return THREE.MathUtils.clamp((dx * Math.cos(a) - dz * Math.sin(a)) / len, -1, 1);
+  }
+
+  spawnTracer(from, to) {
+    const tr = this.tracers.find((t) => !t.active);
+    if (!tr) return;
+    tr.from.copy(from); tr.to.copy(to); tr.t = 0; tr.len = tr.from.distanceTo(to); tr.active = true; tr.mesh.visible = true;
   }
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
-    const alive = this.enemies.filter((e) => e.alive);
+    const alive = this.enemies.filter((e) => e.alive && e.pos.z < -15);
+    for (const v of this.vehicles) if (v.alive && v.pos.z < -20) alive.push(v);
     if (!alive.length) return;
     this.arty--;
     const c = new THREE.Vector3();
@@ -147,9 +229,11 @@ export class Game {
     c.divideScalar(alive.length);
     c.z = Math.min(c.z, -22); // never on our own trench
     this.audio.whistle();
+    const tanks = this.vehicles.filter((v) => v.alive && v.kind === 'tank' && v.pos.z < -20);
     for (let i = 0; i < 8; i++) {
-      // Bias shells toward actual enemy positions.
-      const tgt = Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos : c;
+      // Bias shells toward actual enemy positions, and onto any tank.
+      const tgt = tanks.length && Math.random() < 0.55 ? tanks[(Math.random() * tanks.length) | 0].pos
+        : Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos : c;
       const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 12, 0, Math.min(-18, tgt.z + (Math.random() - 0.5) * 12));
       this.shells.push({ pos: p, t: 1.3 + i * 0.35 + Math.random() * 0.2 });
     }
@@ -160,8 +244,13 @@ export class Game {
   startWave() {
     this.wave++;
     this.inBreak = false;
-    this.toSpawn = 6 + this.wave * 4;
+    this.toSpawn = 8 + this.wave * 5;
     this.spawnTimer = 0.5;
+    // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
+    this.vq = [];
+    if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 3), 3); i++) this.vq.push({ kind: 'jeep', t: 6 + Math.random() * 30 });
+    if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'tank', t: 10 + i * 25 + Math.random() * 10 });
+    this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
     this.officerPending = this.wave >= 2;
     this.hud.banner(`WAVE ${this.wave}`, 2.2);
     if (this.wave >= 2 && Math.random() < 0.5) this.screenT = 4 + Math.random() * 4; // attack behind smoke
@@ -169,18 +258,21 @@ export class Game {
   }
 
   spawnEnemy(force = {}) {
-    const grenadier = force.weapon ? false : this.wave >= 2 && Math.random() < Math.min(0.35, 0.12 + this.wave * 0.025);
-    const officer = !grenadier && this.officerPending && Math.random() < 0.3;
+    const special = force.weapon || force.medic || force.ride;
+    const grenadier = special ? false : this.wave >= 2 && Math.random() < Math.min(0.35, 0.12 + this.wave * 0.025);
+    const officer = !grenadier && !special && this.officerPending && Math.random() < 0.3;
     if (officer) this.officerPending = false;
     let weapon = 'rifle';
     const r = Math.random();
     if (!grenadier && !officer && this.wave >= 2 && r < Math.min(0.22, 0.06 + (this.wave - 2) * 0.04)) weapon = 'flamer';
     else if (!grenadier && r > 0.68) weapon = 'smg';
     if (force.weapon) weapon = force.weapon;
+    if (force.medic) weapon = 'none';
+    if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
     const pers = rollPersonality(this.wave, force.archetype);
     if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size });
-    const x = (Math.random() - 0.5) * 100, z = -88 - Math.random() * 25;
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, medic: !!force.medic });
+    let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
       pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
@@ -194,12 +286,95 @@ export class Game {
       suppress: 0, fireT: 0, thrown: false, throwT: 0, blend: 1,
       jumpT: 0, jumped: [], wounded: false, prone: false, proneFire: 0, proneShot: false,
       flameRange: 13 + Math.random() * 4, flameT: 0, flameOn: false, flameAcc: 0, flameSnd: 0, burnAcc: 0,
+      target: null, isMedic: !!force.medic, patient: force.patient || null, medic: null, vehicle: null, seat: null, stepT: 0,
     };
+    e.target = this.pickStation(e.pos, 30);
+    e.lane = (x - e.target.pos.x) * 0.25 + (Math.random() - 0.5) * 16;
+    if (e.isMedic) {
+      // Stretcher bearer: unarmed, quick, runs straight to the man he was sent for.
+      e.hp = 90 * Math.pow(pers.size, 2.5); e.speed = (4 + Math.random() * 0.5) * pers.speed;
+      e.state = 'medicRun'; e.patient.medic = e;
+    }
+    if (force.ride) {
+      e.vehicle = force.ride.vehicle; e.seat = force.ride.seat; force.ride.seat.e = e;
+      e.state = 'ride';
+    }
     for (const m of rig.hitMeshes) m.userData.enemy = e;
     rig.root.position.copy(e.pos);
     this.scene.add(rig.root);
     this.enemies.push(e);
     if (officer) this.audio.whistleBlow();
+    return e;
+  }
+
+  spawnVehicle(kind) {
+    const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
+    const x = THREE.MathUtils.clamp(target.pos.x + (Math.random() - 0.5) * 40, -55, 55);
+    if (kind === 'jeep') {
+      const j = new Jeep(this, x, target);
+      for (const seat of j.seats) {
+        if (seat.role === 'passenger' && seat.x < 0 && seat.z < 0 && Math.random() < 0.4) continue; // not always full
+        this.spawnEnemy({ ride: { vehicle: j, seat }, x: j.pos.x, z: j.pos.z });
+      }
+      this.vehicles.push(j);
+      this.notify('Enemy jeep inbound', 'warn');
+    } else if (kind === 'tank') {
+      this.vehicles.push(new Tank(this, x, target));
+      this.hud.banner('ENEMY ARMOR!', 2.2);
+      if (!this.armourHint) { this.armourHint = true; this.notify('Bullets bounce off: hit the driver\'s visor or call artillery', 'info'); }
+      if (this.arty <= 0) { this.arty = 1; this.notify('Battery ready: 1 artillery strike', 'good'); }
+    }
+  }
+
+  spawnPlane() {
+    const pool = this.stations.filter((st) => !st.overrun);
+    const target = Math.random() < 0.45 ? this.station : pool[(Math.random() * pool.length) | 0];
+    this.planes.push(new Plane(this, target, this.wave >= 5 && Math.random() < 0.45));
+    this.hud.banner('AIRCRAFT!', 1.6);
+  }
+
+  dropBomb(pos, vel) {
+    const mesh = new THREE.Mesh(this.bombGeo, this.grenadeMat);
+    mesh.position.copy(pos);
+    this.scene.add(mesh);
+    this.bombs.push({ mesh, vel });
+    if (pos.distanceTo(this.playerPos) < 140) this.audio.bombWhistle();
+  }
+
+  /** A shot from a vehicle-mounted MG at a nest (tracer, hit roll, near-miss effects). */
+  vehicleShot(veh, from, st, p, dmg) {
+    const to = _v.copy(st.aimPos).add(_v2.set((Math.random() - 0.5) * 2.5, (Math.random() - 0.4) * 1.2, (Math.random() - 0.5) * 2.5));
+    if (Math.random() < 0.4) this.spawnTracer(from, to);
+    const d = from.distanceTo(this.playerPos);
+    this.audio.rifle(d, this.panOf(from));
+    const delay = from.distanceTo(st.pos) / 700;
+    setTimeout(() => {
+      if (this.over) return;
+      if (Math.random() < p) this.hitStation(st, dmg);
+      else {
+        if (st.isPlayer && Math.random() < 0.3) this.audio.whiz();
+        const a = Math.PI + (Math.random() - 0.5) * 2;
+        this.particles.dirt(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6));
+      }
+    }, delay * 1000);
+  }
+
+  vehicleDestroyed(v, score, text) {
+    this.score += score;
+    if (score >= 500) this.hud.popup(text);
+    else this.notify(text, 'good');
+  }
+
+  /** Stretcher parties come for men who are down and can't get back on their own. */
+  updateMedics(dt) {
+    this.medicT -= dt;
+    if (this.medicT > 0 || this.inBreak || this.over) return;
+    this.medicT = 3 + Math.random() * 4;
+    if (this.enemies.filter((e) => e.alive && e.isMedic).length >= 2) return;
+    const p = this.enemies.find((e) => e.alive && !e.isMedic && !e.vehicle && !e.medic &&
+      (e.crippled || e.state === 'down') && e.pos.z < -10 && e.pos.z > -105);
+    if (!p) return;
+    this.spawnEnemy({ medic: true, patient: p, x: p.pos.x + (Math.random() - 0.5) * 16, z: -112 - Math.random() * 5 });
   }
 
   /** Enemy smoke screen: canisters land across no-man's land and pour out cover. */
@@ -318,39 +493,62 @@ export class Game {
       const hits = raycaster.intersectObjects(meshes, false);
       if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'body' });
     }
+    // Vehicles and aircraft: bounding sphere first.
+    const vm = [];
+    for (const v of this.vehicles) if (v.alive) this.sphereCandidate(v, origin, dir, vm);
+    for (const v of this.planes) if (v.alive) this.sphereCandidate(v, origin, dir, vm);
+    if (vm.length) {
+      const hits = raycaster.intersectObjects(vm, false);
+      if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'vehicle' });
+    }
     const ph = raycaster.intersectObjects(this.env.props, false);
     if (ph.length) consider(ph[0].distance, { point: ph[0].point, kind: 'prop' });
+    if (this.wreckProps.length) {
+      const wh = raycaster.intersectObjects(this.wreckProps, false);
+      if (wh.length) consider(wh[0].distance, { point: wh[0].point, kind: 'prop' });
+    }
     const td = raycastTerrain(origin, dir, best ? best.distance : 250);
     if (td < Infinity) consider(td, { point: origin.clone().addScaledVector(dir, td), kind: 'ground' });
     return best;
   }
 
-  resolveHit(hit, dir, origin) {
+  sphereCandidate(v, origin, dir, out) {
+    const along = _v2.copy(v.pos).sub(origin).dot(dir);
+    if (along < 0) return;
+    if (_v2.copy(origin).addScaledVector(dir, along).distanceToSquared(v.pos) < v.radius * v.radius) out.push(...v.hitMeshes);
+  }
+
+  /** Apply a bullet hit. `by` is the AI nest that fired it (null for the player). */
+  resolveHit(hit, dir, origin, by = null) {
     if (!hit) return;
     const p = hit.point;
-    if (hit.kind === 'ground') { this.particles.dirt(p); this.audio.impact(hit.distance); return; }
+    const mine = !by;
+    if (hit.kind === 'ground') { this.particles.dirt(p); if (mine) this.audio.impact(hit.distance); return; }
     if (hit.kind === 'prop') { this.particles.spark(p); this.particles.dirt(p, 0.3); return; }
     const obj = hit.object, ud = obj.userData;
+    if (hit.kind === 'vehicle') { if (ud.vehicle) ud.vehicle.onBullet(ud.vpart, p, dir, mine); return; }
     const enemy = ud.enemy;
     if (enemy && enemy.alive) {
-      if (ud.part === 'satchel') { this.explode(p.clone(), 6, 9, enemy); this.score += 150; this.hud.popup('SATCHEL!'); return; }
+      const credit = mine ? 1 : 0.25; // the crews' kills count for the line, not for your score
+      if (ud.part === 'satchel') { this.explode(p.clone(), 6, 9, enemy); this.score += Math.round(150 * credit); if (mine) this.hud.popup('SATCHEL!'); return; }
       // Rupturing a flamethrower's fuel tanks.
       if (enemy.weapon === 'flamer' && (ud.part === 'torso' || ud.part.startsWith('uArm')) && Math.random() < 0.3) {
         const c = enemy.pos.clone(); c.y += 1;
         this.explode(c, 5, 9, enemy, true);
-        this.score += 200; this.hud.popup('TANK RUPTURED!');
+        this.score += Math.round(200 * credit); if (mine) this.hud.popup('TANK RUPTURED!');
         return;
       }
       this.particles.blood(p, dir);
       const dmg = ud.part === 'head' ? 200 : ud.part === 'torso' ? 55 : 34;
       enemy.hp -= dmg;
       enemy.suppress += 1.2;
-      this.audio.hitMarker();
-      this.hud.hitMarker(enemy.hp <= 0);
+      if (mine) { this.audio.hitMarker(); this.hud.hitMarker(enemy.hp <= 0); }
       if (enemy.hp <= 0) {
         const head = ud.part === 'head';
-        this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: (head ? 30 : 45) * enemy.pers.size, cause: head ? 'head' : 'shot' });
-        this.score += (head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0) + (enemy.pers.archetype === 'berserker' ? 100 : 0);
+        this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: (head ? 30 : 45) * enemy.pers.size, cause: head ? 'head' : 'shot', by });
+        if (enemy.isMedic) return; // no points for the stretcher bearers
+        this.score += Math.round(((head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0) + (enemy.pers.archetype === 'berserker' ? 100 : 0)) * credit);
+        if (!mine) return;
         if (head) { this.headshots++; this.hud.popup('HEADSHOT'); }
         else if (enemy.officer) this.hud.popup('OFFICER DOWN');
       } else this.woundEnemy(enemy, ud.part, dir);
@@ -372,14 +570,22 @@ export class Game {
     }
   }
 
-  killEnemy(e, { part, point, dir, impulse, explosion, burning, cause }) {
+  killEnemy(e, { part, point, dir, impulse, explosion, burning, cause, by }) {
     e.alive = false;
-    this.kills++;
+    if (by) { this.crewKills++; by.crew.kills++; by.crew.exp = Math.min(1, by.crew.exp + 0.015); by.crew.skill = Math.min(0.97, by.crew.skill + 0.004); }
+    else this.kills++;
+    // A stretcher party falls apart if either man is hit.
+    if (e.isMedic && e.patient && e.patient.alive && e.patient.medic === e) {
+      const pt = e.patient; pt.medic = null;
+      if (pt.state === 'dragged') { pt.state = 'down'; pt.stateT = 2 + Math.random() * 2; pt.crippled = true; }
+    }
+    if (e.medic && e.medic.alive) { e.medic.state = 'medicLeave'; e.medic.patient = null; }
+    if (e.seat) { e.seat.e = null; }
     // Last sound he makes.
     const dist = e.pos.distanceTo(this.playerPos);
-    if (burning || e.weapon === 'flamer') this.enemyVoice(e, 'burnScream', dist);
-    else if (cause === 'head') { if (Math.random() < 0.5) this.enemyVoice(e, 'gasp', dist); }
-    else if (cause === 'bleed') this.enemyVoice(e, 'dyingGroan', dist);
+    if (burning || e.weapon === 'flamer') this.enemyVoice(e, 'burnScream');
+    else if (cause === 'head') { if (Math.random() < 0.5) this.enemyVoice(e, 'gasp'); }
+    else if (cause === 'bleed') this.enemyVoice(e, 'dyingGroan');
     else if (!explosion || Math.random() < 0.55) this.enemyVoice(e, Math.random() < 0.8 ? 'deathScream' : 'pain', dist);
     // Comrades who see him fall get shaken.
     for (const o of this.enemies) {
@@ -423,7 +629,7 @@ export class Game {
       this.addFire(new THREE.Vector3(pos.x, gh, pos.z), 8 + Math.random() * 14, 0.5 + Math.random() * 0.5);
     }
     const pd = pos.distanceTo(this.playerPos);
-    this.audio.explosion(pd, THREE.MathUtils.clamp((pos.x - this.playerPos.x) / 30, -1, 1));
+    this.audio.explosion(pd, this.panOf(pos));
     this.shake = Math.min(1.2, this.shake + Math.max(0, 1.5 - pd / 40));
     this.boomLight.position.set(pos.x, pos.y + 2, pos.z);
     this.boomLight.intensity = 60;
@@ -438,10 +644,15 @@ export class Game {
       if (r.frozen) continue;
       if (r.B.torso.position.distanceTo(new CANNON.Vec3(pos.x, pos.y, pos.z)) < radius * 1.4) r.explode(pos, power * 0.7);
     }
-    // Player damage (sandbags absorb some).
-    if (pd < radius * 1.3) {
-      const dmg = Math.round(42 * (1 - pd / (radius * 1.3)));
-      if (dmg > 0) this.damage(dmg);
+    for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
+    // Nests: the player and the crews (sandbags absorb some).
+    for (const st of this.stations) {
+      const d = pos.distanceTo(st.aimPos);
+      if (d >= radius * 1.3) continue;
+      const dmg = Math.round(42 * (1 - d / (radius * 1.3)));
+      if (dmg <= 0) continue;
+      if (st.isPlayer) { this.damage(dmg); if (st.crew.alive) st.hurt(dmg * 0.8, 'blast'); }
+      else st.hurt(dmg * 1.15, 'blast');
     }
   }
 
@@ -464,10 +675,17 @@ export class Game {
 
   // ------------------------------------------------------------ enemy AI
   updateEnemy(e, dt) {
-    const toP = _v.set(this.playerPos.x - e.pos.x, 0, this.playerPos.z - e.pos.z);
+    if (e.state === 'ride') { this.updateRider(e, dt); return; }
+    if (e.state === 'dragged') { this.updateDragged(e, dt); return; }
+    // Objective: the nearest nest still holding out.
+    if (e.target.overrun) e.target = this.pickStation(e.pos);
+    const T = e.target.aimPos;
+    const toP = _v.set(T.x - e.pos.x, 0, T.z - e.pos.z);
     const dist = toP.length();
     toP.normalize();
     const pe = e.pers;
+    // Reaching a nest with nobody left alive in it: it falls.
+    if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun) this.overrunStation(e.target);
     e.suppress = Math.max(0, e.suppress - dt * (0.5 + pe.courage * 0.6));
     // Fear fades, much faster with an officer close by to rally the men.
     const rally = this.enemies.some((o) => o.alive && o.officer && o !== e && o.pos.distanceToSquared(e.pos) < 625);
@@ -476,7 +694,7 @@ export class Game {
     e.voiceT -= dt;
     if (e.jumpT > 0) {
       e.jumpT -= dt;
-      if (e.jumpT <= 0) this.enemySound(e, 'land', dist);
+      if (e.jumpT <= 0) this.enemySound(e, 'land');
     }
     // Bleeding wounds drip and slowly drain the soldier.
     if (e.bleed > 0) {
@@ -485,15 +703,15 @@ export class Game {
         _v2.setFromMatrixPosition(e.rig.parts.torso.matrixWorld);
         this.particles.debris.spawn(_v2, { x: (Math.random() - 0.5), y: 0, z: (Math.random() - 0.5) }, 0.04, 0x6a0a0a, 0.8);
       }
-      if (e.voiceT <= 0 && Math.random() < dt * 0.25) { e.voiceT = 2; this.enemyVoice(e, 'dyingGroan', dist); }
+      if (e.voiceT <= 0 && Math.random() < dt * 0.25) { e.voiceT = 2; this.enemyVoice(e, 'dyingGroan'); }
       if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); this.score += 75; return; }
     }
 
-    const upright = e.state === 'advance' || e.state === 'aim' || e.state === 'kneel';
+    const upright = !e.isMedic && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel');
     // Fear breaks the timid: they turn and run.
     if (upright && e.fear > 0.35 + pe.courage * 1.5 && !e.crippled) {
       e.state = 'flee'; e.stateT = 3 + Math.random() * 4;
-      this.enemyVoice(e, 'panic', dist);
+      this.enemyVoice(e, 'panic');
     }
     // Heavy fire: duck, or throw themselves flat and crawl. Brave men shrug off more.
     if (upright && e.suppress > 1.2 + pe.courage * 2.4) {
@@ -501,8 +719,10 @@ export class Game {
       else { e.state = 'crouch'; e.stateT = (1.6 - pe.courage) * (0.8 + Math.random()); }
     }
 
-    let pose = 'run', moveSpeed = 0, rate = 12;
-    const ranged = !e.inj.disarmed && e.weapon !== 'flamer';
+    let pose = 'run', moveSpeed = 0, rate = 12, faceDir = null;
+    // Nobody left firing from it: rush in and take the nest.
+    const storming = !e.target.isPlayer && !e.target.crew.alive && dist < 40;
+    const ranged = !e.inj.disarmed && e.weapon !== 'flamer' && e.weapon !== 'none';
     const limp = e.inj.legL || e.inj.legR ? 0.55 : 1;
     let heading = null; // null = toward the nest
     switch (e.state) {
@@ -512,20 +732,20 @@ export class Game {
         if (limp === 1) {
           // Vault the wire, hop shell holes now and then (agile men more often).
           for (const wz of WIRE_LINES) {
-            if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e, dist); }
+            if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e); }
           }
-          if (e.jumpT <= 0 && Math.random() < dt * 0.14 * pe.agility) this.startJump(e, dist);
+          if (e.jumpT <= 0 && Math.random() < dt * 0.14 * pe.agility) this.startJump(e);
         }
         if (e.jumpT <= 0 && Math.random() < dt * (0.03 - pe.agility * 0.025 + (limp < 1 ? 0.05 : 0))) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
         // Berserkers bellow as they make their final charge.
-        if (!e.cried && pe.aggression > 0.8 && dist < 40) { e.cried = true; this.enemyVoice(e, 'battleCry', dist); }
+        if (!e.cried && pe.aggression > 0.8 && dist < 40) { e.cried = true; this.enemyVoice(e, 'battleCry'); }
         if (e.grenadier && dist < 24 && !e.thrown && !e.inj.armR) { e.state = 'throw'; e.throwT = 0; break; }
         if (e.weapon === 'flamer' && !e.inj.disarmed) {
           if (dist < e.flameRange) { e.state = 'flame'; e.flameT = 2.2; e.flameOn = true; }
           break;
         }
-        if (dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
-        if (e.stateT <= 0 && ranged) {
+        if (!storming && dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
+        if (e.stateT <= 0 && ranged && !storming) {
           const r = Math.random();
           // Aggressive men rarely stop; cautious ones stop, kneel and go prone more.
           const stopChance = (e.grenadier ? 0.25 : 0.85 - pe.aggression * 0.6);
@@ -544,7 +764,7 @@ export class Game {
         pose = e.state;
         e.fireT -= dt;
         if (e.fireT <= 0) { this.enemyShoot(e, dist); e.fireT = e.weapon === 'smg' ? 1.4 + Math.random() : dist < 6 ? 0.9 : 1.3 + Math.random(); }
-        if (e.stateT <= 0 && dist >= (ranged ? 5.5 : 3)) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
+        if ((e.stateT <= 0 && dist >= (ranged ? 5.5 : 3)) || storming) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
         break;
       }
       case 'crouch': {
@@ -563,7 +783,7 @@ export class Game {
         // Arm hit spins him round; he goes down on his back.
         pose = 'spin'; rate = 14;
         e.rig.root.rotation.y += e.spinDir * dt * 9 * Math.min(1, e.stateT * 2 + 0.3);
-        if (e.stateT <= 0) { e.state = 'down'; e.stateT = (1.2 + Math.random() * 2) * (1.6 - pe.courage); this.enemySound(e, 'bodyDrop', dist); }
+        if (e.stateT <= 0) { e.state = 'down'; e.stateT = (1.2 + Math.random() * 2) * (1.6 - pe.courage); this.enemySound(e, 'bodyDrop'); }
         break;
       }
       case 'down': {
@@ -575,7 +795,7 @@ export class Game {
           const ok = Math.random() < 0.45 + pe.courage * 0.3 + pe.agility * 0.2 - e.getupFails * 0.2;
           if (ok) { e.state = 'getup'; e.stateT = 1.1 - pe.agility * 0.5; }
           else if (++e.getupFails >= 2) { e.crippled = true; e.wounded = true; e.state = 'fall'; e.stateT = 0.4; } // gives up, crawls
-          else { e.stateT = 1 + Math.random() * 1.5; this.enemyVoice(e, 'pain', dist); }
+          else { e.stateT = 1 + Math.random() * 1.5; this.enemyVoice(e, 'pain'); }
         }
         break;
       }
@@ -585,7 +805,7 @@ export class Game {
         moveSpeed = e.speed * limp * Math.max(0, e.stateT / 0.5) * 0.9;
         if (e.stateT <= 0) {
           e.state = 'prone';
-          this.enemySound(e, 'bodyDrop', dist);
+          this.enemySound(e, 'bodyDrop');
           e.stateT = e.crippled ? Infinity : e.stumble ? 0.7 + Math.random() * (1.4 - pe.courage) : (2 + Math.random() * 3.5) * (1.5 - pe.aggression);
           if (e.stumble) { e.stumble = false; e.fireT = 99; }
           e.fireT = 1 + Math.random() * 2;
@@ -603,7 +823,7 @@ export class Game {
           e.phase += dt * 4.5;
           // One scrape per elbow pull (every half crawl cycle).
           const step = Math.floor(e.phase / Math.PI);
-          if (moveSpeed > 0 && step !== e.crawlStep) { e.crawlStep = step; this.enemySound(e, 'crawl', dist); }
+          if (moveSpeed > 0 && step !== e.crawlStep) { e.crawlStep = step; this.enemySound(e, 'crawl'); }
           e.fireT -= dt;
           if (ranged && e.fireT <= 0 && dist < 90) { e.proneFire = 1.4; e.proneShot = false; e.fireT = 2.5 + Math.random() * 2; }
         }
@@ -620,7 +840,7 @@ export class Game {
         pose = 'run';
         moveSpeed = e.speed * limp * 1.1;
         heading = _v2.set(e.zig * 0.4, 0, -1).normalize();
-        if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic', dist); }
+        if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic'); }
         if (e.pos.z < -118) { this.routEnemy(e); return; }
         if (e.stateT <= 0 && e.fear < 0.3 + pe.courage) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
         break;
@@ -630,6 +850,50 @@ export class Game {
         e.throwT += dt * 1.6;
         if (e.throwT >= 0.7 && !e.thrown) { e.thrown = true; this.throwGrenade(e); }
         if (e.throwT >= 1) { e.state = 'advance'; e.stateT = 3; e.lane += (Math.random() - 0.5) * 30; }
+        break;
+      }
+      case 'medicRun': {
+        // Sprint to the wounded man.
+        const pt = e.patient;
+        if (!pt || !pt.alive || (pt.medic && pt.medic !== e)) { e.state = 'medicLeave'; break; }
+        heading = _v2.set(pt.pos.x - e.pos.x, 0, pt.pos.z - e.pos.z);
+        const d = heading.length(); heading.normalize();
+        moveSpeed = d > 0.9 ? e.speed * limp : 0;
+        if (d < 1.0) {
+          e.state = 'medicTreat'; e.stateT = 1.6 + Math.random() * 1.4;
+          pt.state = 'dragged'; pt.bleed = 0; pt.medic = e;
+          this.enemySound(e, 'bodyDrop');
+        }
+        break;
+      }
+      case 'medicTreat': {
+        // Kneels over him: dressing the wound before moving him.
+        pose = 'treat'; rate = 8; e.phase += dt * 5;
+        const pt = e.patient;
+        if (!pt || !pt.alive) { e.state = 'medicLeave'; break; }
+        faceDir = _v2.set(pt.pos.x - e.pos.x, 0, pt.pos.z - e.pos.z);
+        if (e.stateT <= 0) { e.state = 'medicDrag'; e.dragDir = Math.atan2(faceDir.x, faceDir.z); }
+        break;
+      }
+      case 'medicDrag': {
+        // Walks backwards toward his own lines, hauling the wounded man by the collar.
+        pose = 'drag'; rate = 9;
+        const pt = e.patient;
+        if (!pt || !pt.alive) { e.state = 'medicLeave'; break; }
+        moveSpeed = 1.25 * limp;
+        heading = _v2.set(-Math.sin(e.dragDir) * 0.15, 0, -1).normalize();
+        faceDir = _v.set(Math.sin(e.dragDir), 0, Math.cos(e.dragDir));
+        e.dragDir += (0 - e.dragDir) * dt * 0.6; // straighten out to face the front
+        e.phase += dt * 4.5;
+        e.stepT -= dt;
+        if (e.stepT <= 0) { e.stepT = 0.7; this.enemySound(e, 'crawl'); }
+        if (e.pos.z < -116) { this.evacuate(e); return; }
+        break;
+      }
+      case 'medicLeave': {
+        pose = 'run'; moveSpeed = e.speed * limp;
+        heading = _v2.set(0, 0, -1);
+        if (e.pos.z < -116) { e.alive = false; this.scene.remove(e.rig.root); return; }
         break;
       }
       case 'flame': {
@@ -652,8 +916,11 @@ export class Game {
     let tgt;
     if (heading) tgt = heading;
     else {
-      const laneX = e.lane * THREE.MathUtils.clamp((-e.pos.z - 6) / 120, 0, 1);
-      tgt = _v2.set(laneX - e.pos.x, 0, this.playerPos.z - 3 - e.pos.z).normalize();
+      const laneX = e.target.pos.x + e.lane * THREE.MathUtils.clamp((e.target.pos.z - e.pos.z - 6) / 120, 0, 1);
+      tgt = _v2.set(laneX - e.pos.x, 0, e.target.pos.z - 3 - e.pos.z);
+      // Flanking along our line after a nest falls: go straight at the next one.
+      if (Math.abs(e.pos.z - e.target.pos.z) < 8 || storming) tgt.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+      tgt.normalize();
       if (pose === 'run') { tgt.x += e.zig * 0.5; tgt.normalize(); }
     }
     // Slow down on uphill slopes.
@@ -663,7 +930,7 @@ export class Game {
       // Backward stagger: away from the player, keep facing him.
       e.vel.set(-toP.x * -moveSpeed, 0, -toP.z * -moveSpeed);
     } else e.vel.set(tgt.x * moveSpeed * slope, 0, tgt.z * moveSpeed * slope);
-    if (dist < 3 && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
+    if (dist < (storming ? 1 : 3) && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
     e.pos.addScaledVector(e.vel, dt);
     e.pos.y = heightAt(e.pos.x, e.pos.z);
     if (pose === 'run' || pose === 'jump') e.phase += dt * moveSpeed * 2.4 / pe.size * (limp < 1 ? 1.4 : 1);
@@ -672,7 +939,7 @@ export class Game {
 
     // Face movement while moving, the player otherwise (spinning drives its own rotation).
     if (e.state !== 'spin') {
-      const face = moveSpeed > 0.2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(toP.x, toP.z);
+      const face = faceDir ? Math.atan2(faceDir.x, faceDir.z) : moveSpeed > 0.2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(toP.x, toP.z);
       let dy = face - e.rig.root.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       e.rig.root.rotation.y += dy * Math.min(1, dt * (e.state === 'down' ? 1 : 8));
@@ -682,13 +949,74 @@ export class Game {
     e.prone = pose === 'prone' || pose === 'crawl' || pose === 'proneAim' || pose === 'writhe';
   }
 
+  /** Soldier riding in a jeep: carried along in his seat. */
+  updateRider(e, dt) {
+    const v = e.vehicle;
+    if (!v || !v.alive) { e.state = 'advance'; e.vehicle = null; return; }
+    v.seatWorld(e.seat, e.pos);
+    e.vel.copy(v.vel);
+    e.rig.root.position.copy(e.pos);
+    e.rig.root.rotation.y = v.heading + (e.seat.role === 'gunner' ? v.mg.rotation.y : 0);
+    e.suppress = Math.max(0, e.suppress - dt);
+    e.voiceT -= dt;
+    if (e.bleed > 0) {
+      e.hp -= e.bleed * dt;
+      if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); return; }
+    }
+    animateSoldier(e.rig, e.seat.pose, this.time * 3, Math.min(1, dt * 10), 0, e.inj);
+    e.prone = false;
+  }
+
+  /** Wounded man being treated or dragged off by a medic. */
+  updateDragged(e, dt) {
+    const m = e.medic;
+    e.voiceT -= dt;
+    if (!m || !m.alive) { e.state = 'down'; e.stateT = 2; e.medic = null; e.crippled = true; return; }
+    if (m.state === 'medicDrag') {
+      // On his back, head toward the medic, heels furrowing the dirt.
+      const a = m.rig.root.rotation.y;
+      e.pos.set(m.pos.x + Math.sin(a) * 1.25, 0, m.pos.z + Math.cos(a) * 1.25);
+      e.pos.y = heightAt(e.pos.x, e.pos.z);
+      e.rig.root.rotation.y = a;
+      e.vel.copy(m.vel);
+      if (Math.random() < dt * 3) this.particles.debris.spawn(e.pos, { x: (Math.random() - 0.5), y: 0.8, z: (Math.random() - 0.5) }, 0.04, 0x4a3d2a, 0.6);
+    } else { e.vel.set(0, 0, 0); e.pos.y = heightAt(e.pos.x, e.pos.z); }
+    e.phase += dt * 1.5;
+    if (e.voiceT <= 0 && Math.random() < dt * 0.4) { e.voiceT = 2.5; this.enemyVoice(e, Math.random() < 0.6 ? 'dyingGroan' : 'pain'); }
+    e.rig.root.position.copy(e.pos);
+    animateSoldier(e.rig, 'writhe', e.phase, Math.min(1, dt * 6), 0, e.inj);
+    e.prone = true;
+  }
+
+  /** Medic made it back to the rear with his man. */
+  evacuate(m) {
+    for (const e of [m, m.patient]) {
+      if (!e) continue;
+      e.alive = false;
+      this.scene.remove(e.rig.root);
+    }
+  }
+
+  overrunStation(st) {
+    st.overrun = true;
+    this.hud.banner(`${st.name} OVERRUN!`, 2.5);
+    this.notify('Enemy flanking along the line', 'bad');
+    for (const e of this.enemies) if (e.alive && e.target === st) e.target = this.pickStation(e.pos);
+  }
+
   /** Non-lethal hit: what the wound does depends on where it lands and who he is. */
   woundEnemy(e, part, dir) {
     const pe = e.pers, dist = e.pos.distanceTo(this.playerPos);
     e.fear += 0.35 + (1 - pe.courage) * 0.4;
     e.bleed += 0.6;
-    if (e.voiceT <= 0.6) { e.voiceT = 0.7; this.enemyVoice(e, 'pain', dist); }
+    if (e.voiceT <= 0.6) { e.voiceT = 0.7; this.enemyVoice(e, 'pain'); }
     if (part === 'head' || part === 'satchel') return;
+    if (e.state === 'ride' || e.state === 'dragged') return; // wedged in his seat / already on his back
+    if (e.isMedic && e.patient && e.patient.medic === e) {
+      // A wounded medic drops his man.
+      if (e.patient.state === 'dragged') { e.patient.state = 'down'; e.patient.stateT = 3; e.patient.crippled = true; }
+      e.patient.medic = null; e.patient = null; e.state = 'medicLeave';
+    }
     if (/^(thigh|shin)/.test(part)) {
       const side = part.endsWith('L') ? 'legL' : 'legR';
       e.inj[side] = (e.inj[side] || 0) + 1;
@@ -706,7 +1034,7 @@ export class Game {
       const side = part.endsWith('L') ? 'armL' : 'armR';
       e.inj[side] = (e.inj[side] || 0) + 1;
       // Lose the weapon if both arms are hit, or often when the trigger arm is.
-      if (!e.inj.disarmed && ((e.inj.armL && e.inj.armR) || (side === 'armR' && Math.random() < 0.5))) {
+      if (!e.inj.disarmed && !e.rig.rifleDropped && ((e.inj.armL && e.inj.armR) || (side === 'armR' && Math.random() < 0.5))) {
         e.inj.disarmed = true;
         this.looseWeapons.push(new LooseWeapon(e.rig, this.world, this.scene, this.bodyMat, e.vel));
         if (pe.courage < 0.6 && !e.crippled) e.fear += 1; // unarmed and scared: likely to run
@@ -730,19 +1058,16 @@ export class Game {
     this.hud.popup('ENEMY ROUTED');
   }
 
-  startJump(e, dist) {
+  startJump(e) {
     e.jumpT = JUMP_TIME;
-    this.enemySound(e, 'jump', dist);
+    this.enemySound(e, 'jump');
   }
 
-  enemyPan(e) {
-    const dx = e.pos.x - this.playerPos.x, dz = e.pos.z - this.playerPos.z;
-    const len = Math.hypot(dx, dz) || 1;
-    return THREE.MathUtils.clamp((dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / len, -1, 1);
-  }
+  enemyPan(e) { return this.panOf(e.pos); }
 
   /** Positional enemy movement sound: quiet with distance, panned relative to where the gun points. */
-  enemySound(e, kind, dist) {
+  enemySound(e, kind) {
+    const dist = e.pos.distanceTo(this.playerPos);
     const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 45, 0, 1), 1.5);
     if (v < 0.03 || this.over) return;
     const pan = this.enemyPan(e);
@@ -751,27 +1076,31 @@ export class Game {
   }
 
   /** Voices carry further than footsteps. Pitch comes from the soldier's personality. */
-  enemyVoice(e, kind, dist) {
+  enemyVoice(e, kind) {
+    const dist = e.pos.distanceTo(this.playerPos);
     const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
     if (v < 0.03) return;
     this.audio[kind](v, this.enemyPan(e), e.pers.voice);
   }
 
   sprayFlame(e, dist, dt) {
+    const st = e.target, T = st.aimPos;
     e.rig.muzzle.getWorldPosition(_v2);
-    const target = _v.set(this.playerPos.x + (Math.random() - 0.5) * 2, this.playerPos.y - 0.45 + Math.random() * 0.4, this.playerPos.z - 2.3);
+    // Aim at the parapet on the side facing him (short of the gunner's face).
+    const ax = e.pos.x - T.x, az = e.pos.z - T.z, al = Math.hypot(ax, az) || 1;
+    const target = _v.set(T.x + ax / al * 2.3 + (Math.random() - 0.5) * 2, T.y - 0.45 + Math.random() * 0.4, T.z + az / al * 2.3);
     e.flameAcc += dt * 55;
     while (e.flameAcc >= 1) { e.flameAcc--; this.particles.flameJet(_v2, target); }
     e.flameSnd -= dt;
-    if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(dist); }
-    this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25);
+    if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(e.pos.distanceTo(this.playerPos)); }
+    if (st.isPlayer) this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25);
     if (dist < e.flameRange + 1) {
       e.burnAcc += dt * 20 * THREE.MathUtils.clamp(1.3 - dist / 18, 0.3, 1);
-      if (e.burnAcc >= 4) { e.burnAcc -= 4; this.damage(4, true); }
+      if (e.burnAcc >= 4) { e.burnAcc -= 4; this.hitStation(st, 4, true); }
       // Flames catch on the parapet.
       if (Math.random() < dt * 0.8) {
-        const a = Math.PI + (Math.random() - 0.5) * 1.6;
-        this.addFire(new THREE.Vector3(Math.sin(a) * 1.8, heightAt(0, 0) + 0.3, Math.cos(a) * 1.8 - 0.2), 3 + Math.random() * 3, 0.6);
+        const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.6;
+        this.addFire(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.8, st.ground + 0.3, st.pos.z + Math.cos(a) * 1.8), 3 + Math.random() * 3, 0.6);
       }
     }
   }
@@ -779,7 +1108,7 @@ export class Game {
   enemyShoot(e, dist, burst = 0) {
     if (e.inj.disarmed) {
       // No weapon: fists and boots, only at the sandbags.
-      if (dist < 4 && Math.random() < 0.6) this.damage(5 + Math.round(Math.random() * 5));
+      if (dist < 4 && Math.random() < 0.6) this.hitStation(e.target, 5 + Math.round(Math.random() * 5));
       return;
     }
     if (e.weapon === 'smg' && burst === 0) {
@@ -790,7 +1119,8 @@ export class Game {
     e.rig.muzzle.getWorldPosition(_v2);
     this.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.12, 0xffd27a, 0.06);
     this.particles.smoke.spawn(_v2, { x: 0, y: 0.4, z: 0 }, 0.15, 0x9a9a92, 0.8);
-    this.audio.rifle(dist, THREE.MathUtils.clamp((e.pos.x - this.playerPos.x) / 40, -1, 1));
+    this.audio.rifle(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
+    const st = e.target;
     let p = (0.1 + this.wave * 0.012) * THREE.MathUtils.clamp(1.2 - dist / 120, 0.15, 1.2);
     if (dist < 8) p = 0.65;
     if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - dist / 45, 0.08, 1) * 0.5;
@@ -800,19 +1130,21 @@ export class Game {
     const delay = dist / 700;
     setTimeout(() => {
       if (this.over) return;
-      if (Math.random() < p) this.damage(6 + Math.round(Math.random() * 6));
+      if (Math.random() < p) this.hitStation(st, 6 + Math.round(Math.random() * 6));
       else {
-        if (Math.random() < 0.35) this.audio.whiz();
+        if (st.isPlayer && Math.random() < 0.35) this.audio.whiz();
         // Bullet kicks dirt off the parapet.
-        const a = Math.PI + (Math.random() - 0.5) * 2;
-        this.particles.dirt(new THREE.Vector3(Math.sin(a) * 1.6, heightAt(0, 0) + 0.7 + Math.random() * 0.3, Math.cos(a) * 1.6));
+        const a = Math.atan2(e.pos.x - st.pos.x, e.pos.z - st.pos.z) + (Math.random() - 0.5) * 2;
+        this.particles.dirt(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6));
       }
     }, delay * 1000);
   }
 
   throwGrenade(e) {
     e.rig.R.el.getWorldPosition(_v2);
-    const tgt = new THREE.Vector3(this.playerPos.x + (Math.random() - 0.5) * 5, 0, this.playerPos.z - 1.5 - Math.random() * 4);
+    const st = e.target;
+    const ax = e.pos.x - st.pos.x, az = e.pos.z - st.pos.z, al = Math.hypot(ax, az) || 1, k = 1.5 + Math.random() * 4;
+    const tgt = new THREE.Vector3(st.pos.x + ax / al * k + (Math.random() - 0.5) * 5, 0, st.pos.z + az / al * k);
     tgt.y = heightAt(tgt.x, tgt.z);
     const T = 1.1 + Math.random() * 0.3;
     const vel = new THREE.Vector3((tgt.x - _v2.x) / T, (tgt.y - _v2.y + 0.5 * 9.8 * T * T) / T, (tgt.z - _v2.z) / T);
@@ -820,6 +1152,24 @@ export class Game {
     mesh.position.copy(_v2);
     this.scene.add(mesh);
     this.grenades.push({ mesh, vel, fuse: T + 0.6 + Math.random() * 0.4, landed: false });
+  }
+
+  endWave() {
+    this.inBreak = true; this.breakTimer = 8;
+    this.health = Math.min(100, this.health + 25);
+    this.arty++;
+    this.score += 500 * this.wave;
+    this.hud.banner(`WAVE ${this.wave} REPELLED`, 3);
+    // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
+    for (const st of this.stations) {
+      if (st.overrun) { st.overrun = false; this.notify(`${st.name} retaken`, 'good'); }
+      if (!st.crew.alive) {
+        st.newCrew(Math.random() * 0.25);
+        if (st.isPlayer) st.setPlayer(true);
+        st.ammo = 250; st.heat = 0; st.overheated = false; st.reloading = 0;
+        this.notify(`Replacement: ${crewLabel(st.crew)} at ${st.name.toLowerCase()}`, 'info');
+      } else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
+    }
   }
 
   // ------------------------------------------------------------ main update
@@ -835,18 +1185,19 @@ export class Game {
       } else {
         this.spawnTimer -= dt;
         const alive = this.enemies.filter((e) => e.alive).length;
-        const maxAlive = Math.min(6 + this.wave * 2, 22);
+        const maxAlive = Math.min(8 + this.wave * 2, 26);
         if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < maxAlive) {
           this.spawnEnemy(); this.toSpawn--;
-          this.spawnTimer = Math.max(0.35, 2.0 - this.wave * 0.14) * (0.5 + Math.random());
+          this.spawnTimer = Math.max(0.3, 1.8 - this.wave * 0.13) * (0.5 + Math.random());
         }
-        if (this.toSpawn === 0 && alive === 0) {
-          this.inBreak = true; this.breakTimer = 7;
-          this.health = Math.min(100, this.health + 25);
-          this.arty++;
-          this.score += 500 * this.wave;
-          this.hud.banner(`WAVE ${this.wave} REPELLED`, 3);
-        }
+        for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
+        this.vq = this.vq.filter((q) => q.t > 0);
+        this.planeT -= dt;
+        if (this.planeT <= 0) { this.planeT = 40 + Math.random() * 30; this.spawnPlane(); }
+        const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');
+        // Armour won't sit out there alone once the infantry attack has failed.
+        if (this.toSpawn === 0 && alive === 0) for (const t of armour) t.withdraw();
+        if (this.toSpawn === 0 && alive === 0 && this.vq.length === 0 && armour.length === 0) this.endWave();
       }
     }
 
@@ -857,7 +1208,15 @@ export class Game {
     }
     this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1));
     if (this.overheated && this.heat < 0.4) this.overheated = false;
-    const canFire = this.firing && !this.over && this.reloading === 0 && !this.overheated && this.ammo > 0;
+    // Running between nests: crouched dash along the line.
+    if (this.switchT > 0) {
+      this.switchT = Math.max(0, this.switchT - dt);
+      const k = 1 - this.switchT / SWITCH_TIME, e = k * k * (3 - 2 * k);
+      this.yawObj.position.lerpVectors(this.switchFrom, this.station.mount, e);
+      this.yawObj.position.y += Math.sin(k * Math.PI) * 0.35 + Math.abs(Math.sin(k * Math.PI * 6)) * 0.06 * Math.sin(k * Math.PI);
+      this.playerPos.lerpVectors(this.switchFrom, this.station.aimPos, e);
+    } else this.playerPos.copy(this.station.aimPos);
+    const canFire = this.firing && !this.over && this.reloading === 0 && !this.overheated && this.ammo > 0 && this.switchT === 0;
     if (canFire) {
       this.fireAcc += dt * FIRE_RATE;
       while (this.fireAcc >= 1) { this.fireAcc -= 1; this.fireShot(); if (this.ammo <= 0) { this.reload(); break; } }
@@ -866,6 +1225,7 @@ export class Game {
       this.sustained = Math.max(0, this.sustained - dt * 1.5);
       if (this.firing && this.ammo <= 0 && this.reloading === 0) this.reload();
     }
+    for (const st of this.stations) st.update(dt);
 
     // Gun visuals
     const g = this.gun;
@@ -893,7 +1253,9 @@ export class Game {
     g.bolt.position.z = -0.12 + Math.sin(Math.min(1, r.bolt) * Math.PI) * 0.06;
     g.heatMat.emissive.setRGB(this.heat * 0.9, this.heat * 0.18, 0);
     // Reload animation: dip and roll the gun.
-    const rl = this.reloading > 0 ? Math.sin((1 - this.reloading / RELOAD_TIME) * Math.PI) : 0;
+    const rl = this.reloading > 0 ? Math.sin((1 - this.reloading / this.reloadTime) * Math.PI) : 0;
+    const sw = this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) : 0; // gun carried low while running
+    g.group.position.y -= sw * 0.35; g.group.rotation.x -= sw * 0.6;
     g.group.rotation.z += rl * 0.35; g.group.position.y -= rl * 0.08;
     // Camera takes a little of the kick.
     this.camera.rotation.x = r.x * 0.012;
@@ -907,8 +1269,8 @@ export class Game {
     bv.y += (-bs.y * 60 - bv.y * 3 + r.vz * 1.5) * dt;
     bs.x = THREE.MathUtils.clamp(bs.x + bv.x * dt, -0.08, 0.08);
     bs.y = THREE.MathUtils.clamp(bs.y + bv.y * dt, -0.06, 0.06);
-    const beltAmmo = this.reloading > 0 ? (this.reloading < RELOAD_TIME * 0.35 ? BELT : 0) : this.ammo;
-    if (this.reloading > 0 && this.reloading < RELOAD_TIME * 0.35 && !this.beltLoaded) { this.beltLoaded = true; this.beltFeed = 12; }
+    const beltAmmo = this.reloading > 0 ? (this.reloading < this.reloadTime * 0.35 ? BELT : 0) : this.ammo;
+    if (this.reloading > 0 && this.reloading < this.reloadTime * 0.35 && !this.beltLoaded) { this.beltLoaded = true; this.beltFeed = 12; }
     if (this.reloading === 0) this.beltLoaded = false;
     g.updateBelt(this.beltFeed, bs, beltAmmo, canFire ? 0.006 : 0);
 
@@ -924,8 +1286,8 @@ export class Game {
     this.zoomT += ((this.zoom ? 1 : 0) - this.zoomT) * Math.min(1, dt * 10);
     const fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT);
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
-    this.yawObj.rotation.y = this.yaw;
-    this.pitchObj.rotation.x = this.pitch;
+    this.yawObj.rotation.y = this.station.facing + this.yaw;
+    this.pitchObj.rotation.x = this.pitch - (this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) * 0.25 : 0);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     const s = this.shake * 0.03;
     this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
@@ -963,6 +1325,30 @@ export class Game {
     // Enemies
     for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt);
     this.enemies = this.enemies.filter((e) => e.alive);
+    this.updateMedics(dt);
+
+    // Vehicles, aircraft and bombs
+    for (const v of this.vehicles) v.update(dt);
+    this.vehicles = this.vehicles.filter((v) => !v.done);
+    // Keep only a few burnt-out hulks around.
+    while (this.vehicles.filter((v) => v.wreck).length > 6) {
+      const i = this.vehicles.findIndex((v) => v.wreck);
+      const old = this.vehicles.splice(i, 1)[0];
+      this.wreckProps = this.wreckProps.filter((m) => !old.hitMeshes.includes(m));
+      old.dispose();
+    }
+    for (const p of this.planes) p.update(dt);
+    this.planes = this.planes.filter((p) => !p.done);
+    for (const b of this.bombs) {
+      b.vel.y -= 9.8 * dt;
+      b.mesh.position.addScaledVector(b.vel, dt);
+      b.mesh.lookAt(_v.copy(b.mesh.position).add(b.vel));
+      if (b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
+        b.done = true; this.scene.remove(b.mesh);
+        this.explode(b.mesh.position.clone(), 7, 12);
+      }
+    }
+    this.bombs = this.bombs.filter((b) => !b.done);
 
     // Grenades
     for (const gr of this.grenades) {
@@ -972,9 +1358,10 @@ export class Game {
         gr.mesh.position.addScaledVector(gr.vel, dt);
         gr.mesh.rotation.x += dt * 12;
         const gh = heightAt(gr.mesh.position.x, gr.mesh.position.z);
-        // Parapet stops grenades a little short of the gun.
-        const rr = Math.hypot(gr.mesh.position.x, gr.mesh.position.z);
-        if (gr.mesh.position.y < gh + 0.05 || (rr < 1.7 && gr.mesh.position.y < gh + 0.8)) {
+        // Parapets stop grenades a little short of the guns.
+        const gp = gr.mesh.position;
+        const atWall = this.stations.some((st) => Math.hypot(gp.x - st.pos.x, gp.z - st.pos.z) < 1.7);
+        if (gp.y < gh + 0.05 || (atWall && gp.y < gh + 0.8)) {
           gr.landed = true; gr.mesh.position.y = Math.max(gh + 0.05, gr.mesh.position.y);
         }
       }
@@ -985,7 +1372,7 @@ export class Game {
     // Artillery: support shells and ambient enemy barrage in no-man's land.
     for (const sh of this.shells) {
       sh.t -= dt;
-      if (sh.t <= 0) this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), 7, 11);
+      if (sh.t <= 0) this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
     }
     this.shells = this.shells.filter((sh) => sh.t > 0);
     this.ambientTimer -= dt;

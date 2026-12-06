@@ -11,6 +11,13 @@ export function mulberry32(a) {
   };
 }
 
+// Machine-gun nests along the line. facing: yaw of the nest's centre line (+ = left).
+export const STATION_SITES = [
+  { id: 'L', name: 'LEFT NEST', x: -26, z: 3, facing: -0.2 },
+  { id: 'C', name: 'CENTRE', x: 0, z: 0, facing: 0 },
+  { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2 },
+];
+
 const rng = mulberry32(1944);
 export const craters = [];
 for (let i = 0; i < 26; i++) {
@@ -30,6 +37,9 @@ export function heightAt(x, z) {
   // Rising ground behind the player, the defensive hill at the origin.
   const d2 = x * x + z * z;
   h += 2.2 * Math.exp(-d2 / 220);
+  // Smaller knolls under the flanking nests.
+  h += 1.6 * Math.exp(-((x + 26) ** 2 + (z - 3) ** 2) / 110);
+  h += 1.6 * Math.exp(-((x - 26) ** 2 + (z - 2) ** 2) / 110);
   h += Math.max(0, z) * 0.08;
   // Distant ridges framing the battlefield.
   h += Math.max(0, Math.abs(x) - 70) * 0.25;

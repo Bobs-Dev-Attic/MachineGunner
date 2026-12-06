@@ -1,0 +1,324 @@
+import * as THREE from 'three';
+import { heightAt, STATION_SITES } from './terrain.js';
+import { buildGun } from './gun.js';
+import { buildSoldier, animateSoldier, Ragdoll } from './soldier.js';
+
+// Friendly machine-gun nests. The player mans one; the crews of the others fight on their own.
+//   skill       0..1  how fast and how precisely he lays the gun on a target
+//   exp         0..1  experience: target priority, burst length, barrel discipline
+//   nerve       0..1  how much fire and danger he takes before ducking
+// A crew can be killed; a nest without a living gunner is overrun when the enemy reaches it.
+
+const SURNAMES = ['Brennan', 'Novak', 'Hayes', 'Moretti', 'Duval', 'Kowalski', 'Lindqvist', 'Reilly', 'Santos', 'Carter',
+  'Pike', 'Lowe', 'Mercer', 'Abbott', 'Quinn', 'Varga', 'Doyle', 'Hollis', 'Marsh', 'Okoro', 'Petrov', 'Byrne'];
+const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
+const AI_BELT = 250;
+const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
+const YAW_ARC = 1.2;
+const clamp = THREE.MathUtils.clamp;
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
+const usedNames = new Set();
+
+export function rollCrew(expHint) {
+  const exp = clamp(expHint ?? Math.random(), 0, 1);
+  const skill = clamp(0.25 + exp * 0.5 + (Math.random() - 0.5) * 0.35, 0.15, 0.95);
+  const nerve = clamp(0.3 + exp * 0.45 + (Math.random() - 0.5) * 0.4, 0.1, 1);
+  let name;
+  for (let i = 0; i < 20; i++) { name = SURNAMES[(Math.random() * SURNAMES.length) | 0]; if (!usedNames.has(name)) break; }
+  usedNames.add(name);
+  const rank = exp > 0.72 ? 'Sgt.' : exp > 0.38 ? 'Cpl.' : 'Pvt.';
+  const maxHp = Math.round(80 + exp * 40);
+  return { name, rank, skill, exp, nerve, hp: maxHp, maxHp, alive: true, kills: 0, size: 0.92 + Math.random() * 0.16 };
+}
+export const crewLabel = (c) => `${c.rank} ${c.name}`;
+/** 0..3 stars of experience for the HUD. */
+export const crewStars = (c) => '★'.repeat(c.exp > 0.72 ? 3 : c.exp > 0.38 ? 2 : 1);
+
+export class Station {
+  constructor(game, site, idx) {
+    this.game = game; this.site = site; this.idx = idx;
+    this.name = site.name; this.facing = site.facing;
+    const g0 = heightAt(site.x, site.z);
+    this.ground = g0;
+    // Gun pivot sits 0.45 m in front of the nest centre, along the nest's facing.
+    const fx = -Math.sin(site.facing), fz = -Math.cos(site.facing);
+    this.mount = new THREE.Vector3(site.x + fx * 0.45, g0 + 1.02, site.z + fz * 0.45);
+    this.aimPos = new THREE.Vector3(site.x, g0 + 1.1, site.z);   // what the enemy shoots at
+    this.pos = new THREE.Vector3(site.x, g0, site.z);
+
+    this.base = new THREE.Object3D();
+    this.base.position.copy(this.pos); this.base.rotation.y = site.facing;
+    game.scene.add(this.base);
+    this.yawObj = new THREE.Object3D();
+    this.yawObj.position.copy(this.mount); this.yawObj.rotation.y = site.facing;
+    this.pitchObj = new THREE.Object3D();
+    this.yawObj.add(this.pitchObj);
+    game.scene.add(this.yawObj);
+    this.gun = buildGun();
+    this.gun.group.remove(this.gun.light); // one muzzle light (the player's) is plenty
+    this.gun.group.position.set(0, -0.1, 0.05);
+    this.pitchObj.add(this.gun.group);
+    this.gun.updateBelt(0, new THREE.Vector2(), AI_BELT, 0);
+    this.crew = null; this.rig = null;
+    this.reset();
+  }
+
+  reset(expHint) {
+    this.overrun = false; this.isPlayer = false;
+    this.ammo = AI_BELT; this.heat = 0; this.overheated = false; this.reloading = 0;
+    this.yaw = 0; this.pitch = -0.04;
+    this.kills = 0;
+    this.newCrew(expHint);
+  }
+
+  newCrew(expHint) {
+    if (this.rig) this.rig.root.removeFromParent();
+    if (this.crew) usedNames.delete(this.crew.name);
+    this.crew = rollCrew(expHint);
+    this.rig = buildSoldier({ ally: true, weapon: 'none', scale: this.crew.size });
+    this.target = null; this.scanT = 0; this.burst = 0; this.pauseT = 1; this.fireAcc = 0;
+    this.err = new THREE.Vector2(); this.pressure = 0; this.panicT = 0; this.shot = 0; this.beltT = 0;
+    this.placeCrew();
+  }
+
+  get state() {
+    if (this.isPlayer) return 'player';
+    if (this.overrun) return 'overrun';
+    return this.crew.alive ? 'manned' : 'silent';
+  }
+
+  /** Crew kneels at the gun, or beside it as loader when the player has taken the gun. */
+  placeCrew() {
+    if (!this.crew.alive) return;
+    const root = this.rig.root;
+    if (this.isPlayer) {
+      this.base.add(root);
+      root.position.set(0.95, 0, 0.15);
+      root.rotation.set(0, Math.PI - 0.9, 0);
+    } else {
+      this.yawObj.add(root);
+      root.position.set(0, -1.02 + 0.0, 0.62);
+      root.rotation.set(0, Math.PI, 0);
+    }
+    this.gun.group.visible = !this.isPlayer;
+  }
+
+  setPlayer(on) {
+    this.isPlayer = on;
+    if (this.crew.alive) this.placeCrew();
+    this.gun.group.visible = !on;
+  }
+
+  /** Damage to the crew of this nest. */
+  hurt(n, cause = 'shot') {
+    const c = this.crew;
+    if (!c.alive) return;
+    c.hp -= n;
+    this.pressure += n * 0.06;
+    if (c.hp <= 0) this.kill(cause);
+  }
+
+  kill(cause) {
+    const c = this.crew, game = this.game;
+    c.alive = false; c.hp = 0;
+    const vel = new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.5, 1.5);
+    const rd = new Ragdoll(this.rig, game.world, game.scene, game.bodyMat, vel);
+    this.rig.root.removeFromParent();
+    game.ragdolls.push(rd);
+    if (cause === 'blast') rd.explode(_v.copy(this.pos).add(_d.set(0, 0, -2)), 6);
+    const d = this.pos.distanceTo(game.playerPos);
+    const v = clamp(1 - d / 110, 0.15, 1);
+    game.audio.deathScream(v, game.panOf(this.pos), 0.9 + Math.random() * 0.2);
+    game.notify(`${crewLabel(c)} is down!`, 'bad');
+    if (this.isPlayer) game.notify('No loader: belt changes are slower', 'warn');
+  }
+
+  // ---------------------------------------------------------------- AI gunner
+  /** Pick what to shoot: threat-weighted by experience, noisy for green crews. */
+  pickTarget() {
+    const game = this.game, c = this.crew;
+    let best = null, bestScore = 0;
+    for (const e of game.enemies) {
+      if (!e.alive || e.isMedic || e.state === 'dragged') continue; // they leave stretcher parties alone
+      const d = _v.copy(e.pos).sub(this.mount).length();
+      if (d > 135) continue;
+      const ly = this.localYaw(e.pos);
+      if (Math.abs(ly) > YAW_ARC) continue;
+      let s = 100 / (d + 6);
+      if (d < 25) s *= 1 + c.exp * 1.5;                       // veterans deal with whoever is closest to the wire
+      if (e.weapon === 'flamer') s *= 1 + c.exp * 2.5;
+      if (e.grenadier) s *= 1 + c.exp * 1.2;
+      if (e.officer) s *= 1 + c.exp;
+      if (e.vehicle && e.seat && e.seat.role === 'gunner') s *= 1.5 + c.exp;
+      if (e.prone) s *= 0.55;
+      if (e.state === 'flee') s *= 0.4 + (1 - c.exp) * 0.6;   // experienced men don't waste rounds on runners
+      if (this.target && this.target.e === e) s *= 1.35;     // stick with the current target
+      s *= 1 + (Math.random() - 0.5) * (1 - c.skill) * 1.6;
+      if (s > bestScore) { bestScore = s; best = { e }; }
+    }
+    // Aircraft passing low over the nest.
+    for (const p of game.planes) {
+      if (!p.alive) continue;
+      const d = p.pos.distanceTo(this.mount);
+      if (d > 120 || p.pos.z > this.mount.z + 5) continue;
+      if (Math.abs(this.localYaw(p.pos)) > YAW_ARC) continue;
+      const s = (60 / (d + 10)) * (0.6 + c.exp);
+      if (s > bestScore) { bestScore = s; best = { plane: p }; }
+    }
+    return best;
+  }
+
+  localYaw(p) {
+    const dx = p.x - this.mount.x, dz = p.z - this.mount.z;
+    let a = Math.atan2(-dx, -dz) - this.facing;
+    return Math.atan2(Math.sin(a), Math.cos(a));
+  }
+
+  targetPoint(out) {
+    const t = this.target;
+    if (t.plane) {
+      const d = t.plane.pos.distanceTo(this.mount);
+      return out.copy(t.plane.pos).addScaledVector(t.plane.vel, d / 760);
+    }
+    out.setFromMatrixPosition(t.e.rig.parts.torso.matrixWorld);
+    const d = out.distanceTo(this.mount);
+    return out.addScaledVector(t.e.vel, d / 760);
+  }
+
+  validTarget() {
+    const t = this.target;
+    if (!t) return false;
+    if (t.plane) return t.plane.alive && t.plane.pos.z < this.mount.z + 5;
+    return t.e.alive && t.e.state !== 'dragged' && Math.abs(this.localYaw(t.e.pos)) <= YAW_ARC;
+  }
+
+  update(dt) {
+    const game = this.game, c = this.crew, g = this.gun;
+    g.flash.visible = false;
+    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.burst > 0 ? 0.35 : 1));
+    if (this.overheated && this.heat < 0.4) this.overheated = false;
+    g.heatMat.emissive.setRGB(this.heat * 0.9, this.heat * 0.18, 0);
+    if (this.heat > 0.3 && Math.random() < dt * this.heat * 10) {
+      g.vents[(Math.random() * g.vents.length) | 0].getWorldPosition(_v);
+      game.particles.heatSmoke(_v, this.heat);
+    }
+    if (!c.alive || this.isPlayer) {
+      if (c.alive) this.animateLoader(dt);
+      else { this.pitch += (-0.3 - this.pitch) * dt * 2; this.pitchObj.rotation.x = this.pitch; } // gun sags on its mount
+      return;
+    }
+    if (this.overrun) return;
+
+    // Danger nearby rattles the crew; nerve decides how much it takes to make him duck.
+    this.pressure = Math.max(0, this.pressure - dt * (0.25 + c.nerve * 0.3));
+    for (const e of game.enemies) {
+      if (e.alive && !e.isMedic && e.target === this && e.pos.distanceToSquared(this.pos) < 225) this.pressure += dt * 0.25;
+    }
+    if (this.panicT > 0) {
+      this.panicT -= dt;
+      animateSoldier(this.rig, 'crouch', 0, Math.min(1, dt * 8));
+      this.burst = 0;
+      return;
+    }
+    if (this.pressure > 1.3 + c.nerve * 3 && Math.random() < dt * (1.2 - c.nerve)) {
+      this.panicT = 1.2 + (1 - c.nerve) * 3 * Math.random();
+      if (Math.random() < 0.5) game.notify(`${crewLabel(c)} is pinned down`, 'warn');
+    }
+
+    if (this.reloading > 0) {
+      this.reloading -= dt;
+      if (this.reloading <= 0) { this.reloading = 0; this.ammo = AI_BELT; this.beltT = 0; }
+    }
+
+    // Look for targets: green crews react slowly.
+    this.scanT -= dt;
+    if (this.scanT <= 0 || !this.validTarget()) {
+      const prev = this.target;
+      this.target = this.pickTarget();
+      this.scanT = 0.5 + (1 - c.skill) * 1.3 + Math.random() * 0.4;
+      if (this.target && (!prev || prev.e !== this.target.e)) this.pauseT = Math.max(this.pauseT, (1 - c.skill) * 0.5);
+    }
+    // Lay the gun: turn rate and steadiness come from skill; pressure and heat make it worse.
+    const shake = 0.003 + (1 - c.skill) * 0.016 + Math.min(1, this.pressure) * 0.01 + this.heat * 0.006;
+    this.err.x = this.err.x * 0.92 + (Math.random() - 0.5) * shake;
+    this.err.y = this.err.y * 0.92 + (Math.random() - 0.5) * shake * 0.6;
+    let onTarget = false;
+    if (this.target) {
+      this.targetPoint(_v);
+      const ly = this.localYaw(_v);
+      const hd = Math.hypot(_v.x - this.mount.x, _v.z - this.mount.z);
+      const lp = Math.atan2(_v.y - this.mount.y - 0.02, hd);
+      const turn = (0.9 + c.skill * 2.4) * dt;
+      const dy = clamp(ly - this.yaw, -turn, turn), dp = clamp(lp - this.pitch, -turn, turn);
+      this.yaw += dy; this.pitch += dp;
+      onTarget = Math.abs(ly - this.yaw) < 0.04 && Math.abs(lp - this.pitch) < 0.04;
+    } else {
+      // Sweep slowly back toward the centre of his arc.
+      this.yaw += (Math.sin(game.time * 0.2 + this.idx) * 0.4 - this.yaw) * dt * 0.5;
+      this.pitch += (-0.03 - this.pitch) * dt;
+    }
+    this.yaw = clamp(this.yaw, -YAW_ARC, YAW_ARC);
+    this.pitch = clamp(this.pitch, -0.35, 0.9);
+    this.yawObj.rotation.y = this.facing + this.yaw + this.err.x;
+    this.pitchObj.rotation.x = this.pitch + this.err.y;
+
+    // Burst discipline: veterans fire short bursts and let the barrel cool; recruits hold the trigger.
+    const heatLimit = 0.5 + (1 - c.exp) * 0.48;
+    const canFire = this.target && onTarget && this.reloading === 0 && !this.overheated && this.ammo > 0;
+    if (this.burst > 0 && canFire) {
+      this.fireAcc += dt * AI_RATE;
+      while (this.fireAcc >= 1 && this.burst > 0) {
+        this.fireAcc--; this.burst--;
+        this.fireShot();
+        if (this.ammo <= 0) { this.reloading = 3.6 - c.skill; this.burst = 0; }
+        if (this.heat > heatLimit) this.burst = 0;
+      }
+      if (this.burst <= 0) this.pauseT = 0.35 + c.exp * 0.6 + Math.random() * 0.5;
+    } else {
+      this.fireAcc = Math.min(1, this.fireAcc);
+      this.pauseT -= dt;
+      if (this.pauseT <= 0 && canFire && this.heat < heatLimit - 0.1) {
+        this.burst = Math.round(c.exp > 0.6 ? 5 + Math.random() * 5 : c.exp > 0.3 ? 8 + Math.random() * 8 : 12 + Math.random() * 18);
+      }
+    }
+    if (this.overheated) this.burst = 0;
+    animateSoldier(this.rig, 'mg', 0, Math.min(1, dt * 8));
+    // The gunner's body takes a little of the gun's vibration.
+    if (this.burst > 0) this.rig.root.position.z = 0.62 + (Math.random() - 0.5) * 0.01;
+    this.beltT -= dt;
+    if (this.beltT <= 0) { this.beltT = 0.12; this.gun.updateBelt(this.burst > 0 ? Math.random() * 2 : 0, _v2.set(0, 0, 0), this.reloading > 0 ? 0 : this.ammo, 0); }
+  }
+
+  animateLoader(dt) {
+    const game = this.game;
+    const working = game.reloading > 0;
+    animateSoldier(this.rig, working ? 'treat' : 'crouch', game.time * 6, Math.min(1, dt * 6));
+  }
+
+  fireShot() {
+    const game = this.game, c = this.crew, g = this.gun;
+    this.ammo--; this.shot++;
+    this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
+    if (this.heat >= 1) this.overheated = true;
+    g.showFlash();
+    this.yawObj.updateMatrixWorld(true);
+    g.muzzle.getWorldPosition(_v);
+    g.muzzle.getWorldQuaternion(_q);
+    _d.set(0, 0, -1).applyQuaternion(_q);
+    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01;
+    _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
+    _d.normalize();
+    const origin = _v.clone();
+    if (Math.random() < 0.3) game.particles.muzzleSmoke(origin, _d);
+    const hit = game.traceBullet(origin, _d);
+    const end = hit ? hit.point : _v2.copy(origin).addScaledVector(_d, 250);
+    if (this.shot % 3 === 0) game.spawnTracer(origin, end);
+    game.resolveHit(hit, _d.clone(), origin, this);
+    const pd = this.mount.distanceTo(game.playerPos);
+    if (this.shot % 2 === 0 || pd < 40) game.audio.mgDistant(pd, game.panOf(this.mount));
+  }
+}
+
+export function createStations(game) {
+  return STATION_SITES.map((s, i) => new Station(game, s, i));
+}

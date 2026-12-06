@@ -20,6 +20,12 @@
       <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span id="score">0</span></div>
       <button id="pause-btn" aria-label="Pause">II</button>
     </div>
+    <div id="stations">
+      <button class="st" data-i="0"><b>LEFT<small></small></b><span class="crew"></span><i><em></em></i></button>
+      <button class="st" data-i="1"><b>CENTRE<small></small></b><span class="crew"></span><i><em></em></i></button>
+      <button class="st" data-i="2"><b>RIGHT<small></small></b><span class="crew"></span><i><em></em></i></button>
+    </div>
+    <div id="feed"></div>
     <div id="banner"></div>
     <div id="popup"></div>
     <div id="bottom-left">
@@ -37,14 +43,16 @@
   <div id="menu" class="screen">
     <h1>MACHINE GUNNER</h1>
     <h2>HOLD THE LINE</h2>
-    <p class="brief">You man the only gun covering the field. Waves of infantry will charge your position.
-      Keep the barrel cool, watch your belt, and do not let them reach the sandbags.</p>
+    <p class="brief">Three machine-gun nests hold the line. You man one; the crews in the others fight on their own and can be
+      killed or overrun. Infantry, jeeps, tanks and aircraft will come. Keep the barrels cool and do not let them reach the sandbags.</p>
     <ul class="help">
       <li><b>Drag</b> anywhere to aim (drag the FIRE button to aim while shooting)</li>
       <li><b>Hold FIRE</b> to shoot &middot; short bursts keep the barrel cool</li>
       <li><b>SIGHTS</b> zooms in for long-range shots</li>
       <li><b>Hit satchels</b> on grenadiers to set them off &middot; <b>ARTY</b> calls a barrage</li>
-      <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery</li>
+      <li><b>Tap a nest</b> at the top to run to another gun &middot; the crews there fight on without you</li>
+      <li>Tanks shrug off bullets: hit the <b>driver's visor</b> or call artillery</li>
+      <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, 1/2/3 or Q/E switch nests</li>
     </ul>
     <button id="start-btn" class="big">MAN THE GUN</button>
     <p id="best"></p>
