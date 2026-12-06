@@ -61,8 +61,11 @@ the sounds are made with WebAudio.
     Crews gain experience from their kills.
   - Crews take hits from rifles, grenades, flames, shells and strafing, and can be killed.
     A silent nest is stormed: when the enemy reaches it, it is **overrun** and they push
-    along the line toward the next nest. Between waves lost nests are retaken and dead
-    gunners are replaced by green recruits.
+    along the line toward the next nest. Between waves lost nests are retaken.
+  - **Reinforcements**: about 12 s after a crew is killed (at once between waves) a
+    replacement, usually a green recruit, runs up from the rear and takes over the gun. The
+    nest's card reads "relief coming" meanwhile. Shells landing nearby make him hit the dirt;
+    a close one kills him, and another is sent.
 - **Medics** (white armband, unarmed, worth no points) run out for men who are down and
   can't get back on their own, dress the wound, then drag them back to their lines by the
   collar. Shoot either man and the stretcher party falls apart. Your crews leave them alone.
@@ -162,7 +165,10 @@ the sounds are made with WebAudio.
   boxes pointing where they drive, aircraft red arrows, wrecks dark squares. Anyone within
   30 m of a nest, every tank and any jeep closing in get a pulsing red ring; new arrivals
   ping. Hidden snipers only show for a few seconds after a shot or a scope glint gives them
-  away. Tap the map (or press M) to enlarge it; turn it off in Options.
+  away. Friendly replacements running up to a nest are blue, with a dotted line to the nest.
+  Your artillery shows as blue target circles with a closing crosshair while the shells are
+  in the air; enemy shells about to land near our line are orange crosses; every impact
+  flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, M mini map size, P pause.
@@ -238,6 +244,7 @@ also deletes saved progress.
 | `src/water.js` | Streams, canals and flooded shell holes (one shader for running water, ponds and ice) |
 | `src/dogs.js` | Attack dogs: model, gallop, leap and maul, death physics |
 | `src/options.js` | Saved player options and arcade toggles |
+| `src/relief.js` | Replacement gunners running up from the rear to silent nests |
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |

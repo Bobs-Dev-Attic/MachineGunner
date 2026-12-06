@@ -13,6 +13,7 @@ import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
 import { MISSIONS } from './campaign.js';
+import { ReliefRunner } from './relief.js';
 
 /** Arcade toggles (options page); they only apply in arcade mode. */
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
@@ -55,7 +56,7 @@ export class Game {
     this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
     this.endless = { weather: 'random', tod: 'day', fog: 'auto' };
     this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS } };
-    this.dogs = [];
+    this.dogs = []; this.runners = [];
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     // Ground bodies belong to the GROUND collision group.
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
@@ -186,6 +187,9 @@ export class Game {
 
   reset() {
     for (const d of this.dogs || []) d.dispose();
+    for (const r of this.runners || []) r.dispose();
+    this.runners = [];
+    for (const st of this.stations || []) st.reliefT = 12;
     this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
     this.gibs = [];
@@ -340,7 +344,7 @@ export class Game {
       const tgt = tanks.length && Math.random() < 0.55 ? tanks[(Math.random() * tanks.length) | 0].pos
         : Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos : c;
       const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 12, 0, Math.min(-18, tgt.z + (Math.random() - 0.5) * 12));
-      this.shells.push({ pos: p, t: 1.3 + i * 0.35 + Math.random() * 0.2 });
+      this.shells.push({ pos: p, t: 1.3 + i * 0.35 + Math.random() * 0.2, friendly: true });
     }
     this.hud.banner('ARTILLERY INBOUND', 1.5);
   }
@@ -937,6 +941,11 @@ export class Game {
       }
     }
     for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
+    for (const r of this.runners) {
+      if (!r.alive) continue;
+      const d = r.pos.distanceTo(pos);
+      if (d < radius * 0.9) r.blast(pos, power); else if (d < radius * 2.5) r.shaken();
+    }
     for (const d of this.dogs) {
       const dd = d.pos.distanceTo(pos);
       if (d.alive && dd < radius * 1.4) { d.blast(pos, power); this.dogKilled(d, source && source.crew ? source : null); }
@@ -1736,13 +1745,25 @@ export class Game {
     // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
     for (const st of this.stations) {
       if (st.overrun) { st.overrun = false; this.notify(`${st.name} retaken`, 'good'); }
-      if (!st.crew.alive) {
-        st.newCrew(Math.random() * 0.25);
-        if (st.isPlayer) st.setPlayer(true);
-        st.ammo = 250; st.heat = 0; st.overheated = false; st.reloading = 0;
-        this.notify(`Replacement: ${crewLabel(st.crew)} at ${st.name.toLowerCase()}`, 'info');
-      } else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
+      if (!st.crew.alive) st.reliefT = 0; // a replacement sets off from the rear straight away
+      else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
     }
+  }
+
+  /** Silent nests get a replacement gunner sent up from the rear (see relief.js). */
+  updateRelief(dt) {
+    for (const st of this.stations) {
+      if (st.crew.alive) { st.reliefT = 12; continue; }
+      if (this.over || this.runners.some((r) => r.alive && r.st === st)) continue;
+      st.reliefT = (st.reliefT ?? 12) - dt;
+      if (st.reliefT <= 0) {
+        st.reliefT = 12;
+        this.runners.push(new ReliefRunner(this, st, this.inBreak));
+        this.notify(`Replacement on the way to ${st.name.toLowerCase()}`, 'info');
+      }
+    }
+    for (const r of this.runners) r.update(dt);
+    this.runners = this.runners.filter((r) => !r.done);
   }
 
   // ------------------------------------------------------------ main update
@@ -1935,6 +1956,7 @@ export class Game {
     for (const t of this.teams) if (!t.done) t.update(dt);
     for (const d of this.dogs) d.update(dt);
     this.dogs = this.dogs.filter((d) => !d.done);
+    this.updateRelief(dt);
 
     // Vehicles, aircraft and bombs
     for (const v of this.vehicles) v.update(dt);

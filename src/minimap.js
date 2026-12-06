@@ -5,9 +5,11 @@ import { WIRE_LINES } from './environment.js';
 // The ground, water, craters, wire and trees are drawn once per map; every frame (at ~20 fps)
 // the nests, your arc of view and the attackers go on top. Attackers close to a nest pulse,
 // fresh arrivals ping, vehicles and dogs get their own marks. Snipers only show when they give
-// themselves away (a shot or a scope glint).
+// themselves away (a shot or a scope glint). Friendly replacements running up from the rear
+// are blue; our artillery shows as blue target zones until the shells land, enemy rounds about
+// to hit our line as orange crosses, and every impact as a flash.
 
-const X0 = -76, X1 = 76, Z0 = -140, Z1 = 10; // world rectangle shown
+const X0 = -80, X1 = 80, Z0 = -140, Z1 = 20; // world rectangle shown
 const GROUND = {
   fields: [86, 104, 62], desert: [164, 140, 96], forest: [196, 204, 208], town: [112, 108, 96], hill: [92, 96, 64],
 };
@@ -21,6 +23,7 @@ export class Minimap {
     this.acc = 0; this.t = 0;
     this.seen = new WeakSet();
     this.pings = [];
+    this.shells = new Set(); this.impacts = [];
     this.resize();
   }
 
@@ -179,17 +182,65 @@ export class Minimap {
       c.beginPath(); c.moveTo(0, k); c.lineTo(-k * 0.8, -k * 0.6); c.lineTo(0, -k * 0.2); c.lineTo(k * 0.8, -k * 0.6); c.closePath(); c.fill();
       c.restore();
     }
+    // Friendly reinforcements: blue, with a ring, on their way up to a silent nest.
+    for (const r of g.runners) {
+      if (!r.alive) continue;
+      const x = this.px(r.pos.x), y = this.pz(r.pos.z);
+      c.strokeStyle = `rgba(120,190,255,${(0.35 + blink * 0.5).toFixed(2)})`; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(x, y, r0 + 2.5 + blink * 1.5, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#5ab0ff';
+      c.beginPath(); c.arc(x, y, r0 * 1.1, 0, Math.PI * 2); c.fill();
+      // A faint line to the nest he is heading for.
+      c.strokeStyle = 'rgba(120,190,255,.35)'; c.setLineDash([3, 3]); c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(this.px(r.st.pos.x), this.pz(r.st.pos.z)); c.stroke(); c.setLineDash([]);
+      if (!this.seen.has(r)) { this.seen.add(r); this.pings.push({ x: r.pos.x, z: r.pos.z, t: 0, blue: true }); }
+    }
+    // Artillery: our strike zones while the shells are in the air, enemy rounds about to land on
+    // our line, and a flash where each one comes down.
+    const live = new Set();
+    for (const sh of g.shells) {
+      live.add(sh);
+      if (!this.shells.has(sh)) { this.shells.add(sh); sh._mmT0 = sh.t; }
+      const x = this.px(sh.pos.x), y = this.pz(sh.pos.z), k = 1 - sh.t / (sh._mmT0 || 1);
+      if (sh.friendly) {
+        const R = (sh.r || 7) * s;
+        c.fillStyle = `rgba(90,170,255,${(0.1 + k * 0.18).toFixed(2)})`;
+        c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = `rgba(150,205,255,${(0.45 + blink * 0.4).toFixed(2)})`; c.lineWidth = 1.2; c.setLineDash([4, 3]);
+        c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        // Crosshair shrinking onto the aim point as it falls.
+        const q = R * (1 - k * 0.7);
+        c.beginPath(); c.moveTo(x - q, y); c.lineTo(x + q, y); c.moveTo(x, y - q); c.lineTo(x, y + q); c.stroke();
+      } else if (sh.t < 2.5) {
+        const q = Math.max(3, (sh.r || 5) * s * 0.6);
+        c.strokeStyle = `rgba(255,150,40,${(0.4 + blink * 0.5).toFixed(2)})`; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(x - q, y - q); c.lineTo(x + q, y + q); c.moveTo(x + q, y - q); c.lineTo(x - q, y + q); c.stroke();
+      }
+    }
+    for (const sh of this.shells) {
+      if (live.has(sh)) continue;
+      this.shells.delete(sh);
+      if (sh.t <= 0) this.impacts.push({ x: sh.pos.x, z: sh.pos.z, r: sh.r || 7, t: 0, friendly: !!sh.friendly });
+    }
+    for (const im of this.impacts) {
+      im.t += step;
+      const k = im.t / 0.9, x = this.px(im.x), y = this.pz(im.z), R = im.r * s * (0.4 + k * 0.9);
+      c.fillStyle = im.friendly ? `rgba(255,240,200,${(0.75 * (1 - k)).toFixed(2)})` : `rgba(255,150,60,${(0.7 * (1 - k)).toFixed(2)})`;
+      c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    }
+    this.impacts = this.impacts.filter((im) => im.t < 0.9);
+
     // Pings: an expanding ring where something new has appeared.
     for (const p of this.pings) {
       p.t += step;
       const k = p.t / 1.2;
-      c.strokeStyle = `rgba(255,90,60,${(0.8 * (1 - k)).toFixed(2)})`; c.lineWidth = 1.5;
+      c.strokeStyle = p.blue ? `rgba(120,190,255,${(0.8 * (1 - k)).toFixed(2)})` : `rgba(255,90,60,${(0.8 * (1 - k)).toFixed(2)})`; c.lineWidth = 1.5;
       c.beginPath(); c.arc(this.px(p.x), this.pz(p.z), 3 + k * 14, 0, Math.PI * 2); c.stroke();
     }
     this.pings = this.pings.filter((p) => p.t < 1.2);
   }
 
   /** Forget what has been seen (new battle). */
-  reset() { this.seen = new WeakSet(); this.pings = []; this.bgKey = null; }
+  reset() { this.seen = new WeakSet(); this.pings = []; this.shells = new Set(); this.impacts = []; this.bgKey = null; }
 }
 

@@ -52,7 +52,8 @@ const hud = {
     g.stations.forEach((st, i) => {
       const el = stEls[i], c = st.crew, state = st.state;
       const key = 'st' + i;
-      const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (state === 'player' ? 'no loader' : 'SILENT') : `${c.rank} ${c.name}`;
+      const coming = !c.alive && g.runners.some((r) => r.alive && r.st === st);
+      const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (coming ? 'relief coming' : state === 'player' ? 'no loader' : 'SILENT') : `${c.rank} ${c.name}`;
       if (cache[key] !== label) { cache[key] = label; el.querySelector('.crew').textContent = label; }
       const stars = c.alive ? crewStars(c) : '';
       if (cache[key + 's'] !== stars) { cache[key + 's'] = stars; el.querySelector('small').textContent = stars; }

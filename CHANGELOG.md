@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.12.0
+- Reinforcements: when a nest's gunner is killed, a replacement runs up from the rear to take over the gun (straight away between waves). Shells can kill him on the way; then another is sent.
+- Mini map shows them in blue, heading for their nest, plus your artillery strikes (target circles while the shells fall), enemy shells about to land on our line, and a flash at every impact.
+
 ## 0.11.0
 - Mini map in the top-right corner: terrain, nests, the direction you are looking, and every attacker in red. Men close to a nest, tanks and approaching jeeps pulse; new arrivals ping. Hidden snipers appear only when they give themselves away. Tap it (or press M) to enlarge; it can be turned off in Options.
 
