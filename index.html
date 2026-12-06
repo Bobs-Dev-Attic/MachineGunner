@@ -9,6 +9,7 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="glare"></div>
 
   <div id="hud" class="hidden">
     <div id="vignette"></div>
@@ -56,16 +57,17 @@
       <li><b>Hit satchels</b> on grenadiers to set them off &middot; <b>ARTY</b> calls a barrage</li>
       <li><b>Tap a nest</b> at the top to run to another gun &middot; the crews there fight on without you</li>
       <li>Tanks shrug off bullets: hit the <b>driver's visor</b> or call artillery &middot; at night fire <b>FLARES</b> to see</li>
+      <li><b>Dogs</b> go over the sandbags at you: shoot them off &middot; <b>rain</b> turns the field to mud that slows them and bogs jeeps</li>
       <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, G flare, 1/2/3 or Q/E switch nests</li>
     </ul>
     <div class="menu-row">
       <button id="campaign-btn" class="big">CAMPAIGN</button>
       <button id="start-btn" class="big alt">ENDLESS</button>
+      <button id="arcade-btn" class="big alt arcade">ARCADE</button>
     </div>
     <div class="menu-row opts">
-      <label>Map <select id="map-sel"></select></label>
-      <label>Weather <select id="wx-sel"></select></label>
-      <label><input type="checkbox" id="night-chk" /> Night</label>
+      <span id="battle-sum"></span>
+      <button id="options-btn" class="ghost small-btn">OPTIONS</button>
       <button id="help-btn" class="ghost small-btn">HOW TO PLAY</button>
     </div>
     <p id="best"></p>
@@ -82,6 +84,45 @@
     <p id="changelog-ver" class="brief"></p>
     <div id="changelog-list"></div>
     <button id="changelog-back" class="big alt">BACK</button>
+  </div>
+
+  <div id="options" class="screen hidden">
+    <h1>OPTIONS</h1>
+    <div class="opt-grid">
+      <section>
+        <h3>BATTLE <small>endless &amp; arcade</small></h3>
+        <label>Map <select id="o-map"></select></label>
+        <label>Weather <select id="o-weather"></select></label>
+        <label>Time of day <select id="o-tod">
+          <option value="random">Changing</option><option value="day">Day</option><option value="dawn">Dawn</option>
+          <option value="dusk">Dusk</option><option value="night">Night</option></select></label>
+        <label>Fog <select id="o-fog">
+          <option value="auto">With the weather</option><option value="off">None</option><option value="light">Light</option><option value="thick">Thick</option></select></label>
+        <label class="chk"><input type="checkbox" id="o-dogs" /> Attack dogs</label>
+      </section>
+      <section>
+        <h3>ARCADE <small>arcade mode only</small></h3>
+        <label class="chk"><input type="checkbox" data-arcade="infAmmo" /> Endless ammo</label>
+        <label class="chk"><input type="checkbox" data-arcade="noHeat" /> No overheating</label>
+        <label class="chk"><input type="checkbox" data-arcade="fastReload" /> Quick belt change</label>
+        <label class="chk"><input type="checkbox" data-arcade="infArty" /> Artillery every 8 s</label>
+        <label class="chk"><input type="checkbox" data-arcade="infFlares" /> Unlimited flares</label>
+        <label class="chk"><input type="checkbox" data-arcade="regen" /> Health regenerates</label>
+      </section>
+      <section>
+        <h3>CONTROLS &amp; SOUND</h3>
+        <label>Aim sensitivity <input id="o-sens" type="range" min="0.3" max="2.5" step="0.05" /></label>
+        <label class="chk"><input type="checkbox" id="o-invert" /> Invert vertical</label>
+        <label>Volume <input id="o-volume" type="range" min="0" max="1.4" step="0.05" /></label>
+      </section>
+      <section>
+        <h3>GRAPHICS</h3>
+        <label>Quality <select id="o-quality"><option value="high">High</option><option value="low">Low (faster)</option></select></label>
+        <label class="chk"><input type="checkbox" id="o-clouds" /> Clouds</label>
+        <label class="chk"><input type="checkbox" id="o-glare" /> Sun glare</label>
+      </section>
+    </div>
+    <button id="options-back" class="big alt">DONE</button>
   </div>
 
   <div id="campaign" class="screen hidden">

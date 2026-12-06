@@ -4,7 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
-## 0.9.3
+## 0.10.0
+- Options page: map, weather, time of day, fog and attack dogs for endless and arcade; arcade toggles; sensitivity, volume; graphics quality, clouds, sun glare.
+- Arcade mode: endless ammo, no overheating, quick belt changes, artillery every 8 s, unlimited flares, health regenerates.
+- Dawn and dusk with a low sun and glare in your eyes; moon and stars at night; fog levels and ground mist.
+- Sky with drifting clouds.
+- Streams, a canal, a frozen creek and flooded shell holes: wading, splashes, the sound of running water.
+- Rain turns the ground to mud: attackers slow down, slip and fall; jeeps get bogged down.
+- Attack dogs that leap the sandbags.
+
+## 0.9.3 (build 13)
 - Signed with the permanent key (build 12 was not, by mistake): from this build on, updates install in-game.
 - Older builds must be uninstalled once first (this also clears saved progress).
 

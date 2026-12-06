@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch, setMap, MAP, MAPS } from './terrain.js';
+import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, MAP, MAPS } from './terrain.js';
+import { createWater } from './water.js';
+import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -11,6 +13,9 @@ import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
 import { MISSIONS } from './campaign.js';
+
+/** Arcade toggles (options page); they only apply in arcade mode. */
+export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
 
 const FIRE_RATE = 14;        // rounds per second
 const BELT = 250;
@@ -26,6 +31,7 @@ const MAX_FIRES = 26;
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(); // scratch that must not alias _v/_v2
 const raycaster = new THREE.Raycaster();
 
 export class Game {
@@ -47,12 +53,15 @@ export class Game {
 
     this.mapId = 'fields';
     this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
-    this.endless = { weather: 'random', night: false };
+    this.endless = { weather: 'random', tod: 'day', fog: 'auto' };
+    this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS } };
+    this.dogs = [];
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     // Ground bodies belong to the GROUND collision group.
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     this.env = createEnvironment(this.scene, this.world, this.groundMat);
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
+    this.water = createWater(this.scene);
     this.wind = new THREE.Vector3(1.1, 0, 0.35);
     this.particles = new Particles(this.scene, this.wind);
     this.weather = new Weather(this);
@@ -138,6 +147,8 @@ export class Game {
     setMap(id);
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     this.env = createEnvironment(this.scene, this.world, this.groundMat);
+    this.water.dispose();
+    this.water = createWater(this.scene);
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
@@ -146,8 +157,9 @@ export class Game {
   /** Start a campaign mission (index into MISSIONS) or endless mode (null). */
   setMode(missionIdx, endlessOpts) {
     if (missionIdx == null) {
-      this.mode = 'endless'; this.mission = null; this.missionIdx = -1;
+      this.mission = null; this.missionIdx = -1;
       if (endlessOpts) this.endless = { ...this.endless, ...endlessOpts };
+      this.mode = this.endless.arcade ? 'arcade' : 'endless';
       this.loadMap(this.endless.map || 'fields');
     } else {
       this.mode = 'campaign'; this.missionIdx = missionIdx; this.mission = MISSIONS[missionIdx];
@@ -158,10 +170,23 @@ export class Game {
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
   get waveLabel() {
     if (this.mode === 'campaign') return `WAVE ${Math.max(1, this.missionWave)}/${this.mission.waves.length}`;
+    if (this.mode === 'arcade') return `ARCADE · WAVE ${Math.max(1, this.wave)}`;
     return `WAVE ${Math.max(1, this.wave)}`;
   }
 
+  /** An arcade toggle that is on (always false outside arcade mode). */
+  cheat(name) { return this.mode === 'arcade' && !!this.opts.arcade[name]; }
+
+  /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
+  randomTod(w) {
+    if (w >= 3 && (w % 4 === 3 || Math.random() < 0.2)) return 'night';
+    const r = Math.random();
+    return w >= 2 && r < 0.3 ? (r < 0.15 ? 'dawn' : 'dusk') : 'day';
+  }
+
   reset() {
+    for (const d of this.dogs || []) d.dispose();
+    this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
     this.gibs = [];
     for (const t of this.etracers) { t.active = false; t.mesh.visible = false; }
@@ -183,10 +208,12 @@ export class Game {
     this.won = false; this.missionWave = 0;
     if (this.mode === 'campaign') {
       const w0 = this.mission.waves[0];
-      this.weather.set(w0.w, !!w0.night, true);
+      this.weather.fogOpt = 'auto';
+      this.weather.set(w0.w, w0.tod || (w0.night ? 'night' : 'day'), true);
     } else {
       const k = this.endless.weather === 'random' ? (MAP.weather[0] || 'clear') : this.endless.weather;
-      this.weather.set(k, this.endless.night, true);
+      this.weather.fogOpt = this.endless.fog || 'auto';
+      this.weather.set(k, this.endless.tod === 'random' ? 'day' : this.endless.tod, true);
     }
     // Fresh crews of mixed quality: one old hand and one green replacement on the flanks.
     const flank = Math.random() < 0.5 ? [0.85, 0.12] : [0.12, 0.85];
@@ -232,7 +259,7 @@ export class Game {
   reload() {
     if (this.reloading > 0 || this.ammo === BELT || this.over || this.switchT > 0) return;
     // The nest's own crewman feeds the belt if he is still alive.
-    this.reloadTime = this.station.crew.alive ? RELOAD_LOADER : RELOAD_TIME;
+    this.reloadTime = this.cheat('fastReload') ? 0.6 : this.station.crew.alive ? RELOAD_LOADER : RELOAD_TIME;
     this.reloading = this.reloadTime;
     this.audio.reload();
   }
@@ -332,6 +359,8 @@ export class Game {
     if (this.wave >= 3) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 3) / 3), 3); i++) this.vq.push({ kind: 'mortar', t: 3 + i * 12 + Math.random() * 10 });
     if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 4), 2); i++) this.vq.push({ kind: 'sniper', t: 6 + i * 22 + Math.random() * 12 });
     if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 20 + Math.random() * 8 });
+    // Attack dogs from wave 3, more packs as the war goes on.
+    if (this.opts.dogs && this.wave >= 3) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 3) / 3), 3); i++) this.vq.push({ kind: 'dogs', t: 6 + i * 18 + Math.random() * 14 });
     this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
@@ -396,6 +425,14 @@ export class Game {
     if (kind === 'mortar') { this.spawnMortarTeam(); return; }
     if (kind === 'sniper') { this.teams.push(new SniperTeam(this)); return; }
     if (kind === 'mgnest') { this.teams.push(new MGNest(this)); return; }
+    if (kind === 'dogs') {
+      const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
+      const pack = releasePack(this, 2 + Math.floor(Math.random() * (this.wave >= 6 ? 3 : 2)), target);
+      this.dogs.push(...pack);
+      this.hud.banner('ATTACK DOGS!', 1.8);
+      this.audio.bark(pack[0].pos.distanceTo(this.playerPos), this.panOf(pack[0].pos), 1);
+      return;
+    }
     const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
     const x = THREE.MathUtils.clamp(target.pos.x + (Math.random() - 0.5) * 40, -55, 55);
     if (kind === 'jeep') {
@@ -486,22 +523,23 @@ export class Game {
 
   /** Weather and time of day for the next wave. */
   pickConditions(w) {
-    let kind, night;
+    let kind, tod;
     if (this.mode === 'campaign') {
       const spec = this.mission.waves[this.missionWave];
       if (!spec) return;
-      kind = spec.w; night = !!spec.night;
-    } else if (this.endless.weather !== 'random') {
-      kind = this.endless.weather; night = this.endless.night;
+      kind = spec.w; tod = spec.tod || (spec.night ? 'night' : 'day');
     } else {
-      // Endless: each map has its own kind of weather.
-      night = this.endless.night || (w >= 3 && (w % 4 === 3 || Math.random() < 0.2));
-      const pool = MAP.weather;
-      kind = w < 2 ? pool[0] : pool[(Math.random() * pool.length) | 0];
+      tod = this.endless.tod === 'random' ? this.randomTod(w) : this.endless.tod;
+      if (this.endless.weather !== 'random') kind = this.endless.weather;
+      else {
+        // Endless: each map has its own kind of weather.
+        const pool = MAP.weather;
+        kind = w < 2 ? pool[0] : pool[(Math.random() * pool.length) | 0];
+      }
     }
-    this.weather.set(kind, night);
+    this.weather.set(kind, tod);
     const label = this.weather.label();
-    this.notify(`Next wave: ${label ? label.toLowerCase() : 'clear'}`, night ? 'warn' : 'info');
+    this.notify(`Next wave: ${label ? label.toLowerCase() : 'clear'}`, tod === 'night' ? 'warn' : 'info');
   }
 
   spawnPlane() {
@@ -596,8 +634,9 @@ export class Game {
 
   // ------------------------------------------------------------ shooting
   fireShot() {
-    this.ammo--; this.shotCount++;
-    this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
+    if (!this.cheat('infAmmo')) this.ammo--;
+    this.shotCount++;
+    if (!this.cheat('noHeat')) this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; this.audio.overheat(); this.hud.banner('BARREL OVERHEATED', 1.2); }
     this.sustained = Math.min(1, this.sustained + 0.045);
     this.audio.mgShot();
@@ -669,6 +708,13 @@ export class Game {
         if (along > 0 && _v2.copy(origin).addScaledVector(dir, along).distanceToSquared(_v) < 0.6) meshes.push(m);
       }
     }
+    // Dogs: small and low, so the same sphere-then-boxes test.
+    for (const d of this.dogs) {
+      if (!d.alive) continue;
+      d.center(_v);
+      const along = _v2.copy(_v).sub(origin).dot(dir);
+      if (along > 0 && _v2.copy(origin).addScaledVector(dir, along).distanceToSquared(_v) < 1.1) meshes.push(...d.hitMeshes);
+    }
     if (meshes.length) {
       const hits = raycaster.intersectObjects(meshes, false);
       if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'body' });
@@ -703,7 +749,21 @@ export class Game {
     if (!hit) return;
     const p = hit.point;
     const mine = !by;
-    if (hit.kind === 'ground') { this.particles.dirt(p); if (mine) this.audio.impact(hit.distance); return; }
+    if (hit.kind === 'ground') {
+      // Rounds into a stream or a flooded shell hole throw up water, not earth.
+      const wl = waterLevel(p.x, p.z);
+      if (wl > p.y - 0.05) {
+        if (dir.y < -0.01) p.addScaledVector(dir, (wl - p.y) / dir.y);
+        p.y = wl;
+        this.particles.splash(p, 0.7);
+        if (mine || p.distanceTo(this.playerPos) < 30) this.audio.splash(p.distanceTo(this.playerPos), this.panOf(p));
+        return;
+      }
+      this.particles.dirt(p);
+      if (this.weather.mud > 0.4) this.particles.mud(p, _v.set(0, 2, 0), 2);
+      if (mine) this.audio.impact(hit.distance);
+      return;
+    }
     if (hit.kind === 'prop') {
       const tree = hit.object && hit.object.userData.tree;
       if (tree) {
@@ -715,6 +775,11 @@ export class Game {
     }
     const obj = hit.object, ud = obj.userData;
     if (hit.kind === 'vehicle') { if (ud.vehicle) ud.vehicle.onBullet(ud.vpart, p, dir, mine); return; }
+    if (ud.dog) {
+      const dog = ud.dog;
+      if (dog.alive && dog.hit(ud.part, p, dir, mine)) this.dogKilled(dog, by, ud.part === 'head');
+      return;
+    }
     const enemy = ud.enemy;
     if (enemy && enemy.alive) {
       const credit = mine ? 1 : 0.25; // the crews' kills count for the line, not for your score
@@ -759,6 +824,17 @@ export class Game {
       const d2 = _v2.copy(origin).addScaledVector(dir, along).distanceToSquared(_v);
       if (d2 < 9) e.suppress += 0.25;
     }
+  }
+
+  /** Score and credit for a dog. */
+  dogKilled(dog, by, head = false) {
+    if (by) { this.crewKills++; by.crew.kills++; this.score += 30; return; }
+    this.kills++; this.score += head ? 160 : 120;
+    if (head) this.headshots++;
+    this.hud.popup(dog.state === 'maul' ? 'GOT IT OFF!' : 'DOG DOWN');
+    // Keep only a few carcasses.
+    const dead = this.dogs.filter((d) => !d.alive);
+    while (dead.length > 10) dead.shift().dispose();
   }
 
   killEnemy(e, { part, point, dir, impulse, explosion, burning, cause, by }) {
@@ -808,6 +884,12 @@ export class Game {
   explode(pos, radius, power, source, incendiary = false) {
     const gh = heightAt(pos.x, pos.z);
     pos.y = Math.max(pos.y, gh);
+    const wl = waterLevel(pos.x, pos.z), wet = wl > pos.y;
+    if (wet) {
+      // A shell in the stream: a tall column of water.
+      this.particles.splash(new THREE.Vector3(pos.x, wl, pos.z), 4.5);
+      this.audio.splash(pos.distanceTo(this.playerPos), this.panOf(pos), true);
+    }
     this.particles.explosion(pos, radius > 5 ? 1.2 : 1);
     scorch(pos.x, pos.z, radius * 0.7);
     if (incendiary) {
@@ -817,7 +899,7 @@ export class Game {
           Math.random() < 0.5 ? 0xff8a2a : 0xffc04a, 0.6 + Math.random() * 0.5);
       }
       this.addFire(new THREE.Vector3(pos.x, gh, pos.z), 10 + Math.random() * 6, 1.2);
-    } else if (Math.random() < 0.4) {
+    } else if (!wet && Math.random() < 0.4) {
       this.addFire(new THREE.Vector3(pos.x, gh, pos.z), 8 + Math.random() * 14, 0.5 + Math.random() * 0.5);
     }
     const pd = pos.distanceTo(this.playerPos);
@@ -855,6 +937,11 @@ export class Game {
       }
     }
     for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
+    for (const d of this.dogs) {
+      const dd = d.pos.distanceTo(pos);
+      if (d.alive && dd < radius * 1.4) { d.blast(pos, power); this.dogKilled(d, source && source.crew ? source : null); }
+      else if (!d.alive && d.body && dd < radius * 2) d.body.applyImpulse(new CANNON.Vec3((d.pos.x - pos.x) * power, power * 12, (d.pos.z - pos.z) * power));
+    }
     // Trees: blasts strip and fell them, away from the explosion.
     for (const t of this.env.trees) {
       if (!t.alive) continue;
@@ -1037,6 +1124,7 @@ export class Game {
 
   damage(n, burn = false) {
     if (this.over) return;
+    this.calmT = 0;
     this.health = Math.max(0, this.health - n);
     if (!burn || Math.random() < 0.3) this.audio.hurt();
     this.hud.hurt(n, burn);
@@ -1054,8 +1142,9 @@ export class Game {
   gameOver() {
     this.over = true;
     this.firing = false;
-    const best = Math.max(this.score, +(localStorage.getItem('mg_best') || 0));
-    localStorage.setItem('mg_best', best);
+    const key = this.mode === 'arcade' ? 'mg_best_arcade' : 'mg_best';
+    const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
+    localStorage.setItem(key, best);
     this.hud.gameOver(this, best);
   }
 
@@ -1336,7 +1425,29 @@ export class Game {
     }
     // Slow down on uphill slopes.
     const ahead = heightAt(e.pos.x + tgt.x, e.pos.z + tgt.z) - heightAt(e.pos.x, e.pos.z);
-    const slope = THREE.MathUtils.clamp(1 - ahead * 0.8, 0.55, 1.15);
+    let slope = THREE.MathUtils.clamp(1 - ahead * 0.8, 0.55 - this.weather.mud * 0.2, 1.15);
+    // Wading a stream, or slogging through mud after rain.
+    const depth = waterLevel(e.pos.x, e.pos.z) - e.pos.y, mud = this.weather.mud;
+    if (depth > 0) {
+      slope *= Math.max(0.35, 1 - depth * 0.9);
+      if (moveSpeed > 0.5 && (e.wadeT = (e.wadeT || 0) - dt) <= 0) {
+        e.wadeT = 0.35 + Math.random() * 0.2;
+        this.particles.splash(_w.set(e.pos.x, e.pos.y + depth, e.pos.z), 0.5);
+        const pd = e.pos.distanceTo(this.playerPos);
+        if (pd < 70) this.audio.wade(pd, this.panOf(e.pos));
+      }
+      // Nobody lies down in the water.
+      if (depth > 0.3 && (e.state === 'prone' || e.state === 'fall') && !e.crippled) { e.state = 'getup'; e.stateT = 0.5; }
+    } else if (mud > 0.05) {
+      slope *= 1 - mud * 0.38;
+      // Boots slide out from under running men; the clumsy ones go down in the mud.
+      if (e.state === 'advance' && e.jumpT <= 0 && moveSpeed > 1 && Math.random() < dt * mud * mud * 0.11 * (1.4 - pe.agility)) {
+        e.state = 'fall'; e.stateT = 0.4; e.stumble = true;
+        this.particles.mud(_w.set(e.pos.x, e.pos.y + 0.1, e.pos.z), _w2.set(tgt.x * 2, 1.5, tgt.z * 2), 8);
+        if (Math.random() < 0.4) this.enemyVoice(e, 'pain');
+      }
+      if (moveSpeed > 1 && Math.random() < dt * mud * 3) this.particles.mud(_w.set(e.pos.x, e.pos.y + 0.05, e.pos.z), _w2.set(-tgt.x, 1, -tgt.z), 1);
+    }
     if (moveSpeed < 0) {
       // Backward stagger: away from the player, keep facing him.
       e.vel.set(-toP.x * -moveSpeed, 0, -toP.z * -moveSpeed);
@@ -1611,7 +1722,7 @@ export class Game {
         if (this.breakTimer <= 0) this.startWave();
       } else {
         this.spawnTimer -= dt;
-        const alive = this.enemies.filter((e) => e.alive).length;
+        const alive = this.enemies.filter((e) => e.alive).length + this.dogs.filter((d) => d.alive).length;
         const maxAlive = Math.min(8 + this.wave * 2, 26);
         if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < maxAlive) {
           this.spawnEnemy(); this.toSpawn--;
@@ -1632,6 +1743,12 @@ export class Game {
         if (this.toSpawn === 0 && alive === 0 && this.vq.length === 0 && armour.length === 0) this.endWave();
       }
     }
+
+    // Arcade: the battery and the flares never run dry, and wounds heal while it is quiet.
+    if (this.cheat('infArty') && this.arty <= 0 && (this.artyCool += dt) > 8) { this.arty = 1; this.artyCool = 0; }
+    if (this.cheat('infFlares')) this.weather.flareStock = Math.max(this.weather.flareStock, this.weather.cur.night > 0.5 ? 3 : 0);
+    if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
+    if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }
 
     // Gun: cooling, reload, firing
     if (this.reloading > 0) {
@@ -1781,6 +1898,8 @@ export class Game {
     this.updateMedics(dt);
     this.updateMortars(dt);
     for (const t of this.teams) if (!t.done) t.update(dt);
+    for (const d of this.dogs) d.update(dt);
+    this.dogs = this.dogs.filter((d) => !d.done);
 
     // Vehicles, aircraft and bombs
     for (const v of this.vehicles) v.update(dt);

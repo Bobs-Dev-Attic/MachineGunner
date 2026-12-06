@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { heightAt } from './terrain.js';
+import { heightAt, waterLevel } from './terrain.js';
 import { GROUP } from './soldier.js';
 
 // Enemy vehicles. Local +Z is forward for every model (the same as soldiers).
@@ -54,11 +54,11 @@ class GroundVehicle {
     this.group.rotation.set(-Math.atan2(hf - hb, len * 2), h, Math.atan2(hl - hr, wid * 2));
   }
 
-  sound(base) {
+  sound(base, rev = 0) {
     const g = this.game;
     const d = this.pos.distanceTo(g.playerPos);
     const v = Math.pow(clamp(1 - d / 170, 0, 1), 1.4);
-    this.engine.set(v * base, g.panOf(this.pos), 0.75 + this.speed / 12);
+    this.engine.set(v * base, g.panOf(this.pos), 0.75 + this.speed / 12 + rev);
   }
 
   /** Burn out: darken, flip with a physics body, leave the hull as cover that stops bullets. */
@@ -110,6 +110,7 @@ export class Jeep extends GroundVehicle {
     this.weave = Math.random() * 6;
     this.maxSpeed = 9 + Math.random() * 3;
     this.crashT = 0; this.stopped = false; this.dismounted = false;
+    this.stuck = false; this.stuckT = 0; this.stuckFor = 0; this.boggedOnce = false;
     this.fireT = 2 + Math.random() * 2; this.burstN = 0; this.burstT = 0;
     const G = this.group;
     const body = this.mat(0x6b6a55), dark = this.mat(0x2b2a26), tire = lam(0x1a1a1a), seat = this.mat(0x4a3c2a);
@@ -177,14 +178,43 @@ export class Jeep extends GroundVehicle {
       this.speed += clamp(target - this.speed, -dt * 6, dt * 4);
       if (rem < 1.5 || this.pos.z > tz) { this.stopped = true; this.speed = 0; }
     }
+    // Mud and water: a soaked field drags the jeep down; a stream or a muddy shell hole can bog it.
+    const mud = g.weather.mud, depth = waterLevel(this.pos.x, this.pos.z) - heightAt(this.pos.x, this.pos.z);
+    if (!this.stopped && !this.stuck && this.crashT <= 0) {
+      this.speed = Math.min(this.speed, this.maxSpeed * (1 - mud * 0.45) * (depth > 0 ? 0.45 : 1));
+      const bog = (depth > 0.35 ? 0.45 : 0) + (mud > 0.4 ? (mud - 0.4) * 0.09 : 0);
+      if (this.speed > 2 && Math.random() < dt * bog) {
+        this.stuck = true; this.stuckT = 0; this.stuckFor = 6 + Math.random() * 8;
+        if (!this.boggedOnce) g.notify(depth > 0.35 ? 'Enemy jeep stuck in the stream' : 'Enemy jeep bogged down in the mud', 'good');
+        this.boggedOnce = true;
+      }
+    }
+    let spin = this.speed;
+    if (this.stuck) {
+      // Wheels spinning, engine screaming, mud flying: the passengers jump out to fight on foot.
+      this.stuckT += dt;
+      this.speed = Math.max(0, this.speed - dt * 10);
+      spin = 14;
+      this.group.rotation.z = Math.sin(g.time * 23) * 0.025;
+      if (Math.random() < dt * 20) {
+        const w = this.wheels[2 + ((Math.random() * 2) | 0)];
+        w.getWorldPosition(_v);
+        _v2.set(-Math.sin(this.heading) * 3, 2.5, -Math.cos(this.heading) * 3);
+        if (depth > 0.2) g.particles.splash(_v, 0.6); else g.particles.mud(_v, _v2, 3);
+      }
+      if (this.stuckT > 1.8 && !this.dismounted) this.dismount();
+      // A lighter load and some rocking may get it out; a deep quagmire keeps it.
+      if (this.stuckT > this.stuckFor && depth < 0.35 && Math.random() < dt * (1 - mud) * 0.8) { this.stuck = false; this.group.rotation.z = 0; }
+    }
     this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
     this.pos.addScaledVector(this.vel, dt);
     this.follow(1.4, 0.7);
+    if (this.stuck) this.group.position.y -= Math.min(0.25, this.stuckT * 0.05); // sinking in
     if (this.stopped && !this.dismounted) this.dismount();
-    for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.36;
+    for (const w of this.wheels) w.rotation.x += spin * dt / 0.36;
     // Bounce over rough ground.
     this.group.position.y += Math.abs(Math.sin(g.time * 13 + this.weave)) * 0.04 * clamp(this.speed / 8, 0, 1);
-    this.sound(this.speed > 0.2 ? 1 : 0.45);
+    this.sound(this.stuck ? 1.3 : this.speed > 0.2 ? 1 : 0.45, this.stuck ? 0.5 + Math.sin(g.time * 3) * 0.15 : 0);
 
     // The gunner works the pintle MG once in range.
     const gunner = this.rider('gunner');
@@ -318,10 +348,15 @@ export class Tank extends GroundVehicle {
     }
     const dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
     this.heading += clamp(dh, -dt * 0.35, dt * 0.35);
-    this.speed += clamp(target - this.speed, -dt * 1.5, dt * 1.0);
+    this.speed += clamp(target * (1 - g.weather.mud * 0.35) - this.speed, -dt * 1.5, dt * 1.0); // tracks churn slowly through mud
     this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
     this.pos.addScaledVector(this.vel, dt);
     this.follow(2.4, 1.3);
+    if (g.weather.mud > 0.3 && Math.abs(this.speed) > 0.5 && Math.random() < dt * 6 * g.weather.mud) {
+      const w = this.wheels[(Math.random() * this.wheels.length) | 0];
+      w.getWorldPosition(_v);
+      g.particles.mud(_v, _v2.set(-Math.sin(this.heading) * 2, 1.5, -Math.cos(this.heading) * 2), 2);
+    }
     for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.33;
     this.group.position.y += Math.sin(g.time * 9) * 0.015 * Math.abs(this.speed) / 2.4;
     if (Math.random() < dt * (3 + Math.abs(this.speed))) {

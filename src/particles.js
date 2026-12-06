@@ -159,6 +159,24 @@ export class Particles {
     }
     this.smoke.spawn(pos, { x: 0, y: 0.6, z: 0 }, 0.2, 0x8a7a60, 1.2);
   }
+  /** Water thrown up by a round, a footstep or (k ~ 4) a shell landing in a stream. */
+  splash(pos, k = 1) {
+    const n = Math.round(4 + k * 6);
+    for (let i = 0; i < n; i++) {
+      const s = 0.5 + Math.random() * 1.2 * k;
+      this.debris.spawn(pos, { x: rnd(s), y: 1.5 + Math.random() * 2.5 * Math.sqrt(k) * (k > 2 ? 2.2 : 1), z: rnd(s) },
+        0.03 + Math.random() * 0.035 * Math.min(3, k), Math.random() < 0.5 ? 0xd6e0e2 : 0xaebcbf, 0.5 + Math.random() * 0.4 * k);
+    }
+    this.smoke.spawn(pos, { x: 0, y: 0.8 * k, z: 0 }, 0.12 * k, 0xcfd8da, 0.5 + k * 0.3);
+    if (k > 2) this.shock.spawn(pos, 0.6 * k);
+  }
+  /** Clods of wet mud flicked up by boots or spinning wheels. */
+  mud(pos, vel, n = 2) {
+    for (let i = 0; i < n; i++) {
+      this.debris.spawn(pos, { x: vel.x + rnd(1.2), y: vel.y + Math.random() * 1.5, z: vel.z + rnd(1.2) },
+        0.03 + Math.random() * 0.05, Math.random() < 0.5 ? 0x2f2619 : 0x3d3121, 0.7 + Math.random() * 0.5);
+    }
+  }
   blood(pos, dir) {
     for (let i = 0; i < 7; i++) {
       this.debris.spawn(pos, { x: dir.x * 3 + rnd(2.5), y: 0.5 + Math.random() * 2.5, z: dir.z * 3 + rnd(2.5) },

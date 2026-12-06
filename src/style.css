@@ -156,3 +156,26 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #changelog-list h3 { margin: 12px 0 4px; font-size: 14px; letter-spacing: 2px; color: #e8d7a8; }
 #changelog-list h3.current::after { content: '  · INSTALLED'; color: #9fc16a; font-size: 11px; }
 #changelog-list ul { margin: 0; padding-left: 18px; }
+
+/* options page */
+#options { justify-content: flex-start; overflow-y: auto; }
+#options h1 { font-size: clamp(26px, 5vw, 44px); }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 10px 14px; max-width: 1100px; width: 94vw; text-align: left; }
+.opt-grid section { background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 8px 14px 10px; }
+.opt-grid h3 { margin: 2px 0 8px; font-size: 13px; letter-spacing: 3px; color: #e8d7a8; }
+.opt-grid h3 small { font-size: 10px; letter-spacing: 1px; color: #9a8f70; font-weight: normal; margin-left: 6px; }
+.opt-grid label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; color: #d8cba8; }
+.opt-grid label.chk { justify-content: flex-start; }
+.opt-grid select, .opt-grid input[type=range] { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 3px 5px; font: inherit; max-width: 60%; }
+.opt-grid input[type=checkbox] { width: 18px; height: 18px; accent-color: #9fc16a; }
+#battle-sum { font-size: 12px; color: #b8ab88; letter-spacing: 1px; }
+.big.arcade { background: #2a3a4a; box-shadow: 0 4px 0 #101820; }
+@media (max-height: 420px) { .opt-grid label { margin: 2px 0; font-size: 12px; } .opt-grid section { padding: 4px 10px 6px; } }
+
+/* sun glare */
+#glare { position: fixed; inset: 0; pointer-events: none; opacity: 0; overflow: hidden; mix-blend-mode: screen; }
+#glare .sun { position: absolute; left: 0; top: 0; border-radius: 50%; }
+#glare .wash { position: absolute; inset: 0; }
+#glare i { position: absolute; left: 0; top: 0; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,240,200,.0) 35%, rgba(255,220,170,.5) 62%, rgba(190,220,255,.25) 70%, rgba(255,255,255,0) 74%); }
+#glare i:nth-child(odd) { background: radial-gradient(circle, rgba(255,230,190,.55) 0%, rgba(255,200,150,.2) 45%, rgba(255,255,255,0) 70%); }

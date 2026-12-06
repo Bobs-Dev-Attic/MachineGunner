@@ -1,12 +1,14 @@
 // All sounds synthesised with WebAudio: no asset files needed.
 export class Audio {
-  constructor() { this.ctx = null; }
+  constructor() { this.ctx = null; this.volume = 0.7; }
+  /** Master volume 0..1 (options page). */
+  setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.7;
+    this.master.gain.value = this.volume;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp); comp.connect(this.ctx.destination);
     const len = this.ctx.sampleRate * 2;
@@ -377,9 +379,43 @@ export class Audio {
     this._tone(3900 + Math.random() * 400, 2.6 * strength, { type: 'sine', gain: 0.035 * strength });
     const m = this.master.gain;
     m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
-    m.linearRampToValueAtTime(0.7 * (1 - 0.6 * strength), t + 0.05);
-    m.linearRampToValueAtTime(0.7, t + 2.2 * strength);
+    m.linearRampToValueAtTime(this.volume * (1 - 0.6 * strength), t + 0.05);
+    m.linearRampToValueAtTime(this.volume, t + 2.2 * strength);
   }
+  // ---- dogs. `dist` metres from the player, `p` pitch (each dog has its own voice).
+  /** One or two sharp barks: a rasping vocal with a fast falling pitch. */
+  bark(dist, pan, p = 1) {
+    const v = Math.max(0.03, 0.42 - dist / 160);
+    const n = Math.random() < 0.6 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      this._vocal({ f0: 330 * p, dur: 0.11 + Math.random() * 0.04, contour: [[0, 1.25], [0.3, 1.1], [1, 0.6]], formants: [[900, 1700]],
+        gain: v, pan, delay: dist / 340 + i * (0.16 + Math.random() * 0.06), vibrato: 0.01, breath: 0.5, rasp: 0.8 });
+    }
+  }
+  /** Low snarl while it is tearing at someone. */
+  growl(dist, pan, p = 1) {
+    const v = Math.max(0.04, 0.32 - dist / 60);
+    this._vocal({ f0: 95 * p, dur: 0.5 + Math.random() * 0.3, contour: [[0, 1], [0.5, 1.15], [1, 0.9]], formants: [[450, 900]],
+      gain: v, pan, vibrato: 0.08, vibRate: 22, breath: 0.6, rasp: 1 });
+  }
+  /** Yelp when hit. */
+  yelp(dist, pan, p = 1) {
+    const v = Math.max(0.04, 0.4 - dist / 140);
+    this._vocal({ f0: 620 * p, dur: 0.28, contour: [[0, 1.3], [0.2, 1.5], [1, 0.7]], formants: [[1100, 2200]],
+      gain: v, pan, delay: dist / 340, vibrato: 0.04, breath: 0.3, rasp: 0.2 });
+  }
+  /** Bullet or body hitting water. `big` for shells. */
+  splash(dist, pan, big = false) {
+    const v = Math.max(0.03, (big ? 0.5 : 0.2) - dist / (big ? 300 : 120));
+    this._noise(big ? 0.9 : 0.18, { freq: big ? 900 : 2400, q: 0.8, type: 'bandpass', gain: v, decay: big ? 0.85 : 0.16, pan, delay: dist / 340 });
+    if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / 340 + 0.2 });
+  }
+  /** Feet wading through a stream. */
+  wade(dist, pan) {
+    const v = Math.max(0.02, 0.16 - dist / 90);
+    this._noise(0.22, { freq: 1300, q: 1.2, type: 'bandpass', gain: v, attack: 0.04, decay: 0.2, pan });
+  }
+
   /** Falling round: a descending whistle just before impact. */
   mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
   /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */
@@ -389,17 +425,19 @@ export class Audio {
     const n = ctx.createBufferSource(); n.buffer = this.noise; n.loop = true;
     const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
     if (kind === 'rain') { f1.type = 'highpass'; f1.frequency.value = 1400; f2.type = 'lowpass'; f2.frequency.value = 7000; }
+    else if (kind === 'stream') { f1.type = 'bandpass'; f1.frequency.value = 1700; f1.Q.value = 1.4; f2.type = 'lowpass'; f2.frequency.value = 4200; }
     else { f1.type = 'bandpass'; f1.frequency.value = 380; f1.Q.value = 0.6; f2.type = 'lowpass'; f2.frequency.value = 900; }
     const g = ctx.createGain(); g.gain.value = 0;
     n.connect(f1); f1.connect(f2); f2.connect(g); g.connect(this.master);
-    if (kind === 'wind') {
+    if (kind === 'wind' || kind === 'stream') {
       // Gusts: slowly wandering filter frequency.
-      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13;
-      const lg = ctx.createGain(); lg.gain.value = 180;
+      // (A stream babbles: a much faster, wider wobble.)
+      const lfo = ctx.createOscillator(); lfo.frequency.value = kind === 'stream' ? 3.1 : 0.13;
+      const lg = ctx.createGain(); lg.gain.value = kind === 'stream' ? 700 : 180;
       lfo.connect(lg); lg.connect(f1.frequency); lfo.start();
     }
     n.start();
-    const base = kind === 'rain' ? 0.22 : 0.3;
+    const base = kind === 'rain' ? 0.22 : kind === 'stream' ? 0.12 : 0.3;
     return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
   }
 }

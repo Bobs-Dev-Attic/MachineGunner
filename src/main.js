@@ -5,6 +5,7 @@ import { crewStars } from './stations.js';
 import { MISSIONS, loadProgress, completeMission } from './campaign.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
+import { loadOptions, saveOptions } from './options.js';
 import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, appVersion, installedSigner } from './updater.js';
 import changelogText from '../CHANGELOG.md?raw';
 
@@ -35,8 +36,9 @@ const hud = {
     $('flare-btn').classList.toggle('empty', g.weather.flareStock <= 0);
     setText('kills', `KILLS ${g.kills}`);
     setText('score', g.score.toLocaleString());
-    setText('ammo-n', g.reloading > 0 ? '...' : String(g.ammo));
-    $('ammo').classList.toggle('low', g.ammo < 40);
+    const inf = g.cheat('infAmmo');
+    setText('ammo-n', g.reloading > 0 ? '...' : inf ? '∞' : String(g.ammo));
+    $('ammo').classList.toggle('low', !inf && g.ammo < 40);
     setStyle('heat', 'width', (g.heat * 100).toFixed(0) + '%');
     $('heat').parentElement.classList.toggle('over', g.overheated);
     setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : 'BARREL HEAT');
@@ -115,27 +117,32 @@ resize();
 
 // ---------------------------------------------------------------- state
 let running = false, paused = false;
-const settings = { sens: +(localStorage.getItem('mg_sens') || 1), invert: localStorage.getItem('mg_inv') === '1' };
-$('sens').value = settings.sens;
-$('invert').checked = settings.invert;
-$('sens').addEventListener('input', (e) => { settings.sens = +e.target.value; localStorage.setItem('mg_sens', settings.sens); });
-$('invert').addEventListener('change', (e) => { settings.invert = e.target.checked; localStorage.setItem('mg_inv', settings.invert ? '1' : '0'); });
-$('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
+const settings = loadOptions();
+function bestText() {
+  const b = +(localStorage.getItem('mg_best') || 0), a = +(localStorage.getItem('mg_best_arcade') || 0);
+  return [b ? `Best score: ${b.toLocaleString()}` : '', a ? `Arcade: ${a.toLocaleString()}` : ''].filter(Boolean).join(' · ');
+}
+$('best').textContent = bestText();
 
 function aimBy(dxPx, dyPx, scale) {
   const k = scale * settings.sens;
   game.aim(dxPx * k, dyPx * k * (settings.invert ? -1 : 1));
 }
 
-let lastMission = null; // index of the mission being played, null for endless
-function start(missionIdx = lastMission) {
+let lastMission = null; // index of the mission being played, null for endless / arcade
+let lastArcade = false;
+function battleOpts(arcade) {
+  return { map: settings.map, weather: settings.weather, tod: settings.tod, fog: settings.fog, arcade };
+}
+function start(missionIdx = lastMission, arcade = lastArcade) {
   audio.init();
-  lastMission = missionIdx;
-  if (missionIdx == null) game.setMode(null, { map: $('map-sel').value, weather: $('wx-sel').value, night: $('night-chk').checked });
+  lastMission = missionIdx; lastArcade = missionIdx == null && arcade;
+  applyOptions();
+  if (missionIdx == null) game.setMode(null, battleOpts(lastArcade));
   else game.setMode(missionIdx);
   game.reset();
   running = true; paused = false;
-  for (const id of ['menu', 'over', 'pause', 'campaign', 'won', 'changelog']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'won', 'changelog', 'options']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
@@ -155,22 +162,67 @@ function pause(p) {
   $('hud').classList.toggle('hidden', p);
   if (!p && !isTouch) canvas.requestPointerLock?.();
 }
-$('start-btn').addEventListener('click', () => start(null));
+$('start-btn').addEventListener('click', () => start(null, false));
+$('arcade-btn').addEventListener('click', () => start(null, true));
 
-// ---------------------------------------------------------------- campaign & endless options
-for (const [id, m] of Object.entries(MAPS)) $('map-sel').add(new Option(m.name, id));
-$('wx-sel').add(new Option('Changing', 'random'));
-for (const k of WEATHER_KINDS) $('wx-sel').add(new Option(k === 'clear' ? 'Clear' : WEATHER_NAMES[k][0] + WEATHER_NAMES[k].slice(1).toLowerCase(), k));
-$('map-sel').value = localStorage.getItem('mg_map') || 'fields';
-$('wx-sel').value = localStorage.getItem('mg_wx') || 'random';
-$('night-chk').checked = localStorage.getItem('mg_night') === '1';
-$('map-sel').addEventListener('change', (e) => {
-  localStorage.setItem('mg_map', e.target.value);
-  if (!running) { game.setMode(null, { map: e.target.value }); game.reset(); } // the title screen shows the chosen ground
+// ---------------------------------------------------------------- options page
+const wxName = (k) => (k === 'clear' ? 'Clear' : WEATHER_NAMES[k][0] + WEATHER_NAMES[k].slice(1).toLowerCase());
+for (const [id, m] of Object.entries(MAPS)) $('o-map').add(new Option(m.name, id));
+$('o-weather').add(new Option('Changing', 'random'));
+for (const k of WEATHER_KINDS) $('o-weather').add(new Option(wxName(k), k));
+const TOD_NAMES = { random: 'changing light', day: 'day', dawn: 'dawn', dusk: 'dusk', night: 'night' };
+
+/** Push the options into the game, renderer and sound. */
+function applyOptions() {
+  game.opts.dogs = settings.dogs;
+  game.opts.arcade = { ...settings.arcade };
+  audio.setVolume(settings.volume);
+  game.weather.sky.enabled.clouds = settings.clouds;
+  game.weather.sky.enabled.glare = settings.glare;
+  const pr = settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2);
+  if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
+  $('sens').value = settings.sens; $('invert').checked = settings.invert;
+  const m = MAPS[settings.map] ? MAPS[settings.map].name : '';
+  $('battle-sum').textContent = `${m} · ${settings.weather === 'random' ? 'changing weather' : wxName(settings.weather).toLowerCase()} · ${TOD_NAMES[settings.tod]}${settings.fog !== 'auto' ? ` · fog: ${settings.fog === 'off' ? 'none' : settings.fog}` : ''}`;
+}
+function syncOptionsForm() {
+  $('o-map').value = settings.map; $('o-weather').value = settings.weather; $('o-tod').value = settings.tod; $('o-fog').value = settings.fog;
+  $('o-dogs').checked = settings.dogs; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
+  $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare;
+  for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
+}
+/** Show the chosen battlefield and conditions behind the menu. */
+function previewBattle() {
+  if (running) return;
+  game.setMode(null, battleOpts(false));
+  game.reset();
+  const tod = settings.tod === 'random' ? 'day' : settings.tod, wx = settings.weather === 'random' ? (MAPS[settings.map].weather[0] || 'clear') : settings.weather;
+  game.weather.set(wx, tod, true);
+}
+function setOpt(key, value) {
+  settings[key] = value; saveOptions(settings); applyOptions();
+  if (['map', 'weather', 'tod', 'fog'].includes(key)) previewBattle();
+}
+const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
+bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
+bind('o-dogs', 'dogs', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked');
+bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
+for (const el of document.querySelectorAll('[data-arcade]')) {
+  el.addEventListener('change', () => { settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions(); });
+}
+$('o-volume').addEventListener('change', () => { audio.init(); audio.reload(); }); // a sample of the new level
+// The pause screen keeps its own sensitivity and invert controls.
+$('sens').addEventListener('input', (e) => { settings.sens = +e.target.value; saveOptions(settings); });
+$('invert').addEventListener('change', (e) => { settings.invert = e.target.checked; saveOptions(settings); });
+$('options-btn').addEventListener('click', () => {
+  syncOptionsForm();
+  $('menu').classList.add('hidden');
+  $('options').classList.remove('hidden');
 });
-$('wx-sel').addEventListener('change', (e) => localStorage.setItem('mg_wx', e.target.value));
-$('night-chk').addEventListener('change', (e) => localStorage.setItem('mg_night', e.target.checked ? '1' : '0'));
+$('options-back').addEventListener('click', () => toMenu());
 $('help-btn').addEventListener('click', () => $('help').classList.toggle('hidden'));
+applyOptions();
+previewBattle();
 
 function showMissions() {
   const prog = loadProgress();
@@ -191,10 +243,10 @@ function showMissions() {
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   running = false; paused = false; releasePointer();
-  for (const id of ['pause', 'over', 'won', 'campaign', 'hud', 'changelog']) $(id).classList.add('hidden');
+  for (const id of ['pause', 'over', 'won', 'campaign', 'hud', 'changelog', 'options']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
   game.weather.mute();
-  $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
+  $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', showMissions);
 $('campaign-back').addEventListener('click', toMenu);
@@ -390,6 +442,8 @@ function frame(now) {
     game.yawObj.rotation.y = game.station.facing + game.yaw;
     game.pitchObj.rotation.x = game.pitch;
     game.env.update(menuT);
+    game.time += dt;
+    game.weather.update(dt, true);
   }
   game.render();
 }

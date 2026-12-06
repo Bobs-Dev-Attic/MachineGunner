@@ -1,20 +1,32 @@
 import * as THREE from 'three';
 import { MAP } from './terrain.js';
+import { Sky } from './sky.js';
 
 // Weather and time of day for each wave: sky, fog, light, precipitation, lightning and
 // illumination flares at night. Everything eases from one wave's conditions to the next.
 
 const PRESETS = {
-  //          sky colour,   fog near/far, hemi, sun,  rain, snow, wind, visibility
-  clear: { sky: 0x9aa6a8, near: 70, far: 280, hemi: 1.4, sun: 1.6, rain: 0, snow: 0, wind: 1, vis: 1 },
-  rain: { sky: 0x737c80, near: 38, far: 185, hemi: 1.05, sun: 0.55, rain: 1, snow: 0, wind: 1.7, vis: 0.8 },
-  fog: { sky: 0xa3a9a8, near: 6, far: 80, hemi: 1.25, sun: 0.5, rain: 0, snow: 0, wind: 0.35, vis: 0.5 },
-  snow: { sky: 0xb4bbc0, near: 28, far: 165, hemi: 1.45, sun: 0.8, rain: 0, snow: 1, wind: 0.8, vis: 0.75 },
-  wind: { sky: 0x8f9ba1, near: 55, far: 240, hemi: 1.3, sun: 1.1, rain: 0, snow: 0, wind: 4.2, vis: 0.88, dust: 0.45, dustC: 0x8a7d62 },
-  blizzard: { sky: 0xc2c8cc, near: 10, far: 95, hemi: 1.5, sun: 0.6, rain: 0, snow: 1.6, wind: 4.8, vis: 0.5 },
-  sandstorm: { sky: 0xb89c6c, near: 9, far: 100, hemi: 1.45, sun: 0.75, rain: 0, snow: 0, wind: 5.5, vis: 0.5, dust: 1.4, dustC: 0xc9a86e },
-  storm: { sky: 0x5e676c, near: 30, far: 160, hemi: 0.95, sun: 0.45, rain: 1.5, snow: 0, wind: 4, vis: 0.7 },
+  //          sky colour,   fog near/far, hemi, sun,  rain, snow, wind, visibility, cloud cover, ground mist
+  clear: { sky: 0x9aa6a8, near: 70, far: 280, hemi: 1.4, sun: 1.6, rain: 0, snow: 0, wind: 1, vis: 1, cover: 0.38, mist: 0 },
+  rain: { sky: 0x737c80, near: 38, far: 185, hemi: 1.05, sun: 0.55, rain: 1, snow: 0, wind: 1.7, vis: 0.8, cover: 1, mist: 0.2 },
+  fog: { sky: 0xa3a9a8, near: 6, far: 80, hemi: 1.25, sun: 0.5, rain: 0, snow: 0, wind: 0.35, vis: 0.5, cover: 0.7, mist: 0.9 },
+  snow: { sky: 0xb4bbc0, near: 28, far: 165, hemi: 1.45, sun: 0.8, rain: 0, snow: 1, wind: 0.8, vis: 0.75, cover: 0.95, mist: 0.15 },
+  wind: { sky: 0x8f9ba1, near: 55, far: 240, hemi: 1.3, sun: 1.1, rain: 0, snow: 0, wind: 4.2, vis: 0.88, dust: 0.45, dustC: 0x8a7d62, cover: 0.6, mist: 0 },
+  blizzard: { sky: 0xc2c8cc, near: 10, far: 95, hemi: 1.5, sun: 0.6, rain: 0, snow: 1.6, wind: 4.8, vis: 0.5, cover: 1, mist: 0 },
+  sandstorm: { sky: 0xb89c6c, near: 9, far: 100, hemi: 1.45, sun: 0.75, rain: 0, snow: 0, wind: 5.5, vis: 0.5, dust: 1.4, dustC: 0xc9a86e, cover: 0.3, mist: 0 },
+  storm: { sky: 0x5e676c, near: 30, far: 160, hemi: 0.95, sun: 0.45, rain: 1.5, snow: 0, wind: 4, vis: 0.7, cover: 1, mist: 0.1 },
 };
+export const TIMES = ['day', 'dawn', 'dusk', 'night'];
+// Where the sun (or moon) stands. The gunner faces -z: a low dawn or dusk sun is in his eyes.
+const SUN_DIRS = {
+  day: new THREE.Vector3(-0.5, 0.75, -0.42).normalize(),
+  dawn: new THREE.Vector3(-0.62, 0.1, -0.78).normalize(),
+  dusk: new THREE.Vector3(0.52, 0.13, -0.84).normalize(),
+};
+const MOON_DIR = new THREE.Vector3(0.32, 0.48, -0.82).normalize();
+const GOLD = { dawn: { sky: new THREE.Color(0xd2a594), sun: new THREE.Color(0xffc49c) }, dusk: { sky: new THREE.Color(0xd99862), sun: new THREE.Color(0xffa055) } };
+// Extra fog the options can lay over any weather.
+const FOG_OPTS = { light: { near: 22, far: 135, vis: 0.85, mist: 0.45 }, thick: { near: 4, far: 62, vis: 0.5, mist: 1 } };
 export const WEATHER_NAMES = { clear: '', rain: 'RAIN', fog: 'FOG', snow: 'SNOW', wind: 'GALE', blizzard: 'BLIZZARD', sandstorm: 'SANDSTORM', storm: 'STORM' };
 export const WEATHER_KINDS = Object.keys(PRESETS);
 
@@ -23,18 +35,30 @@ const DAY_HEMI = new THREE.Color(0xd8dccf), NIGHT_HEMI = new THREE.Color(0x6a7ca
 const DAY_GROUND = new THREE.Color(0x4a4433), NIGHT_GROUND = new THREE.Color(0x15140f);
 const DAY_SUN = new THREE.Color(0xffe2b8), MOON = new THREE.Color(0x8a9ccc);
 const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0);
+const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
+const MUD_DARK = new THREE.Color(0x000000);
 const RAIN_N = 1600, SNOW_N = 2600, DUST_N = 1400, BOX = 34, TOP = 22;
-const _c = new THREE.Color(), _v = new THREE.Vector3();
+const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3();
 const lerp = THREE.MathUtils.lerp;
 
 export class Weather {
   constructor(game) {
     this.game = game;
     const scene = game.scene;
-    this.kind = 'clear'; this.night = false;
+    this.kind = 'clear'; this.night = false; this.tod = 'day';
+    this.fogOpt = 'auto';
     const base = { dust: 0, dustC: 0x8a7d62 };
-    this.cur = { ...base, ...PRESETS.clear, night: 0, skyC: new THREE.Color(PRESETS.clear.sky), dustCol: new THREE.Color(0x8a7d62) };
-    this.tgt = { ...base, ...PRESETS.clear, night: 0, skyC: new THREE.Color(PRESETS.clear.sky), dustCol: new THREE.Color(0x8a7d62) };
+    const mk = () => ({ ...base, ...PRESETS.clear, night: 0, gold: 0, skyC: new THREE.Color(PRESETS.clear.sky), dustCol: new THREE.Color(0x8a7d62),
+      sunDir: SUN_DIRS.day.clone(), goldSky: GOLD.dusk.sky.clone(), goldSun: GOLD.dusk.sun.clone() });
+    this.cur = mk(); this.tgt = mk();
+    // Ground wetness 0..1: rain soaks the field into mud, which dries slowly afterwards.
+    this.wet = 0;
+    this.sky = new Sky(scene);
+    this.skyState = {
+      horizon: new THREE.Color(), zenith: new THREE.Color(), sunDir: new THREE.Vector3(), sunCol: new THREE.Color(), sunVis: 1, glow: 1,
+      moonDir: MOON_DIR, moonVis: 0, stars: 0, night: 0, cover: 0.4, cloudCol: new THREE.Color(), cloudVis: 1, mist: 0, mistCol: new THREE.Color(), haze: 0.1, wind: game.wind,
+    };
+    this.lightDir = new THREE.Vector3();
     this.gust = 1; this.gustT = 0; this.gustTgt = 1;
 
     // Blowing dust or sand: fast streaks skimming the ground in a gale.
@@ -86,14 +110,31 @@ export class Weather {
   }
 
   /** Conditions for the coming wave. `instant` skips the transition (new game). */
-  set(kind, night, instant = false) {
-    this.kind = kind; this.night = night;
+  set(kind, tod, instant = false) {
+    if (typeof tod !== 'string') tod = tod ? 'night' : 'day';
+    this.kind = kind; this.tod = tod;
+    const night = tod === 'night';
+    this.night = night;
     // A map can tint the presets (warm desert sky...).
     const p = { dust: 0, dustC: 0x8a7d62, ...PRESETS[kind] || PRESETS.clear, ...(MAP.presets && MAP.presets[kind]) };
-    Object.assign(this.tgt, p, { night: night ? 1 : 0 });
-    this.tgt.skyC.set(p.sky); this.tgt.dustCol.set(p.dustC);
-    if (night) { this.tgt.far *= 0.75; this.tgt.near *= 0.6; }
-    if (instant) { Object.assign(this.cur, { ...this.tgt, skyC: this.cur.skyC.copy(this.tgt.skyC), dustCol: this.cur.dustCol.copy(this.tgt.dustCol) }); }
+    // Fog from the options page lies over whatever the weather is.
+    const fo = FOG_OPTS[this.fogOpt];
+    if (fo) { p.near = Math.min(p.near, fo.near); p.far = Math.min(p.far, fo.far); p.vis = Math.min(p.vis, fo.vis); p.mist = Math.max(p.mist, fo.mist); }
+    else if (this.fogOpt === 'off') { p.near = Math.max(p.near, 60); p.far = Math.max(p.far, 260); p.vis = Math.max(p.vis, 0.85); p.mist = 0; }
+    const gold = tod === 'dawn' || tod === 'dusk';
+    if (tod === 'dawn' && this.fogOpt !== 'off') p.mist = Math.max(p.mist, 0.5); // morning mist in the hollows
+    const t = this.tgt;
+    Object.assign(t, p, { night: night ? 1 : 0, gold: gold ? 1 : 0 });
+    t.skyC.set(p.sky); t.dustCol.set(p.dustC);
+    t.sunDir.copy(SUN_DIRS[gold ? tod : 'day']);
+    if (gold) { t.goldSky.copy(GOLD[tod].sky); t.goldSun.copy(GOLD[tod].sun); }
+    if (gold) { t.hemi *= 0.8; t.vis *= 0.92; t.far *= 0.9; }
+    if (night) { t.far *= 0.75; t.near *= 0.6; }
+    if (instant) {
+      const c = this.cur;
+      Object.assign(c, { ...t, skyC: c.skyC.copy(t.skyC), dustCol: c.dustCol.copy(t.dustCol), sunDir: c.sunDir.copy(t.sunDir), goldSky: c.goldSky.copy(t.goldSky), goldSun: c.goldSun.copy(t.goldSun) });
+      this.wet = Math.min(1, p.rain * 0.7);
+    }
     this.flareStock = night ? 3 : 0;
     this.autoFlareT = 12;
     for (const f of this.flares) if (!night && f.active) f.t = Math.max(f.t, 23);
@@ -102,9 +143,12 @@ export class Weather {
   /** Wind strength multiplier for smoke, rain, trees and dust. */
   get windStrength() { return this.cur.wind * this.gust; }
 
+  /** How muddy the ground is (0 dry .. 1 a quagmire). Frozen or sandy ground never gets there. */
+  get mud() { return MAP.id === 'desert' || MAP.id === 'forest' ? this.wet * 0.25 : this.wet; }
+
   label() {
     const parts = [];
-    if (this.night) parts.push('NIGHT');
+    if (this.tod !== 'day') parts.push(this.tod.toUpperCase());
     if (WEATHER_NAMES[this.kind]) parts.push(WEATHER_NAMES[this.kind]);
     return parts.join(' · ');
   }
@@ -128,12 +172,17 @@ export class Weather {
     return true;
   }
 
-  update(dt) {
+  /** `silent`: behind the menu, keep the sky moving but make no sound. */
+  update(dt, silent = false) {
     const g = this.game, c = this.cur, t = this.tgt;
     // Ease toward the target conditions.
     const k = Math.min(1, dt * 0.35);
-    for (const key of ['near', 'far', 'hemi', 'sun', 'rain', 'snow', 'wind', 'vis', 'night', 'dust']) c[key] = lerp(c[key], t[key], k);
+    for (const key of ['near', 'far', 'hemi', 'sun', 'rain', 'snow', 'wind', 'vis', 'night', 'dust', 'gold', 'cover', 'mist']) c[key] = lerp(c[key], t[key], k);
     c.skyC.lerp(t.skyC, k); c.dustCol.lerp(t.dustCol, k);
+    c.sunDir.lerp(t.sunDir, k).normalize(); c.goldSky.lerp(t.goldSky, k); c.goldSun.lerp(t.goldSun, k);
+    // Rain soaks the ground over a minute or so; it dries much more slowly.
+    if (c.rain > 0.05) this.wet = Math.min(1, this.wet + dt * c.rain / 45);
+    else this.wet = Math.max(0, this.wet - dt / (c.snow > 0.2 ? 400 : 160));
     // Gusts: the wind rises and falls every few seconds, more violently in a gale.
     this.gustT -= dt;
     if (this.gustT <= 0) { this.gustT = 2 + Math.random() * 5; this.gustTgt = 0.6 + Math.random() * (c.wind > 2 ? 1.1 : 0.6); }
@@ -146,27 +195,56 @@ export class Weather {
       if (this.lightningT <= 0) {
         this.lightningT = 9 + Math.random() * 16;
         this.flash = 1; this.flashT = 0.16 + Math.random() * 0.1;
-        g.audio.thunder(1 + Math.random() * 3);
+        if (!silent) g.audio.thunder(1 + Math.random() * 3);
       }
       if (this.flashT > 0 && (this.flashT -= dt) <= 0) this.flash = 0.8;
     }
 
-    // Sky, fog and light.
-    const n = c.night;
-    _c.copy(c.skyC).lerp(NIGHT_SKY, n);
-    if (this.flash) _c.lerp(FLASH, this.flash * 0.6);
-    g.scene.background.copy(_c);
-    g.scene.fog.color.copy(c.skyC).lerp(NIGHT_FOG, n);
-    if (this.flash) g.scene.fog.color.lerp(_c, this.flash * 0.5);
+    // Sky, fog and light. Dawn and dusk warm the horizon (less so under heavy cloud).
+    const n = c.night, gold = c.gold * (1 - c.cover * 0.55) * (1 - n);
+    const horizon = this.skyState.horizon;
+    horizon.copy(c.skyC).lerp(c.goldSky, gold * 0.75).lerp(NIGHT_FOG, n);
+    if (this.flash) horizon.lerp(FLASH, this.flash * 0.5);
+    g.scene.background.copy(horizon);
+    g.scene.fog.color.copy(horizon);
     g.scene.fog.near = c.near; g.scene.fog.far = c.far;
     const env = g.env;
     env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2;
-    env.hemi.color.copy(DAY_HEMI).lerp(NIGHT_HEMI, n);
+    env.hemi.color.copy(DAY_HEMI).lerp(c.goldSky, gold * 0.4).lerp(NIGHT_HEMI, n);
     env.hemi.groundColor.copy(DAY_GROUND).lerp(NIGHT_GROUND, n);
-    env.sun.intensity = c.sun * lerp(1, 0.22, n);
-    env.sun.color.copy(DAY_SUN).lerp(MOON, n);
+    env.sun.intensity = c.sun * lerp(1, 0.22, n) * (1 - c.gold * 0.15);
+    env.sun.color.copy(DAY_SUN).lerp(c.goldSun, c.gold * (1 - n)).lerp(MOON, n);
+    // The key light comes from the sun by day and the moon by night.
+    this.lightDir.copy(c.sunDir).lerp(MOON_DIR, n).normalize();
+    env.sun.position.copy(this.lightDir).multiplyScalar(100);
+
+    // Sky dome, clouds, mist and glare.
+    const ss = this.skyState, overcast = Math.min(1, c.cover);
+    ss.zenith.copy(horizon).multiplyScalar(0.72).lerp(_c2.setRGB(0.32, 0.42, 0.55).multiplyScalar(lerp(1, 0.12, n)), 0.35 * (1 - overcast)).lerp(_c.copy(horizon).multiplyScalar(0.88), overcast * 0.7);
+    if (n > 0) ss.zenith.lerp(_c.setRGB(0.02, 0.03, 0.06), n * 0.8);
+    ss.sunDir.copy(c.sunDir);
+    ss.sunCol.copy(DAY_SUN).lerp(c.goldSun, c.gold);
+    const clearSky = (1 - overcast * 0.92) * Math.max(0, (c.vis - 0.45) / 0.55);
+    ss.sunVis = clearSky * (1 - n);
+    ss.glow = (0.35 + clearSky * 0.65) * (1 - n) * (1 + c.gold * 0.5);
+    ss.moonVis = n * (1 - overcast * 0.75) * Math.max(0.15, c.vis);
+    ss.stars = n * Math.max(0, (c.vis - 0.4) / 0.6);
+    ss.cover = c.cover; ss.night = n;
+    ss.cloudCol.copy(DAY_CLOUD).lerp(RAIN_CLOUD, Math.min(1, c.rain * 0.8 + c.snow * 0.25)).lerp(c.goldSky, gold * 0.5).lerp(NIGHT_CLOUD, n);
+    if (this.flash) ss.cloudCol.lerp(FLASH, this.flash);
+    ss.cloudVis = Math.max(0, Math.min(1, (c.far - 70) / 110));
+    ss.mist = c.mist;
+    ss.mistCol.copy(horizon).lerp(_c.setRGB(0.9, 0.9, 0.88), 0.25 * (1 - n));
+    ss.haze = 0.06 + (1 - c.vis) * 0.7 + c.dust * 0.15;
+    this.sky.update(dt, g.camera, ss);
+    if (g.water) {
+      _c.copy(horizon).multiplyScalar(1.05);
+      g.water.update(g.time, { sky: _c, sunDir: this.lightDir, sunCol: _c2.copy(env.sun.color).multiplyScalar(n > 0.5 ? 0.35 * ss.moonVis : ss.sunVis + 0.15), rain: c.rain, dark: n });
+    }
     // Snow lies on the ground: brighten the terrain (less so in the dark).
     g.terrain.material.emissive.copy(SNOW_GLOW).multiplyScalar(Math.min(1, c.snow) * lerp(1, 0.18, n) * (MAP.id === 'forest' ? 0.4 : 1));
+    // Mud: soaked ground goes dark and slick.
+    g.terrain.material.color.setScalar(1).lerp(_c.setRGB(0.62, 0.58, 0.55), this.mud);
     env.smokeMat.color.setHex(0x3b3a38).lerp(NIGHT_FOG, n * 0.6);
     this.rainMat.color.setHex(0xb8c4d0).multiplyScalar(lerp(1, 0.35, n) + this.flash);
 
@@ -267,13 +345,15 @@ export class Weather {
 
     // Ambience: rain hiss, or wind across the field in snow and fog.
     const au = g.audio;
-    if (au.ctx) {
-      if (!this.rainSnd) { this.rainSnd = au.ambience('rain'); this.windSnd = au.ambience('wind'); }
+    if (au.ctx && !silent) {
+      if (!this.rainSnd) { this.rainSnd = au.ambience('rain'); this.windSnd = au.ambience('wind'); this.streamSnd = au.ambience('stream'); }
       this.rainSnd.set(c.rain * 0.9);
+      const sd = g.water ? g.water.streamDistance(g.playerPos) : Infinity;
+      this.streamSnd.set(sd < 120 ? Math.min(1, 25 / (sd + 5)) : 0);
       this.windSnd.set(Math.min(1.4, Math.max(c.snow, (1 - c.vis) * 0.8, c.night * 0.25, (c.wind - 1) * 0.3 * this.gust)) * 0.7);
     }
   }
 
   /** Silence the ambience (menu / game over). */
-  mute() { if (this.rainSnd) { this.rainSnd.set(0); this.windSnd.set(0); } }
+  mute() { if (this.rainSnd) { this.rainSnd.set(0); this.windSnd.set(0); this.streamSnd.set(0); } }
 }

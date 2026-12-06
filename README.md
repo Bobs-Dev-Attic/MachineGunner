@@ -111,7 +111,25 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
-  **Endless** mode lets you pick any map, a fixed weather (or let it change) and night.
+  **Endless** mode uses the map, weather, time of day and fog set on the **Options** page.
+- **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
+  overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
+  regenerates. Each can be switched off on the Options page. Arcade keeps its own best score.
+- **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
+  toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare).
+- **Time of day**: day, dawn, dusk or night. A low dawn or dusk sun stands in front of you
+  and its glare (bloom and lens ghosts) washes out the view when you aim toward it, worst
+  through the sights. Night brings the moon and stars.
+- **Sky**: a gradient sky, drifting low-poly clouds (more and darker in rain), ground mist
+  at dawn and in fog.
+- **Water**: a brook winds across the fields, a frozen creek through the forest, a canal
+  through the town, and rain fills shell holes. Men and dogs wade slowly; rounds and shells
+  throw up water; you can hear the stream.
+- **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
+  infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
+  spinning, mud flying) so the passengers have to fight on foot. Jeeps also get stuck in streams.
+- **Attack dogs** (from wave 3): packs sprint at a nest, weaving, leap the wire and go over
+  the sandbags at the gunner. Shoot them off the parapet before they tear you apart.
 - **Weather**: rain, storms, snow, blizzards, fog, sandstorms and gales. Wind gusts bend
   the rain and snow, blow dust about and sway the trees.
 - **Incoming fire** shows as pale green tracers that whizz and snap past you.
@@ -192,7 +210,11 @@ also deletes saved progress.
 | `src/updater.js` | Version and build number, update check, signing-key check, download and install via `AppUpdaterPlugin.java` |
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
-| `src/weather.js` | Weather presets, day/night lighting, rain and snow particles, lightning, flares, ambience |
+| `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
+| `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |
+| `src/water.js` | Streams, canals and flooded shell holes (one shader for running water, ponds and ice) |
+| `src/dogs.js` | Attack dogs: model, gallop, leap and maul, death physics |
+| `src/options.js` | Saved player options and arcade toggles |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `src/campaign.js` | Campaign missions and saved progress |

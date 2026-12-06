@@ -168,6 +168,15 @@ export class Station {
       s *= 1 + (Math.random() - 0.5) * (1 - c.skill) * 1.6;
       if (s > bestScore) { bestScore = s; best = { e }; }
     }
+    // Dogs: fast and hard to hit, but deadly once over the sandbags. Close ones come first.
+    for (const d of game.dogs) {
+      if (!d.alive) continue;
+      const dd = d.pos.distanceTo(this.mount);
+      if (dd > range * 0.8 || Math.abs(this.localYaw(d.pos)) > YAW_ARC) continue;
+      let s = (110 / (dd + 4)) * (1 + c.exp) * (d.state === 'maul' && d.target === this ? 4 : 1);
+      if (this.target && this.target.dog === d) s *= 1.35;
+      if (s > bestScore) { bestScore = s; best = { dog: d }; }
+    }
     // Aircraft passing low over the nest.
     for (const p of game.planes) {
       if (!p.alive) continue;
@@ -192,6 +201,7 @@ export class Station {
       const d = t.plane.pos.distanceTo(this.mount);
       return out.copy(t.plane.pos).addScaledVector(t.plane.vel, d / 760);
     }
+    if (t.dog) return t.dog.center(out).addScaledVector(t.dog.vel, out.distanceTo(this.mount) / 760);
     out.setFromMatrixPosition(t.e.rig.parts.torso.matrixWorld);
     const d = out.distanceTo(this.mount);
     return out.addScaledVector(t.e.vel, d / 760);
@@ -201,6 +211,7 @@ export class Station {
     const t = this.target;
     if (!t) return false;
     if (t.plane) return t.plane.alive && t.plane.pos.z < this.mount.z + 5;
+    if (t.dog) return t.dog.alive && Math.abs(this.localYaw(t.dog.pos)) <= YAW_ARC;
     return t.e.alive && t.e.state !== 'dragged' && Math.abs(this.localYaw(t.e.pos)) <= YAW_ARC;
   }
 

@@ -26,6 +26,8 @@ export const MAPS = {
     trees: { n: 70, kind: 'broadleaf', field: 0, fallen: 0.45 }, hedgehogs: 22, houses: 'farm', rocks: 0,
     wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2]],
     weather: ['clear', 'clear', 'rain', 'fog', 'snow', 'wind'],
+    // A brook winding across no-man's land between the wire belts; rainwater in a few shell holes.
+    water: { streams: [{ z: -41, a1: 4.5, k1: 0.031, a2: 2, k2: 0.083, ph: 0.7, w: 4, d: 1.15, flow: 0.55 }], ponds: 0.35 },
   },
   desert: {
     name: 'Desert Ridge', seed: 1943, craters: 16, amp: 0.7, dunes: 1.6,
@@ -41,6 +43,7 @@ export const MAPS = {
     trees: { n: 165, kind: 'pine', field: 0.38, fallen: 0.15 }, hedgehogs: 8, houses: 'cabin', rocks: 10,
     wrecks: [[-30, -86, 0.9, 0.08]],
     weather: ['snow', 'snow', 'blizzard', 'fog', 'clear'],
+    water: { streams: [{ z: -72, a1: 5, k1: 0.027, a2: 2.4, k2: 0.07, ph: 2.1, w: 4.4, d: 1.1, ice: true }], ponds: 0.2, ice: true },
   },
   town: {
     name: 'Ruined Town', seed: 1946, craters: 22, amp: 0.35, dunes: 0,
@@ -48,6 +51,8 @@ export const MAPS = {
     trees: { n: 26, kind: 'broadleaf', field: 0.2, fallen: 0.6 }, hedgehogs: 26, houses: 'town', rocks: 30,
     wrecks: [[-12, -78, 1.5, 0.05], [34, -48, -0.6, -0.04], [-50, -60, 0.2, 0.1]],
     weather: ['rain', 'fog', 'clear', 'rain'],
+    // A straight canal through the ruins.
+    water: { streams: [{ z: -43, a1: 0.8, k1: 0.02, a2: 0, k2: 0, ph: 0, w: 3.4, d: 1.4, flow: 0.25, canal: true }], ponds: 0.3 },
   },
   hill: {
     name: 'Hill 112', seed: 1947, craters: 75, amp: 1.15, dunes: 0,
@@ -55,20 +60,37 @@ export const MAPS = {
     trees: { n: 55, kind: 'stump', field: 0.35, fallen: 0.5 }, hedgehogs: 14, houses: 'farm', rocks: 0,
     wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2], [-8, -112, 2.6, 0.15]],
     weather: ['rain', 'fog', 'clear', 'wind'],
+    water: { streams: [], ponds: 0.4 }, // flooded shell holes
   },
 };
 export let MAP = MAPS.fields;
 export const craters = [];
+/** Streams on the current map (see MAPS[...].water). */
+export let streams = [];
+const NO_WATER = { streams: [], ponds: 0 };
+
+/** Centre line of a stream: z as a function of x. */
+export function streamZ(s, x) { return s.z + Math.sin(x * s.k1 + s.ph) * s.a1 + Math.sin(x * s.k2 + s.ph * 2.3) * s.a2; }
+/** Horizontal distance from (x, z) to the stream's centre line (good enough for gentle bends). */
+function streamDist(s, x, z) {
+  const dzdx = Math.cos(x * s.k1 + s.ph) * s.a1 * s.k1 + Math.cos(x * s.k2 + s.ph * 2.3) * s.a2 * s.k2;
+  return Math.abs(z - streamZ(s, x)) / Math.sqrt(1 + dzdx * dzdx);
+}
 
 /** Switch the active map: the height function and crater field change with it. */
 export function setMap(id) {
   MAP = MAPS[id] || MAPS.fields;
   MAP.id = id in MAPS ? id : 'fields';
   craters.length = 0;
+  const water = MAP.water || NO_WATER;
+  streams = water.streams;
   const rng = mulberry32(MAP.seed);
   for (let i = 0; i < MAP.craters; i++) {
     const c = { x: (rng() - 0.5) * 150, z: -12 - rng() * 140, r: 2.5 + rng() * 4, d: 0.6 + rng() * 1.1 };
+    const wet = rng();
     if (Math.hypot(c.x, c.z) < 10) continue; // never right in front of a gun
+    if (streams.some((s) => streamDist(s, c.x, c.z) < s.w * 1.6 + c.r)) continue; // keep the banks whole
+    c.pond = c.d > 0.9 && wet < water.ponds; // rainwater (or ice) lying in the bottom
     craters.push(c);
   }
 }
@@ -76,6 +98,37 @@ setMap('fields');
 
 // Height function shared by visuals, physics and AI.
 export function heightAt(x, z) {
+  let h = baseHeight(x, z);
+  // Stream channels: a smooth trough whose bottom lies `d` below the banks.
+  for (let i = 0; i < streams.length; i++) {
+    const s = streams[i], t = streamDist(s, x, z) / (s.w * 1.4);
+    if (t < 1) h -= s.d * (s.canal ? (t < 0.62 ? 1 : 0.5 * (1 + Math.cos(Math.PI * (t - 0.62) / 0.38))) : 0.5 * (1 + Math.cos(Math.PI * t)));
+  }
+  return h;
+}
+
+/**
+ * Height of the water surface at (x, z), or -Infinity if it is dry there.
+ * Streams run 45% of their depth below the banks; flooded craters fill to 45%.
+ */
+export function waterLevel(x, z) {
+  for (let i = 0; i < streams.length; i++) {
+    const s = streams[i];
+    if (streamDist(s, x, z) < s.w * 0.86) return baseHeight(x, streamZ(s, x)) - s.d * 0.45;
+  }
+  for (let i = 0; i < craters.length; i++) {
+    const c = craters[i];
+    if (!c.pond) continue;
+    const dx = x - c.x, dz = z - c.z;
+    if (dx * dx + dz * dz < c.r * c.r * 0.45) return pondLevel(c);
+  }
+  return -Infinity;
+}
+export function pondLevel(c) { return c.level ?? (c.level = heightAt(c.x, c.z) + c.d * 0.42); }
+/** True if a point at height y is under water. */
+export function underWater(x, y, z) { return y < waterLevel(x, z); }
+
+function baseHeight(x, z) {
   let h = 0;
   const A = MAP.amp;
   h += (Math.sin(x * 0.045) * 1.2 + Math.cos(z * 0.038) * 1.0) * A;
