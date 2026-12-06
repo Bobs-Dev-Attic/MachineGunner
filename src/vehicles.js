@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { heightAt, waterLevel } from './terrain.js';
+import { heightAt, waterLevel, craters } from './terrain.js';
 import { GROUP } from './soldier.js';
 
 // Enemy vehicles. Local +Z is forward for every model (the same as soldiers).
@@ -11,6 +11,15 @@ import { GROUP } from './soldier.js';
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const clamp = THREE.MathUtils.clamp;
+
+/** The shell hole whose bowl (x, z) lies in, if any: the soft churned bottom that bogs vehicles. */
+export function craterAt(x, z) {
+  for (let i = 0; i < craters.length; i++) {
+    const c = craters[i], dx = x - c.x, dz = z - c.z;
+    if (dx * dx + dz * dz < c.r * c.r * 0.5) return c;
+  }
+  return null;
+}
 
 function box(w, h, d, mat, x, y, z, parent, part, owner) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -182,10 +191,11 @@ export class Jeep extends GroundVehicle {
     const mud = g.weather.mud, depth = waterLevel(this.pos.x, this.pos.z) - heightAt(this.pos.x, this.pos.z);
     if (!this.stopped && !this.stuck && this.crashT <= 0) {
       this.speed = Math.min(this.speed, this.maxSpeed * (1 - mud * 0.45) * (depth > 0 ? 0.45 : 1));
-      const bog = (depth > 0.35 ? 0.45 : 0) + (mud > 0.4 ? (mud - 0.4) * 0.09 : 0);
+      const hole = craterAt(this.pos.x, this.pos.z);
+      const bog = (depth > 0.35 ? 0.45 : 0) + (mud > 0.4 ? (mud - 0.4) * 0.09 : 0) + (hole ? (hole.d > 1 ? 0.12 : 0.05) * (0.5 + mud * 2.5) : 0);
       if (this.speed > 2 && Math.random() < dt * bog) {
         this.stuck = true; this.stuckT = 0; this.stuckFor = 6 + Math.random() * 8;
-        if (!this.boggedOnce) g.notify(depth > 0.35 ? 'Enemy jeep stuck in the stream' : 'Enemy jeep bogged down in the mud', 'good');
+        if (!this.boggedOnce) g.notify(depth > 0.35 ? 'Enemy jeep stuck in the stream' : hole ? 'Enemy jeep stuck in a shell crater' : 'Enemy jeep bogged down in the mud', 'good');
         this.boggedOnce = true;
       }
     }
@@ -292,6 +302,7 @@ export class Tank extends GroundVehicle {
     this.lane = (Math.random() - 0.5) * 20;
     this.fireT = 7 + Math.random() * 3; this.coaxT = 4; this.coaxN = 0; this.coaxShotT = 0;
     this.shots = 0; this.shotTarget = null; this.recoil = 0; this.withdrawing = false;
+    this.stuck = false; this.stuckT = 0; this.stuckFor = 0; this.stuckDeep = 0; this.stuckDir = 1; this.boggedOnce = false;
     const G = this.group;
     const hull = this.mat(0x4f5246), dark = lam(0x222220), track = lam(0x2b2a27), wheel = lam(0x353531);
     box(2.6, 0.95, 5.4, hull, 0, 1.0, 0, G, 'hull', this);
@@ -346,24 +357,70 @@ export class Tank extends GroundVehicle {
       want = Math.atan2(tp.x + this.lane - this.pos.x, tp.z - this.standoff * 0.9 - this.pos.z);
       target = 2.4;
     }
-    const dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
-    this.heading += clamp(dh, -dt * 0.35, dt * 0.35);
-    this.speed += clamp(target * (1 - g.weather.mud * 0.35) - this.speed, -dt * 1.5, dt * 1.0); // tracks churn slowly through mud
+    // Mud, streams and shell holes. Thirty tons on soaked ground sink in: a tank that noses into a
+    // crater or a brook bed on a wet day can throw a track's grip and sit there, churning.
+    const mud = g.weather.mud, depth = waterLevel(this.pos.x, this.pos.z) - heightAt(this.pos.x, this.pos.z);
+    const hole = craterAt(this.pos.x, this.pos.z);
+    if (!this.stuck) {
+      const dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
+      this.heading += clamp(dh, -dt * 0.35, dt * 0.35);
+      const drag = (1 - mud * 0.35) * (hole ? 0.6 : 1) * (depth > 0 ? 0.55 : 1);
+      this.speed += clamp(target * drag - this.speed, -dt * 1.5, dt * 1.0); // tracks churn slowly through mud
+      const bog = (hole ? (hole.d > 1 ? 0.1 : 0.05) * (0.15 + mud * 2.2) + (hole.pond ? 0.12 : 0) : 0)
+        + (depth > 0.3 ? 0.18 + mud * 0.2 : 0) + (mud > 0.55 ? (mud - 0.55) * 0.04 : 0);
+      if (Math.abs(this.speed) > 0.8 && Math.random() < dt * bog) {
+        this.stuck = true; this.stuckT = 0;
+        this.stuckDeep = depth > 0.3 || (hole && hole.pond) ? 1 : hole ? 0.6 : 0.3;
+        this.stuckFor = 12 + Math.random() * 14 + this.stuckDeep * 10;
+        this.stuckDir = Math.sign(this.speed) || 1;
+        if (!this.boggedOnce) {
+          g.notify(depth > 0.3 ? 'Enemy tank stuck in the stream' : hole ? 'Enemy tank stuck in a shell crater' : 'Enemy tank bogged down in the mud', 'good');
+          if (!this.withdrawing && !g.boggedTip) { g.boggedTip = true; g.notify('A bogged tank is a sitting duck: call in artillery', 'info'); }
+        }
+        this.boggedOnce = true;
+      }
+    }
+    let spin = this.speed;
+    if (this.stuck) {
+      // Tracks thrashing, engine roaring, a rooster tail of mud: the hull rocks but does not move.
+      // The turret is still live, so a stuck tank is a sitting duck that bites back.
+      this.stuckT += dt;
+      this.speed = Math.max(0, Math.abs(this.speed) - dt * 4) * this.stuckDir;
+      spin = 6 * this.stuckDir * (0.7 + 0.3 * Math.sin(g.time * 1.7));
+      if (Math.random() < dt * 14) {
+        const w = this.wheels[(Math.random() * this.wheels.length) | 0];
+        w.getWorldPosition(_v);
+        _v2.set(-Math.sin(this.heading) * 4 * this.stuckDir, 3, -Math.cos(this.heading) * 4 * this.stuckDir);
+        if (depth > 0.2) g.particles.splash(_v, 0.8); else g.particles.mud(_v, _v2, 4);
+      }
+      // Rocking back and forth and a lull in the mud may give the tracks a bite again.
+      const chance = (1 - mud * 0.7) * (1 - this.stuckDeep * 0.6) * 0.35;
+      if (this.stuckT > this.stuckFor && Math.random() < dt * chance) {
+        this.stuck = false; this.speed = -0.6 * this.stuckDir; this.heading += (Math.random() - 0.5) * 0.6;
+        g.notify('The bogged tank has broken free', 'warn');
+      }
+    }
     this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
     this.pos.addScaledVector(this.vel, dt);
     this.follow(2.4, 1.3);
-    if (g.weather.mud > 0.3 && Math.abs(this.speed) > 0.5 && Math.random() < dt * 6 * g.weather.mud) {
+    if (this.stuck) {
+      this.group.position.y -= Math.min(0.45, 0.12 + this.stuckT * 0.04) * (0.5 + this.stuckDeep * 0.5); // settling in
+      this.group.rotation.x += Math.sin(g.time * 2.3) * 0.02 - 0.03 * this.stuckDir;
+      this.group.rotation.z += Math.sin(g.time * 17) * 0.008;
+    }
+    if (!this.stuck && mud > 0.3 && Math.abs(this.speed) > 0.5 && Math.random() < dt * 6 * mud) {
       const w = this.wheels[(Math.random() * this.wheels.length) | 0];
       w.getWorldPosition(_v);
       g.particles.mud(_v, _v2.set(-Math.sin(this.heading) * 2, 1.5, -Math.cos(this.heading) * 2), 2);
     }
-    for (const w of this.wheels) w.rotation.x += this.speed * dt / 0.33;
+    for (const w of this.wheels) w.rotation.x += spin * dt / 0.33;
     this.group.position.y += Math.sin(g.time * 9) * 0.015 * Math.abs(this.speed) / 2.4;
-    if (Math.random() < dt * (3 + Math.abs(this.speed))) {
+    if (Math.random() < dt * (3 + Math.abs(this.speed) + (this.stuck ? 8 : 0))) {
       this.exhaust.getWorldPosition(_v);
-      g.particles.smoke.spawn(_v, { x: (Math.random() - 0.5) * 0.4, y: 1.2, z: -0.5 }, 0.25, 0x3a3835, 2.5);
+      const k = this.stuck ? 1.8 : 1;
+      g.particles.smoke.spawn(_v, { x: (Math.random() - 0.5) * 0.4, y: 1.2 * k, z: -0.5 }, 0.25 * k, this.stuck ? 0x2a2826 : 0x3a3835, 2.5 * k);
     }
-    this.sound(1);
+    this.sound(this.stuck ? 1.35 : 1, this.stuck ? 0.35 + Math.sin(g.time * 2.3) * 0.12 : 0);
 
     // Turret tracks the nest it is shelling.
     _v.copy(this.target.aimPos).sub(this.pos);
@@ -378,7 +435,7 @@ export class Tank extends GroundVehicle {
     this.barrel.position.z = 1.4 - this.recoil * 0.5;
     if (this.withdrawing) return;
 
-    if (dist < 120 && aimed) {
+    if (dist < (this.stuck ? 150 : 120) && aimed) {
       this.fireT -= dt;
       if (this.fireT <= 0) { this.fireT = 7 + Math.random() * 3; this.fireMain(); }
       // Coaxial MG bursts between main-gun rounds.

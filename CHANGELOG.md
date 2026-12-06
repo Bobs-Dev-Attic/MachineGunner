@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.10.1
+- Tanks get stuck in mud, shell craters and stream beds: tracks spinning, mud flying, engine roaring. A bogged tank keeps firing but is a sitting duck for artillery, and may break free after a while.
+- Jeeps can get stuck in shell craters too.
+
 ## 0.10.0
 - Options page: map, weather, time of day, fog and attack dogs for endless and arcade; arcade toggles; sensitivity, volume; graphics quality, clouds, sun glare.
 - Arcade mode: endless ammo, no overheating, quick belt changes, artillery every 8 s, unlimited flares, health regenerates.

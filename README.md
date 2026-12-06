@@ -128,6 +128,11 @@ the sounds are made with WebAudio.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying) so the passengers have to fight on foot. Jeeps also get stuck in streams.
+- **Bogged tanks**: a tank crossing a shell crater, a stream bed or deep mud can lose its grip
+  and sit churning in place, hull settling and rocking. Its gun still works (and reaches a
+  little further, since it has nothing else to do), but it is a fixed target for your
+  artillery. It may break free after a while; flooded craters and streams hold it longer.
+  Craters can catch jeeps too. Dry ground rarely bogs anything.
 - **Attack dogs** (from wave 3): packs sprint at a nest, weaving, leap the wire and go over
   the sandbags at the gunner. Shoot them off the parapet before they tear you apart.
 - **Weather**: rain, storms, snow, blizzards, fog, sandstorms and gales. Wind gusts bend
