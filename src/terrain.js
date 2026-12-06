@@ -18,22 +18,70 @@ export const STATION_SITES = [
   { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2 },
 ];
 
-const rng = mulberry32(1944);
+// ---- maps: each one shapes the ground, colours it and decides what stands on it (environment.js).
+export const MAPS = {
+  fields: {
+    name: 'Hedgerow Fields', seed: 1944, craters: 26, amp: 1, dunes: 0,
+    palette: [0x5b6b34, 0x6e6239, 0x4a3f2a],
+    trees: { n: 70, kind: 'broadleaf', field: 0, fallen: 0.45 }, hedgehogs: 22, houses: 'farm', rocks: 0,
+    wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2]],
+    weather: ['clear', 'clear', 'rain', 'fog', 'snow', 'wind'],
+  },
+  desert: {
+    name: 'Desert Ridge', seed: 1943, craters: 16, amp: 0.7, dunes: 1.6,
+    palette: [0xc9a96e, 0xbb9659, 0x8a6a44],
+    trees: { n: 14, kind: 'palm', field: 0.3, fallen: 0 }, hedgehogs: 10, houses: 'adobe', rocks: 40,
+    wrecks: [[-38, -80, 0.4, 0.1], [30, -58, -1.2, -0.06]],
+    weather: ['clear', 'clear', 'wind', 'sandstorm'],
+    presets: { clear: { sky: 0xc9bd9c, sun: 2.1, hemi: 1.5, far: 300 }, wind: { sky: 0xbfae88 } },
+  },
+  forest: {
+    name: 'Frozen Forest', seed: 1945, craters: 18, amp: 1.35, dunes: 0,
+    palette: [0xc4cacb, 0xaeb6b8, 0x5a5346],
+    trees: { n: 165, kind: 'pine', field: 0.38, fallen: 0.15 }, hedgehogs: 8, houses: 'cabin', rocks: 10,
+    wrecks: [[-30, -86, 0.9, 0.08]],
+    weather: ['snow', 'snow', 'blizzard', 'fog', 'clear'],
+  },
+  town: {
+    name: 'Ruined Town', seed: 1946, craters: 22, amp: 0.35, dunes: 0,
+    palette: [0x6d6a5e, 0x7c7465, 0x48443b],
+    trees: { n: 26, kind: 'broadleaf', field: 0.2, fallen: 0.6 }, hedgehogs: 26, houses: 'town', rocks: 30,
+    wrecks: [[-12, -78, 1.5, 0.05], [34, -48, -0.6, -0.04], [-50, -60, 0.2, 0.1]],
+    weather: ['rain', 'fog', 'clear', 'rain'],
+  },
+  hill: {
+    name: 'Hill 112', seed: 1947, craters: 75, amp: 1.15, dunes: 0,
+    palette: [0x4d4636, 0x5b4e39, 0x2f2920],
+    trees: { n: 55, kind: 'stump', field: 0.35, fallen: 0.5 }, hedgehogs: 14, houses: 'farm', rocks: 0,
+    wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2], [-8, -112, 2.6, 0.15]],
+    weather: ['rain', 'fog', 'clear', 'wind'],
+  },
+};
+export let MAP = MAPS.fields;
 export const craters = [];
-for (let i = 0; i < 26; i++) {
-  craters.push({
-    x: (rng() - 0.5) * 150,
-    z: -12 - rng() * 140,
-    r: 2.5 + rng() * 4,
-    d: 0.6 + rng() * 1.1,
-  });
+
+/** Switch the active map: the height function and crater field change with it. */
+export function setMap(id) {
+  MAP = MAPS[id] || MAPS.fields;
+  MAP.id = id in MAPS ? id : 'fields';
+  craters.length = 0;
+  const rng = mulberry32(MAP.seed);
+  for (let i = 0; i < MAP.craters; i++) {
+    const c = { x: (rng() - 0.5) * 150, z: -12 - rng() * 140, r: 2.5 + rng() * 4, d: 0.6 + rng() * 1.1 };
+    if (Math.hypot(c.x, c.z) < 10) continue; // never right in front of a gun
+    craters.push(c);
+  }
 }
+setMap('fields');
 
 // Height function shared by visuals, physics and AI.
 export function heightAt(x, z) {
   let h = 0;
-  h += Math.sin(x * 0.045) * 1.2 + Math.cos(z * 0.038) * 1.0;
-  h += Math.sin(x * 0.13 + z * 0.07) * 0.35 + Math.cos(x * 0.09 - z * 0.15) * 0.3;
+  const A = MAP.amp;
+  h += (Math.sin(x * 0.045) * 1.2 + Math.cos(z * 0.038) * 1.0) * A;
+  h += (Math.sin(x * 0.13 + z * 0.07) * 0.35 + Math.cos(x * 0.09 - z * 0.15) * 0.3) * A;
+  // Sand dunes: long ridges across the field.
+  if (MAP.dunes) h += (Math.sin(x * 0.06 + z * 0.025) * 0.9 + Math.sin(z * 0.11 - x * 0.02) * 0.45) * MAP.dunes * Math.min(1, Math.max(0, -z - 8) / 25);
   // Rising ground behind the player, the defensive hill at the origin.
   const d2 = x * x + z * z;
   h += 2.2 * Math.exp(-d2 / 220);
@@ -63,7 +111,7 @@ export function createTerrain(scene, world, groundMaterial) {
   const { minX, maxX, minZ, maxZ, es } = T;
   const nx = Math.round((maxX - minX) / es), nz = Math.round((maxZ - minZ) / es);
   const positions = [], colors = [];
-  const c1 = new THREE.Color(0x5b6b34), c2 = new THREE.Color(0x6e6239), c3 = new THREE.Color(0x4a3f2a);
+  const [c1, c2, c3] = MAP.palette.map((h) => new THREE.Color(h));
   const tmp = new THREE.Color();
   const r = mulberry32(7);
   for (let i = 0; i < nx; i++) {
@@ -115,6 +163,7 @@ export function createTerrain(scene, world, groundMaterial) {
   body.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
   body.position.set(pMinX, 0, pMaxZ);
   world.addBody(body);
+  mesh.userData.body = body;
   return mesh;
 }
 

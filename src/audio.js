@@ -335,6 +335,51 @@ export class Audio {
     const v = Math.max(0.03, 0.3 - dist / 120);
     this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / 340 });
   }
+  /** Trunk splitting: sharp cracks then a long creak. */
+  treeCrack(dist, pan) {
+    const v = Math.max(0.05, 0.5 - dist / 160), delay = dist / 340;
+    for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1800 + Math.random() * 800, type: 'bandpass', q: 2, gain: v, decay: 0.06, pan, delay: delay + i * 0.06 });
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay + 0.15;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(140, t + 0.9);
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 6;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + 1.2);
+  }
+  /** A tree hitting the ground. */
+  treeCrash(dist, pan) {
+    const v = Math.max(0.06, 0.7 - dist / 150), delay = dist / 340;
+    this._noise(0.9, { freq: 260, gain: v, decay: 0.8, pan, delay });
+    this._noise(0.6, { freq: 2200, type: 'bandpass', q: 0.7, gain: v * 0.35, decay: 0.5, pan, delay: delay + 0.03 }); // branches
+  }
+  /** Bullet or fragment slapping into a sandbag. */
+  sandbag(dist, pan) {
+    const v = Math.max(0.04, 0.28 - dist / 80);
+    this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / 340 });
+  }
+  /** Shell fragment whining past. */
+  zing(pan = Math.random() * 2 - 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + Math.random() * 0.15;
+    const o = this.ctx.createOscillator(); o.type = 'triangle';
+    const f0 = 1500 + Math.random() * 1800;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.5, t + 0.25);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    o.connect(g); node.connect(this.master); o.start(t); o.stop(t + 0.3);
+  }
+  /** Ears ringing after a close blast: the rest of the mix ducks for a moment. */
+  tinnitus(strength = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(3900 + Math.random() * 400, 2.6 * strength, { type: 'sine', gain: 0.035 * strength });
+    const m = this.master.gain;
+    m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
+    m.linearRampToValueAtTime(0.7 * (1 - 0.6 * strength), t + 0.05);
+    m.linearRampToValueAtTime(0.7, t + 2.2 * strength);
+  }
   /** Falling round: a descending whistle just before impact. */
   mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
   /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */

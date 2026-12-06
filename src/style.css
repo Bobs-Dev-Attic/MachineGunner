@@ -111,3 +111,40 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #update-msg.new { color: #e8d7a8; font-weight: bold; }
 #update-bar { width: 140px; height: 6px; background: rgba(0,0,0,.5); border: 1px solid #6a6050; }
 #update-bar i { display: block; height: 100%; width: 0; background: #9fc16a; }
+
+/* Sandbag cover under the health bar */
+.stat label.sub { margin-top: 5px; font-size: 9px; }
+.bar.thin { height: 5px; }
+.bar.thin > div { background: #c8b080; }
+/* Dirt thrown onto the view by a close blast */
+#dirt { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.8s ease-out;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(52,40,26,.85) 0 3%, transparent 4%),
+    radial-gradient(circle at 80% 14%, rgba(60,46,30,.8) 0 2%, transparent 3%),
+    radial-gradient(circle at 70% 78%, rgba(48,36,24,.85) 0 4%, transparent 5.5%),
+    radial-gradient(circle at 22% 84%, rgba(58,44,28,.75) 0 2.5%, transparent 3.5%),
+    radial-gradient(circle at 92% 52%, rgba(50,38,26,.8) 0 3%, transparent 4%),
+    radial-gradient(circle at 6% 55%, rgba(56,42,28,.8) 0 2%, transparent 3%),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(70,56,38,.45) 100%); }
+#dirt.on { transition: none; }
+/* Title screen layout */
+.menu-row { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.menu-row.opts { font-size: 13px; color: #d8cba8; gap: 14px; }
+.menu-row select { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 4px 6px; font: inherit; }
+.big.alt { background: #3a3a2a; box-shadow: 0 4px 0 #1a1a10; }
+.small-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 1px; margin: 0; }
+/* Mission select */
+#missions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 94vw; overflow-y: auto; max-height: 62vh; }
+.mission { width: 170px; min-height: 120px; text-align: left; padding: 10px 12px; background: rgba(20,18,12,.75); border: 1px solid rgba(232,215,168,.45);
+  color: #e8d7a8; font: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.mission b { font-size: 15px; letter-spacing: 1px; }
+.mission small { color: #c06a3a; font-size: 11px; }
+.mission p { margin: 0; font-size: 11px; line-height: 1.35; color: #cbbf9c; }
+.mission .meta { margin-top: auto; font-size: 10px; color: #9fc16a; }
+.mission.locked { opacity: .4; cursor: default; }
+.mission.done { border-color: #9fc16a; }
+#won-stats { text-align: center; line-height: 1.6; }
+@media (max-height: 500px) {
+  .mission { width: 150px; min-height: 100px; padding: 6px 8px; }
+  .mission p { font-size: 10px; }
+}

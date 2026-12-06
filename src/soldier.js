@@ -358,7 +358,7 @@ export class Ragdoll {
    */
   constructor(rig, world, scene, material, velocity) {
     this.world = world; this.scene = scene;
-    this.bodies = []; this.constraints = []; this.links = [];
+    this.bodies = []; this.constraints = []; this.links = []; this.joint = {}; this.severed = new Set();
     this.age = 0; this.frozen = false; this.stillTime = 0;
     rig.root.updateMatrixWorld(true);
 
@@ -406,6 +406,7 @@ export class Ragdoll {
       });
       world.addConstraint(c);
       this.constraints.push(c);
+      this.joint[childName] = c;
     };
     J('torso', 'head', rig.neck, 'head', 0.6, 0.6);
     J('torso', 'uArmL', rig.L.sh, 'uArmL', 1.6, 0.8);
@@ -440,6 +441,39 @@ export class Ragdoll {
     }
   }
 
+  /**
+   * Blast trauma: tear limbs off at the joint. Returns the bodies that came free
+   * (the part and whatever hangs from it) so the caller can fling them.
+   */
+  sever(names) {
+    const out = [];
+    for (const n of names) {
+      const c = this.joint[n];
+      if (!c || this.severed.has(n)) continue;
+      this.severed.add(n);
+      if (!this.frozen) this.world.removeConstraint(c);
+      out.push(this.B[n]);
+    }
+    return out;
+  }
+
+  /** A settled corpse caught by a fresh blast comes back to life as physics. */
+  unfreeze() {
+    if (!this.frozen) return;
+    this.frozen = false; this.age = 0; this.stillTime = 0;
+    for (const [mesh, b, off] of this.links) {
+      _p.copy(mesh.position);
+      if (off) _p.sub(_a.copy(off).applyQuaternion(mesh.quaternion));
+      b.position.set(_p.x, _p.y, _p.z);
+      b.quaternion.set(mesh.quaternion.x, mesh.quaternion.y, mesh.quaternion.z, mesh.quaternion.w);
+      b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0);
+      this.world.addBody(b);
+      b.wakeUp();
+    }
+    for (const [name, c] of Object.entries(this.joint)) if (!this.severed.has(name)) this.world.addConstraint(c);
+    for (const m of this.meshes) if (m.userData && m.userData.ragdoll === this) m.userData.body = this.links.find((l) => l[0] === m)?.[1] || null;
+  }
+
   update(dt) {
     this.age += dt;
     if (this.frozen) return;
@@ -458,7 +492,7 @@ export class Ragdoll {
   freeze() {
     if (this.frozen) return;
     this.frozen = true;
-    for (const c of this.constraints) this.world.removeConstraint(c);
+    for (const [name, c] of Object.entries(this.joint)) if (!this.severed.has(name)) this.world.removeConstraint(c);
     for (const b of this.bodies) this.world.removeBody(b);
     for (const m of this.meshes) if (m.userData) m.userData.body = null;
   }

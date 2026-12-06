@@ -107,6 +107,22 @@ the sounds are made with WebAudio.
   above them, or call artillery. Kill the gunner and the loader takes the gun over. The gun
   stops to change its hot barrel and reload belts, and longer if the crew is short-handed.
 
+- **Campaign**: five missions on different maps, unlocked in turn. Each sets the weather
+  and time of day of every wave and how strong the enemy starts:
+  Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
+  (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+  **Endless** mode lets you pick any map, a fixed weather (or let it change) and night.
+- **Weather**: rain, storms, snow, blizzards, fog, sandstorms and gales. Wind gusts bend
+  the rain and snow, blow dust about and sway the trees.
+- **Incoming fire** shows as pale green tracers that whizz and snap past you.
+- **Your sandbags take damage.** Rifle and MG fire, sniper misses, shells and grenades knock
+  bags out of the parapet (SANDBAGS bar). Less cover means more hits on you and your crews.
+  The bags are rebuilt between waves.
+- **Trees** splinter under fire and fall once badly damaged, crushing anyone below.
+- **Blasts** throw shrapnel (it wounds and knocks men down well past the kill radius),
+  send out a shockwave that throws dirt, bodies and corpses, and tear the nearest bodies
+  apart. Close blasts spray dirt on your view and leave your ears ringing.
+
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, P pause.
 
@@ -166,8 +182,9 @@ uninstalled once. Changing the key later also means uninstalling once.
 | `src/weather.js` | Weather presets, day/night lighting, rain and snow particles, lightning, flares, ambience |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/terrain.js` | Height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Sky, lighting, sandbag nests, hedgehogs, barbed wire, trees, ruins |
+| `src/campaign.js` | Campaign missions and saved progress |
+| `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

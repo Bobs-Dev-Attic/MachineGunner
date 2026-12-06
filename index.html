@@ -12,11 +12,13 @@
 
   <div id="hud" class="hidden">
     <div id="vignette"></div>
+    <div id="dirt"></div>
     <div id="burn"></div>
     <div id="crosshair"><span></span><span></span><span></span><span></span><i></i></div>
     <div id="hitmarker">✕</div>
     <div id="top">
-      <div class="stat"><label>HEALTH</label><div class="bar"><div id="hp"></div></div></div>
+      <div class="stat"><label>HEALTH</label><div class="bar"><div id="hp"></div></div>
+        <label class="sub">SANDBAGS</label><div class="bar thin"><div id="cover"></div></div></div>
       <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span id="score">0</span></div>
       <button id="pause-btn" aria-label="Pause">II</button>
     </div>
@@ -46,7 +48,7 @@
     <h2>HOLD THE LINE</h2>
     <p class="brief">Three machine-gun nests hold the line. You man one; the crews in the others fight on their own and can be
       killed or overrun. Infantry, jeeps, tanks and aircraft will come. Keep the barrels cool and do not let them reach the sandbags.</p>
-    <ul class="help">
+    <ul class="help hidden" id="help">
       <li><b>Drag</b> anywhere to aim (drag the FIRE button to aim while shooting)</li>
       <li><b>Hold FIRE</b> to shoot &middot; short bursts keep the barrel cool</li>
       <li><b>SIGHTS</b> zooms in for long-range shots</li>
@@ -55,13 +57,37 @@
       <li>Tanks shrug off bullets: hit the <b>driver's visor</b> or call artillery &middot; at night fire <b>FLARES</b> to see</li>
       <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, G flare, 1/2/3 or Q/E switch nests</li>
     </ul>
-    <button id="start-btn" class="big">MAN THE GUN</button>
+    <div class="menu-row">
+      <button id="campaign-btn" class="big">CAMPAIGN</button>
+      <button id="start-btn" class="big alt">ENDLESS</button>
+    </div>
+    <div class="menu-row opts">
+      <label>Map <select id="map-sel"></select></label>
+      <label>Weather <select id="wx-sel"></select></label>
+      <label><input type="checkbox" id="night-chk" /> Night</label>
+      <button id="help-btn" class="ghost small-btn">HOW TO PLAY</button>
+    </div>
     <p id="best"></p>
     <div id="update">
       <span id="update-msg"></span>
       <button id="update-btn" class="ghost small-btn hidden">UPDATE</button>
       <button id="update-check" class="ghost small-btn">CHECK FOR UPDATES</button>
       <div id="update-bar" class="hidden"><i></i></div>
+    </div>
+  </div>
+
+  <div id="campaign" class="screen hidden">
+    <h1>CAMPAIGN</h1>
+    <div id="missions"></div>
+    <button id="campaign-back" class="ghost">BACK</button>
+  </div>
+
+  <div id="won" class="screen hidden">
+    <h1>MISSION COMPLETE</h1>
+    <div id="won-stats"></div>
+    <div class="menu-row">
+      <button id="next-btn" class="big">NEXT MISSION</button>
+      <button id="won-menu-btn" class="ghost">MISSIONS</button>
     </div>
   </div>
 
@@ -76,7 +102,10 @@
   <div id="over" class="screen hidden">
     <h1>POSITION OVERRUN</h1>
     <div id="final"></div>
-    <button id="retry-btn" class="big">TRY AGAIN</button>
+    <div class="menu-row">
+      <button id="retry-btn" class="big">TRY AGAIN</button>
+      <button id="over-menu-btn" class="ghost">MENU</button>
+    </div>
   </div>
 
   <div id="rotate">Rotate your device to landscape</div>

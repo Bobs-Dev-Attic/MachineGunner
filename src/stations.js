@@ -38,19 +38,14 @@ export class Station {
   constructor(game, site, idx) {
     this.game = game; this.site = site; this.idx = idx;
     this.name = site.name; this.facing = site.facing;
-    const g0 = heightAt(site.x, site.z);
-    this.ground = g0;
-    // Gun pivot sits 0.45 m in front of the nest centre, along the nest's facing.
-    const fx = -Math.sin(site.facing), fz = -Math.cos(site.facing);
-    this.mount = new THREE.Vector3(site.x + fx * 0.45, g0 + 1.02, site.z + fz * 0.45);
-    this.aimPos = new THREE.Vector3(site.x, g0 + 1.1, site.z);   // what the enemy shoots at
-    this.pos = new THREE.Vector3(site.x, g0, site.z);
-
+    this.mount = new THREE.Vector3(); this.aimPos = new THREE.Vector3(); this.pos = new THREE.Vector3();
+    this.cover = 1; // fraction of the nest's sandbags still standing
     this.base = new THREE.Object3D();
-    this.base.position.copy(this.pos); this.base.rotation.y = site.facing;
+    this.base.rotation.y = site.facing;
     game.scene.add(this.base);
     this.yawObj = new THREE.Object3D();
-    this.yawObj.position.copy(this.mount); this.yawObj.rotation.y = site.facing;
+    this.yawObj.rotation.y = site.facing;
+    this.place();
     this.pitchObj = new THREE.Object3D();
     this.yawObj.add(this.pitchObj);
     game.scene.add(this.yawObj);
@@ -61,6 +56,19 @@ export class Station {
     this.gun.updateBelt(0, new THREE.Vector2(), AI_BELT, 0);
     this.crew = null; this.rig = null;
     this.reset();
+  }
+
+  /** Sit the nest on the current map's ground. */
+  place() {
+    const site = this.site, g0 = heightAt(site.x, site.z);
+    this.ground = g0;
+    // Gun pivot sits 0.45 m in front of the nest centre, along the nest's facing.
+    const fx = -Math.sin(site.facing), fz = -Math.cos(site.facing);
+    this.mount.set(site.x + fx * 0.45, g0 + 1.02, site.z + fz * 0.45);
+    this.aimPos.set(site.x, g0 + 1.1, site.z);   // what the enemy shoots at
+    this.pos.set(site.x, g0, site.z);
+    this.base.position.copy(this.pos);
+    this.yawObj.position.copy(this.mount);
   }
 
   reset(expHint) {

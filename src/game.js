@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch } from './terrain.js';
+import { createTerrain, heightAt, raycastTerrain, scorch, setMap, MAP, MAPS } from './terrain.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -10,6 +10,7 @@ import { createStations, crewLabel } from './stations.js';
 import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
+import { MISSIONS } from './campaign.js';
 
 const FIRE_RATE = 14;        // rounds per second
 const BELT = 250;
@@ -24,6 +25,7 @@ const JUMP_TIME = 0.55;
 const MAX_FIRES = 26;
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const raycaster = new THREE.Raycaster();
 
 export class Game {
@@ -43,6 +45,9 @@ export class Game {
     this.world.addContactMaterial(new CANNON.ContactMaterial(this.bodyMat, this.bodyMat, { friction: 0.5, restitution: 0.05 }));
     this.world.defaultContactMaterial.friction = 0.6;
 
+    this.mapId = 'fields';
+    this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
+    this.endless = { weather: 'random', night: false };
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     // Ground bodies belong to the GROUND collision group.
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
@@ -100,6 +105,17 @@ export class Game {
       m.visible = false; this.scene.add(m);
       this.tracers.push({ mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false });
     }
+    // Incoming fire: pale green tracers that streak toward (and past) the guns.
+    this.etracers = [];
+    const etGeo = new THREE.BoxGeometry(0.05, 0.05, 3.2);
+    const etMat = new THREE.MeshBasicMaterial({ color: 0xc8ffa0, fog: false });
+    for (let i = 0; i < 48; i++) {
+      const m = new THREE.Mesh(etGeo, etMat);
+      m.visible = false; this.scene.add(m);
+      this.etracers.push({ mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false, whizzed: false });
+    }
+    this.gibs = []; // severed limbs trailing blood
+    this.fovPunch = 0;
     // Explosion flash light
     this.boomLight = new THREE.PointLight(0xff9a40, 0, 40, 2);
     this.scene.add(this.boomLight);
@@ -110,7 +126,46 @@ export class Game {
     this.reset();
   }
 
+  /** Replace the terrain and scenery with another map (between games). */
+  loadMap(id) {
+    if (!MAPS[id]) id = 'fields';
+    if (this.mapId === id) return;
+    this.mapId = id;
+    this.scene.remove(this.terrain);
+    this.world.removeBody(this.terrain.userData.body);
+    this.terrain.geometry.dispose(); this.terrain.material.dispose();
+    this.env.dispose();
+    setMap(id);
+    this.terrain = createTerrain(this.scene, this.world, this.groundMat);
+    this.env = createEnvironment(this.scene, this.world, this.groundMat);
+    for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
+    for (const st of this.stations) st.place();
+    this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
+  }
+
+  /** Start a campaign mission (index into MISSIONS) or endless mode (null). */
+  setMode(missionIdx, endlessOpts) {
+    if (missionIdx == null) {
+      this.mode = 'endless'; this.mission = null; this.missionIdx = -1;
+      if (endlessOpts) this.endless = { ...this.endless, ...endlessOpts };
+      this.loadMap(this.endless.map || 'fields');
+    } else {
+      this.mode = 'campaign'; this.missionIdx = missionIdx; this.mission = MISSIONS[missionIdx];
+      this.loadMap(this.mission.map);
+    }
+  }
+
+  /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
+  get waveLabel() {
+    if (this.mode === 'campaign') return `WAVE ${Math.max(1, this.missionWave)}/${this.mission.waves.length}`;
+    return `WAVE ${Math.max(1, this.wave)}`;
+  }
+
   reset() {
+    for (const g of this.gibs || []) g.done = true;
+    this.gibs = [];
+    for (const t of this.etracers) { t.active = false; t.mesh.visible = false; }
+    this.restoreBags();
     for (const e of this.enemies || []) this.scene.remove(e.rig.root);
     for (const r of this.ragdolls || []) r.dispose();
     for (const g of this.grenades || []) this.scene.remove(g.mesh);
@@ -125,7 +180,14 @@ export class Game {
     for (const t of this.teams) t.dispose();
     this.teams = [];
     for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; }
-    this.weather.set('clear', false, true);
+    this.won = false; this.missionWave = 0;
+    if (this.mode === 'campaign') {
+      const w0 = this.mission.waves[0];
+      this.weather.set(w0.w, !!w0.night, true);
+    } else {
+      const k = this.endless.weather === 'random' ? (MAP.weather[0] || 'clear') : this.endless.weather;
+      this.weather.set(k, this.endless.night, true);
+    }
     // Fresh crews of mixed quality: one old hand and one green replacement on the flanks.
     const flank = Math.random() < 0.5 ? [0.85, 0.12] : [0.12, 0.85];
     this.stations[0].reset(flank[0]); this.stations[2].reset(flank[1]); this.stations[1].reset(0.3 + Math.random() * 0.5);
@@ -141,7 +203,7 @@ export class Game {
     this.heat = 0; this.overheated = false;
     this.fireAcc = 0; this.shotCount = 0; this.sustained = 0;
     this.shake = 0;
-    this.wave = 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
+    this.wave = this.mode === 'campaign' ? this.mission.level - 1 : 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
     this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
     this.arty = 1; this.ambientTimer = 8;
     this.time = 0; this.over = false; this.reloadTime = RELOAD_TIME;
@@ -212,6 +274,8 @@ export class Game {
 
   /** Damage to a nest: the player if he is there (his loader sometimes catches it), else its crew. */
   hitStation(st, n, burn = false) {
+    // Gaps in the sandbags let more through.
+    if (!burn) n = Math.round(n * (1 + (1 - st.cover) * 0.9));
     if (st.isPlayer) {
       if (st.crew.alive && !burn && Math.random() < 0.15) st.hurt(n);
       else this.damage(n, burn);
@@ -257,6 +321,7 @@ export class Game {
   // ------------------------------------------------------------ waves
   startWave() {
     this.wave++;
+    if (this.mode === 'campaign') this.missionWave++;
     this.inBreak = false;
     this.toSpawn = 8 + this.wave * 5;
     this.spawnTimer = 0.5;
@@ -270,7 +335,8 @@ export class Game {
     this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
-    this.hud.banner(cond ? `WAVE ${this.wave} · ${cond}` : `WAVE ${this.wave}`, 2.4);
+    this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
+    if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
     if (this.wave >= 2 && Math.random() < 0.5) this.screenT = 4 + Math.random() * 4; // attack behind smoke
     this.audio.whistleBlow();
@@ -420,9 +486,19 @@ export class Game {
 
   /** Weather and time of day for the next wave. */
   pickConditions(w) {
-    const night = w >= 3 && (w % 4 === 3 || Math.random() < 0.2);
-    const r = Math.random();
-    const kind = w < 2 ? 'clear' : r < 0.4 ? 'clear' : r < 0.65 ? 'rain' : r < 0.83 ? 'fog' : 'snow';
+    let kind, night;
+    if (this.mode === 'campaign') {
+      const spec = this.mission.waves[this.missionWave];
+      if (!spec) return;
+      kind = spec.w; night = !!spec.night;
+    } else if (this.endless.weather !== 'random') {
+      kind = this.endless.weather; night = this.endless.night;
+    } else {
+      // Endless: each map has its own kind of weather.
+      night = this.endless.night || (w >= 3 && (w % 4 === 3 || Math.random() < 0.2));
+      const pool = MAP.weather;
+      kind = w < 2 ? pool[0] : pool[(Math.random() * pool.length) | 0];
+    }
     this.weather.set(kind, night);
     const label = this.weather.label();
     this.notify(`Next wave: ${label ? label.toLowerCase() : 'clear'}`, night ? 'warn' : 'info');
@@ -445,14 +521,16 @@ export class Game {
 
   /** A shot from a vehicle-mounted MG at a nest (tracer, hit roll, near-miss effects). */
   vehicleShot(veh, from, st, p, dmg) {
-    const to = _v.copy(st.aimPos).add(_v2.set((Math.random() - 0.5) * 2.5, (Math.random() - 0.4) * 1.2, (Math.random() - 0.5) * 2.5));
-    if (Math.random() < 0.4) this.spawnTracer(from, to);
+    from = from.clone();
+    const hit = Math.random() < p * (0.75 + (1 - st.cover) * 0.7);
+    if (Math.random() < 0.45) this.incomingTracer(from, st, hit);
     const d = from.distanceTo(this.playerPos);
     this.audio.rifle(d, this.panOf(from));
     const delay = from.distanceTo(st.pos) / 700;
     setTimeout(() => {
       if (this.over) return;
-      if (Math.random() < p) this.hitStation(st, dmg);
+      if (hit) this.hitStation(st, dmg);
+      else if (Math.random() < 0.45) this.bagHit(st, 1, from);
       else {
         if (st.isPlayer && Math.random() < 0.3) this.audio.whiz();
         const a = Math.PI + (Math.random() - 0.5) * 2;
@@ -604,7 +682,7 @@ export class Game {
       if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'vehicle' });
     }
     const ph = raycaster.intersectObjects(this.env.props, false);
-    if (ph.length) consider(ph[0].distance, { point: ph[0].point, kind: 'prop' });
+    if (ph.length) consider(ph[0].distance, { point: ph[0].point, object: ph[0].object, kind: 'prop' });
     if (this.wreckProps.length) {
       const wh = raycaster.intersectObjects(this.wreckProps, false);
       if (wh.length) consider(wh[0].distance, { point: wh[0].point, kind: 'prop' });
@@ -626,7 +704,15 @@ export class Game {
     const p = hit.point;
     const mine = !by;
     if (hit.kind === 'ground') { this.particles.dirt(p); if (mine) this.audio.impact(hit.distance); return; }
-    if (hit.kind === 'prop') { this.particles.spark(p); this.particles.dirt(p, 0.3); return; }
+    if (hit.kind === 'prop') {
+      const tree = hit.object && hit.object.userData.tree;
+      if (tree) {
+        // Splinters: rounds chew through the trunk until it gives way.
+        for (let i = 0; i < 4; i++) this.particles.debris.spawn(p, { x: -dir.x * 3 + (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: -dir.z * 3 + (Math.random() - 0.5) * 3 }, 0.03 + Math.random() * 0.04, 0x8a6a40, 0.8);
+        this.damageTree(tree, mine ? 7 : 4, dir.x, dir.z);
+      } else { this.particles.spark(p); this.particles.dirt(p, 0.3); }
+      return;
+    }
     const obj = hit.object, ud = obj.userData;
     if (hit.kind === 'vehicle') { if (ud.vehicle) ud.vehicle.onBullet(ud.vpart, p, dir, mine); return; }
     const enemy = ud.enemy;
@@ -716,6 +802,7 @@ export class Game {
       const old = this.ragdolls.splice(idx >= 0 ? idx : 0, 1)[0];
       old.dispose();
     }
+    return rd;
   }
 
   explode(pos, radius, power, source, incendiary = false) {
@@ -738,27 +825,214 @@ export class Game {
     this.shake = Math.min(1.2, this.shake + Math.max(0, 1.5 - pd / 40));
     this.boomLight.position.set(pos.x, pos.y + 2, pos.z);
     this.boomLight.intensity = 60;
-    if (source && source.alive) this.killEnemy(source, { explosion: { center: pos, power }, burning: incendiary });
+    if (source && source.alive) this.gib(this.killEnemy(source, { explosion: { center: pos, power }, burning: incendiary }), pos, 0.9);
+    // Shockwave: corpses already on the ground get thrown again (a few at most, to keep physics cheap).
+    let woken = 0;
+    for (const r of this.ragdolls) {
+      const tp = r.frozen ? r.meshes[0].position : r.B.torso.position;
+      const d = Math.hypot(tp.x - pos.x, tp.y - pos.y, tp.z - pos.z);
+      if (d > radius * 2.2) continue;
+      if (r.frozen) { if (woken >= 4 || d > radius * 1.6) continue; woken++; r.unfreeze(); }
+      r.explode(pos, power * (d < radius ? 0.8 : 0.45));
+      if (d < radius * 0.6 && Math.random() < 0.5) this.gib(r, pos, 0.5);
+    }
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const d = e.pos.distanceTo(pos);
-      if (d < radius) { this.killEnemy(e, { explosion: { center: pos, power }, burning: incendiary }); this.score += 100; }
-      else if (d < radius * 2.5) { e.suppress += 3; e.fear += 0.5; }
-    }
-    for (const r of this.ragdolls) {
-      if (r.frozen) continue;
-      if (r.B.torso.position.distanceTo(new CANNON.Vec3(pos.x, pos.y, pos.z)) < radius * 1.4) r.explode(pos, power * 0.7);
+      if (d < radius) {
+        const rd = this.killEnemy(e, { explosion: { center: pos, power }, burning: incendiary });
+        this.score += 100;
+        if (d < radius * 0.75) this.gib(rd, pos, 1 - d / radius);
+      } else if (d < radius * 2.6) {
+        // Outside the kill radius: fragments and the blast wave.
+        const k = 1 - (d - radius) / (radius * 1.6);
+        e.suppress += 3; e.fear += 0.5;
+        if (!incendiary && Math.random() < 0.7 * k * (e.prone ? 0.45 : 1)) { if (this.shrapnelHit(e, pos)) continue; }
+        if (Math.random() < 0.65 * k && !e.team && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel' || e.state === 'crouch')) {
+          e.state = Math.random() < 0.5 ? 'down' : 'fall'; e.stateT = e.state === 'down' ? 1 + Math.random() * 2 : 0.45;
+          e.rig.root.rotation.y = Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z) + Math.PI;
+        }
+      }
     }
     for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
-    // Nests: the player and the crews (sandbags absorb some).
+    // Trees: blasts strip and fell them, away from the explosion.
+    for (const t of this.env.trees) {
+      if (!t.alive) continue;
+      const dx = t.pos.x - pos.x, dz = t.pos.z - pos.z, d = Math.hypot(dx, dz);
+      if (d < radius * 2.2) this.damageTree(t, 160 * (power / 10) * (1 - d / (radius * 2.2)) + (d < radius ? 60 : 0), dx / (d || 1), dz / (d || 1));
+    }
+    // Nests: sandbags take the blast first, then the player and the crews.
     for (const st of this.stations) {
       const d = pos.distanceTo(st.aimPos);
+      if (d < radius * 1.6) {
+        for (const b of this.env.nestBags) {
+          if (b.st !== st.idx || !b.alive) continue;
+          const bd = b.pos.distanceTo(pos);
+          if (bd < radius * 1.3) this.damageBag(b, Math.round(22 * (1 - bd / (radius * 1.3)) * (power / 10) + Math.random() * 3), pos);
+        }
+      }
+      if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
+        this.hitStation(st, 6 + Math.round(Math.random() * 8)); // fragments
+        if (st.isPlayer) this.notify('Hit by shrapnel', 'bad');
+      }
       if (d >= radius * 1.3) continue;
-      const dmg = Math.round(42 * (1 - d / (radius * 1.3)));
+      const dmg = Math.round(42 * (1 - d / (radius * 1.3)) * (1 + (1 - st.cover) * 0.6));
       if (dmg <= 0) continue;
       if (st.isPlayer) { this.damage(dmg); if (st.crew.alive) st.hurt(dmg * 0.8, 'blast'); }
       else st.hurt(dmg * 1.15, 'blast');
     }
+    // The blast reaching the player: fragments whine past, dirt rains down, ears ring.
+    if (pd < radius * 3.2) {
+      const k = 1 - pd / (radius * 3.2);
+      for (let i = 0; i < 1 + k * 4; i++) this.audio.zing();
+      this.hud.dirt(k);
+      this.fovPunch = Math.max(this.fovPunch, k);
+      if (pd < radius * 1.6) this.audio.tinnitus(Math.min(1, 0.4 + k));
+    }
+  }
+
+  /** A fragment strikes a man outside the kill radius: a wound where it lands, or worse. */
+  shrapnelHit(e, from) {
+    const r = Math.random();
+    const part = r < 0.18 ? 'thighL' : r < 0.36 ? 'thighR' : r < 0.5 ? 'uArmL' : r < 0.64 ? 'uArmR' : r < 0.9 ? 'torso' : 'head';
+    const dir = _v.set(e.pos.x - from.x, 0.2, e.pos.z - from.z).normalize().clone();
+    this.particles.blood(e.pos.clone().setY(e.pos.y + 1), dir);
+    e.hp -= part === 'head' ? 200 : part === 'torso' ? 45 + Math.random() * 30 : 25 + Math.random() * 20;
+    if (e.hp <= 0) {
+      this.killEnemy(e, { part, point: e.pos.clone().setY(e.pos.y + 1), dir, impulse: 40, cause: part === 'head' ? 'head' : 'shot' });
+      this.score += 100;
+      return true;
+    }
+    this.woundEnemy(e, part.startsWith('thigh') ? (part === 'thighL' ? 'shinL' : 'shinR') : part, dir);
+    return false;
+  }
+
+  /** Blast trauma: tear limbs off a body and send them flying, trailing blood. */
+  gib(rd, center, k) {
+    if (!rd || !rd.sever) return;
+    const limbs = ['uArmL', 'uArmR', 'fArmL', 'fArmR', 'thighL', 'thighR', 'shinL', 'shinR'];
+    const n = Math.random() < k ? 1 + (Math.random() < k * 0.6 ? 1 : 0) : 0;
+    const pick = [];
+    for (let i = 0; i < n; i++) pick.push(limbs[(Math.random() * limbs.length) | 0]);
+    const parts = rd.sever(pick);
+    for (const b of parts) {
+      if (rd.frozen) break;
+      const d = _v.set(b.position.x - center.x, 0, b.position.z - center.z).normalize();
+      b.wakeUp();
+      b.applyImpulse(new CANNON.Vec3(d.x * 14 * b.mass * 0.25, 6 * b.mass * 0.4, d.z * 14 * b.mass * 0.25));
+      this.particles.blood(_v2.set(b.position.x, b.position.y, b.position.z), d);
+      this.gibs.push({ body: b, t: 1.3 });
+    }
+  }
+
+  // ------------------------------------------------------------ destructible cover
+  /** Trees soak up fire and blasts; when one gives way it topples away from the damage. */
+  damageTree(t, dmg, dx, dz) {
+    if (!t.alive) return;
+    t.hp -= dmg;
+    if (t.hp > 0) return;
+    t.alive = false;
+    const l = Math.hypot(dx, dz) || 1;
+    t.fall = { t: 0, dir: new THREE.Vector3(dx / l + (Math.random() - 0.5) * 0.4, 0, dz / l + (Math.random() - 0.5) * 0.4).normalize(), q0: t.group.quaternion.clone(), landed: false };
+    this.audio.treeCrack(t.pos.distanceTo(this.playerPos), this.panOf(t.pos));
+    for (let i = 0; i < 10; i++) this.particles.debris.spawn({ x: t.pos.x, y: t.pos.y + 1, z: t.pos.z }, { x: (Math.random() - 0.5) * 5, y: 2 + Math.random() * 3, z: (Math.random() - 0.5) * 5 }, 0.05 + Math.random() * 0.06, 0x8a6a40, 1.2);
+  }
+
+  updateTrees(dt) {
+    for (const t of this.env.trees) {
+      const f = t.fall;
+      if (!f || f.landed) continue;
+      f.t += dt;
+      // Slow lean that accelerates like a real fall.
+      const ang = Math.min(1.5, 0.12 + 1.9 * f.t * f.t);
+      _q.setFromAxisAngle(_v.set(f.dir.z, 0, -f.dir.x), ang);
+      t.group.quaternion.copy(f.q0).premultiply(_q);
+      if (ang >= 1.5) {
+        f.landed = true;
+        const top = _v2.copy(t.pos).addScaledVector(f.dir, t.h * 0.8);
+        top.y = heightAt(top.x, top.z);
+        this.audio.treeCrash(top.distanceTo(this.playerPos), this.panOf(top));
+        for (let i = 0; i < 8; i++) {
+          const p = _v.copy(t.pos).addScaledVector(f.dir, (i / 8) * t.h);
+          p.y = heightAt(p.x, p.z) + 0.3;
+          this.particles.smoke.spawn(p, { x: (Math.random() - 0.5) * 2, y: 0.8, z: (Math.random() - 0.5) * 2 }, 0.5, 0x9a8f7a, 1.8);
+        }
+        if (top.distanceTo(this.playerPos) < 25) this.shake = Math.min(1, this.shake + 0.3);
+        // Anyone under it is crushed.
+        for (const e of this.enemies) {
+          if (!e.alive) continue;
+          const rx = e.pos.x - t.pos.x, rz = e.pos.z - t.pos.z;
+          const along = rx * f.dir.x + rz * f.dir.z, side = Math.abs(rx * f.dir.z - rz * f.dir.x);
+          if (along > 0.5 && along < t.h && side < 1.1) {
+            this.killEnemy(e, { part: 'torso', point: e.pos.clone(), dir: f.dir.clone().setY(-1).normalize(), impulse: 30, cause: 'shot' });
+            this.score += 150;
+            if (t.pos.distanceTo(this.playerPos) < 140) this.hud.popup('CRUSHED');
+          }
+        }
+      }
+    }
+  }
+
+  /** A round hits one of a nest's sandbags (the side facing the shooter takes it). */
+  bagHit(st, n, from) {
+    let best = null, bs = -Infinity;
+    const fx = from.x - st.pos.x, fz = from.z - st.pos.z, fl = Math.hypot(fx, fz) || 1;
+    for (const b of this.env.nestBags) {
+      if (b.st !== st.idx || !b.alive) continue;
+      const bx = b.pos.x - st.pos.x, bz = b.pos.z - st.pos.z, bl = Math.hypot(bx, bz) || 1;
+      const sc = (bx * fx + bz * fz) / (bl * fl) + Math.random() * 0.9 + b.layer * 0.25; // top layer is hit first
+      if (sc > bs) { bs = sc; best = b; }
+    }
+    if (!best) return;
+    this.particles.dirt(best.pos.clone().setY(best.pos.y + 0.2), 0.5);
+    if (st.isPlayer) this.audio.sandbag(0, 0);
+    this.damageBag(best, n, from);
+  }
+
+  damageBag(b, n, from) {
+    if (!b.alive) return;
+    b.hp -= n;
+    if (b.hp > 0) return;
+    b.alive = false;
+    this.env.bagMesh.setMatrixAt(b.i, _m.makeScale(0, 0, 0));
+    this.env.bagMesh.instanceMatrix.needsUpdate = true;
+    // The bag bursts: sand spills and the sack is flung off the parapet.
+    const d = _v.set(b.pos.x - from.x, 0, b.pos.z - from.z).normalize();
+    for (let i = 0; i < 6; i++) this.particles.smoke.spawn(b.pos, { x: d.x * 1.5 + (Math.random() - 0.5), y: 0.6 + Math.random(), z: d.z * 1.5 + (Math.random() - 0.5) }, 0.25, 0xb8a47a, 1.3);
+    for (let i = 0; i < 8; i++) this.particles.debris.spawn(b.pos, { x: d.x * 3 + (Math.random() - 0.5) * 2, y: 2 + Math.random() * 2, z: d.z * 3 + (Math.random() - 0.5) * 2 }, 0.04 + Math.random() * 0.05, 0xa8946a, 1);
+    this.particles.debris.spawn(b.pos, { x: d.x * 4, y: 3.5, z: d.z * 4 }, 0.3, 0x8c7b55, 2.2, 6);
+    const st = this.stations[b.st];
+    st.cover = this.env.nestBags.filter((x) => x.st === b.st && x.alive).length / 28;
+    if (st.isPlayer && st.cover < 0.5 && !st.coverWarned) { st.coverWarned = true; this.notify('The sandbags are shot to pieces!', 'bad'); }
+  }
+
+  /** Crews restack the parapets. Returns true if anything needed doing. */
+  restoreBags() {
+    let any = false;
+    for (const b of this.env.nestBags) {
+      if (b.alive && b.hp === 10) continue;
+      any = true; b.alive = true; b.hp = 10;
+      this.env.bagMesh.setMatrixAt(b.i, b.matrix);
+    }
+    this.env.bagMesh.instanceMatrix.needsUpdate = true;
+    for (const st of this.stations) { st.cover = 1; st.coverWarned = false; }
+    return any;
+  }
+
+  /** Enemy round coming in: a tracer from the muzzle at (or just past) the nest. */
+  incomingTracer(from, st, hit) {
+    const tr = this.etracers.find((t) => !t.active);
+    if (!tr) return;
+    tr.from.copy(from);
+    if (hit) tr.to.copy(st.aimPos);
+    else {
+      // A near miss: past the head, over the parapet, or into the dirt in front.
+      const dir = _v.copy(st.aimPos).sub(from).normalize();
+      const side = _v2.set(dir.z, 0, -dir.x);
+      tr.to.copy(st.aimPos).addScaledVector(side, (Math.random() - 0.5) * 3.5).add(_v.set(0, Math.random() * 1.8 - 0.3, 0));
+      tr.to.sub(from).multiplyScalar(1.6).add(from); // carries on past the gun
+    }
+    tr.len = tr.from.distanceTo(tr.to); tr.t = 0; tr.active = true; tr.whizzed = false; tr.mesh.visible = true;
   }
 
   damage(n, burn = false) {
@@ -768,6 +1042,13 @@ export class Game {
     this.hud.hurt(n, burn);
     this.shake = Math.min(1, this.shake + 0.2);
     if (this.health <= 0) this.gameOver();
+  }
+
+  missionComplete() {
+    this.won = true; this.over = true; this.firing = false;
+    this.score += 1000 * this.missionWave;
+    this.hud.banner('MISSION COMPLETE', 4);
+    this.hud.missionComplete(this);
   }
 
   gameOver() {
@@ -1258,10 +1539,14 @@ export class Game {
     if (e.suppress > 1) p *= 0.4;
     p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
     p *= 0.45 + 0.55 * this.weather.visibility; // darkness, fog and rain spoil everyone's aim
+    p *= 0.75 + (1 - st.cover) * 0.7;              // a broken parapet exposes the crew
+    const willHit = Math.random() < p;
+    if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, st, willHit);
     const delay = dist / 700;
     setTimeout(() => {
       if (this.over) return;
-      if (Math.random() < p) this.hitStation(st, 6 + Math.round(Math.random() * 6));
+      if (willHit) this.hitStation(st, 6 + Math.round(Math.random() * 6));
+      else if (Math.random() < 0.5) this.bagHit(st, 1 + (Math.random() < 0.3 ? 1 : 0), e.pos);
       else {
         if (st.isPlayer && Math.random() < 0.35) this.audio.whiz();
         // Bullet kicks dirt off the parapet.
@@ -1286,7 +1571,9 @@ export class Game {
   }
 
   endWave() {
+    if (this.mode === 'campaign' && this.missionWave >= this.mission.waves.length) { this.missionComplete(); return; }
     this.inBreak = true; this.breakTimer = 9;
+    if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
     this.pickConditions(this.wave + 1);
     // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.
     for (const m of this.mortars) if (m.withdrawn) this.scene.remove(m.tube);
@@ -1429,7 +1716,8 @@ export class Game {
       }
     }
     this.zoomT += ((this.zoom ? 1 : 0) - this.zoomT) * Math.min(1, dt * 10);
-    const fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT);
+    this.fovPunch = Math.max(0, this.fovPunch - dt * 2.5);
+    const fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT) + this.fovPunch * 7;
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.yawObj.rotation.y = this.station.facing + this.yaw;
     this.pitchObj.rotation.x = this.pitch - (this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) * 0.25 : 0);
@@ -1438,7 +1726,13 @@ export class Game {
     this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
 
     // Battlefield: wind veers slowly, fires burn, smoke screens, horizon flashes.
-    this.wind.set(Math.cos(this.time * 0.03) * 1.2, 0, 0.3 + Math.sin(this.time * 0.05) * 0.3);
+    this.wind.set(Math.cos(this.time * 0.03) * 1.2, 0, 0.3 + Math.sin(this.time * 0.05) * 0.3).multiplyScalar(this.weather.windStrength);
+    this.updateTrees(dt);
+    for (const gb of this.gibs) {
+      gb.t -= dt;
+      if (gb.t > 0 && Math.random() < 0.6) this.particles.debris.spawn(gb.body.position, { x: 0, y: 0.5, z: 0 }, 0.035, 0x6a0a0a, 0.6);
+    }
+    this.gibs = this.gibs.filter((gb) => gb.t > 0);
     this.updateFires(dt);
     this.flameLight.intensity = this.flameGlow * (25 + Math.random() * 15);
     this.flameGlow = Math.max(0, this.flameGlow - dt * 3);
@@ -1465,6 +1759,20 @@ export class Game {
       if (t.t >= t.len) { t.active = false; t.mesh.visible = false; continue; }
       t.mesh.position.lerpVectors(t.from, t.to, Math.min(1, (t.t + 1.3) / t.len));
       t.mesh.lookAt(t.to);
+    }
+
+    // Incoming tracers: whine and crack as they pass close by.
+    this.camera.getWorldPosition(_v2);
+    for (const t of this.etracers) {
+      if (!t.active) continue;
+      t.t += dt * 330;
+      if (t.t >= t.len) { t.active = false; t.mesh.visible = false; continue; }
+      t.mesh.position.lerpVectors(t.from, t.to, Math.min(1, (t.t + 1.6) / t.len));
+      t.mesh.lookAt(t.to);
+      if (!t.whizzed && t.mesh.position.distanceToSquared(_v2) < 9) {
+        t.whizzed = true;
+        if (Math.random() < 0.5) this.audio.snap(); else this.audio.whiz();
+      }
     }
 
     // Enemies
@@ -1538,7 +1846,7 @@ export class Game {
     for (const w of this.looseWeapons) w.update(dt);
     while (this.looseWeapons.length > 12) this.looseWeapons.shift().dispose();
     this.particles.update(dt);
-    this.env.update(this.time);
+    this.env.update(this.time, this.weather.windStrength);
     this.weather.update(dt);
     this.hud.update(this);
   }

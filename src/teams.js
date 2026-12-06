@@ -177,6 +177,7 @@ export class SniperTeam {
         } else st.hurt(55 + Math.random() * 40, 'shot');
       } else {
         if (st.isPlayer) g.audio.snap();
+        g.bagHit(st, 2, sniper.pos);
         const a = angleTo(st.pos, sniper.pos) + (Math.random() - 0.5) * 0.9;
         g.particles.dirt(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.5, st.ground + 0.8, st.pos.z + Math.cos(a) * 1.5));
         if (!st.isPlayer) st.pressure += 0.4;
@@ -349,17 +350,18 @@ export class MGNest {
     // Ranging in over the first bursts; visibility and the gunner's wounds spoil it.
     const range = st.aimPos.distanceTo(_v);
     const lay = Math.min(1, 0.45 + this.bursts * 0.15);
-    let p = 0.055 * lay * (0.4 + 0.6 * g.weather.visibility) * clamp(1.3 - range / 90, 0.5, 1.1);
+    let p = (0.75 + (1 - st.cover) * 0.7) * 0.055 * lay * (0.4 + 0.6 * g.weather.visibility) * clamp(1.3 - range / 90, 0.5, 1.1);
     if (gunner.inj.armL || gunner.inj.armR) p *= 0.5;
     const hit = Math.random() < p;
     const a = angleTo(st.pos, _v) + (Math.random() - 0.5) * 1.6 * (1.2 - lay * 0.6);
     const end = hit ? st.aimPos.clone() : new THREE.Vector3(st.pos.x + Math.sin(a) * (1.2 + Math.random() * 3), st.ground + 0.3 + Math.random() * 1.4, st.pos.z + Math.cos(a) * (1.2 + Math.random() * 3));
-    if (this.rounds++ % 3 === 0) g.spawnTracer(_v, end);
+    if (this.rounds++ % 2 === 0) g.incomingTracer(_v, st, hit);
     setTimeout(() => {
       if (g.over) return;
       if (hit) g.hitStation(st, 5 + Math.round(Math.random() * 4));
       else {
-        if (Math.random() < 0.4) g.particles.dirt(end);
+        if (Math.random() < 0.35) g.bagHit(st, 1, this.spot);
+        else if (Math.random() < 0.4) g.particles.dirt(end);
         if (st.isPlayer) {
           if (Math.random() < 0.25) g.audio.snap();
           g.shake = Math.min(0.6, g.shake + 0.04);

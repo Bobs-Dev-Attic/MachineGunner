@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars } from './stations.js';
+import { MISSIONS, loadProgress, completeMission } from './campaign.js';
+import { MAPS } from './terrain.js';
+import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
 import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate } from './updater.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +26,8 @@ const hud = {
     setStyle('hp', 'width', Math.min(100, g.health) + '%');
     setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
     const cond = g.inBreak ? '' : g.weather.label();
-    setText('wave', cond ? `WAVE ${Math.max(1, g.wave)} · ${cond}` : `WAVE ${Math.max(1, g.wave)}`);
+    setText('wave', cond ? `${g.waveLabel} · ${cond}` : g.waveLabel);
+    setStyle('cover', 'width', Math.round(g.station.cover * 100) + '%');
     const night = g.weather.cur.night > 0.5;
     if (cache.night !== night) { cache.night = night; $('flare-btn').classList.toggle('hidden', !night); }
     setText('flare-n', String(g.weather.flareStock));
@@ -74,10 +78,25 @@ const hud = {
     if (!$('vignette').classList.contains('low')) $('vignette').style.opacity = this.hurtT;
     else $('vignette').style.opacity = '';
   },
+  dirt(k) {
+    const d = $('dirt');
+    d.classList.add('on'); d.style.opacity = Math.min(1, Math.max(+d.style.opacity || 0, k * 1.3)).toFixed(2);
+    requestAnimationFrame(() => requestAnimationFrame(() => { d.classList.remove('on'); d.style.opacity = 0; }));
+  },
+  missionComplete(g) {
+    const prog = completeMission(g.missionIdx, g.score);
+    const last = g.missionIdx >= MISSIONS.length - 1;
+    $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place}<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
+      `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>` +
+      (last ? 'The campaign is won. Every mission is open in endless mode too.' : `Unlocked: <b>${MISSIONS[g.missionIdx + 1].title}</b>`);
+    $('next-btn').classList.toggle('hidden', last);
+    void prog;
+    setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
+  },
   gameOver(g, best) {
-    $('final').innerHTML = `You held until <b>wave ${g.wave}</b><br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
+    $('final').innerHTML = (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
       `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Best: <b>${best.toLocaleString()}</b>`;
-    setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); }, 1800);
+    setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 1800);
   },
 };
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
@@ -107,11 +126,15 @@ function aimBy(dxPx, dyPx, scale) {
   game.aim(dxPx * k, dyPx * k * (settings.invert ? -1 : 1));
 }
 
-function start() {
+let lastMission = null; // index of the mission being played, null for endless
+function start(missionIdx = lastMission) {
   audio.init();
+  lastMission = missionIdx;
+  if (missionIdx == null) game.setMode(null, { map: $('map-sel').value, weather: $('wx-sel').value, night: $('night-chk').checked });
+  else game.setMode(missionIdx);
   game.reset();
   running = true; paused = false;
-  $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'won']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
@@ -131,7 +154,52 @@ function pause(p) {
   $('hud').classList.toggle('hidden', p);
   if (!p && !isTouch) canvas.requestPointerLock?.();
 }
-$('start-btn').addEventListener('click', start);
+$('start-btn').addEventListener('click', () => start(null));
+
+// ---------------------------------------------------------------- campaign & endless options
+for (const [id, m] of Object.entries(MAPS)) $('map-sel').add(new Option(m.name, id));
+$('wx-sel').add(new Option('Changing', 'random'));
+for (const k of WEATHER_KINDS) $('wx-sel').add(new Option(k === 'clear' ? 'Clear' : WEATHER_NAMES[k][0] + WEATHER_NAMES[k].slice(1).toLowerCase(), k));
+$('map-sel').value = localStorage.getItem('mg_map') || 'fields';
+$('wx-sel').value = localStorage.getItem('mg_wx') || 'random';
+$('night-chk').checked = localStorage.getItem('mg_night') === '1';
+$('map-sel').addEventListener('change', (e) => {
+  localStorage.setItem('mg_map', e.target.value);
+  if (!running) { game.setMode(null, { map: e.target.value }); game.reset(); } // the title screen shows the chosen ground
+});
+$('wx-sel').addEventListener('change', (e) => localStorage.setItem('mg_wx', e.target.value));
+$('night-chk').addEventListener('change', (e) => localStorage.setItem('mg_night', e.target.checked ? '1' : '0'));
+$('help-btn').addEventListener('click', () => $('help').classList.toggle('hidden'));
+
+function showMissions() {
+  const prog = loadProgress();
+  const box = $('missions');
+  box.innerHTML = '';
+  MISSIONS.forEach((m, i) => {
+    const b = document.createElement('button');
+    const locked = i >= prog.unlocked, best = prog.best[m.id];
+    b.className = 'mission' + (locked ? ' locked' : '') + (best ? ' done' : '');
+    b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief}</p>` +
+      `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
+    if (!locked) b.addEventListener('click', () => start(i));
+    box.appendChild(b);
+  });
+  for (const id of ['menu', 'over', 'won']) $(id).classList.add('hidden');
+  $('campaign').classList.remove('hidden');
+}
+function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
+function toMenu() {
+  running = false; paused = false; releasePointer();
+  for (const id of ['pause', 'over', 'won', 'campaign', 'hud']) $(id).classList.add('hidden');
+  $('menu').classList.remove('hidden');
+  game.weather.mute();
+  $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
+}
+$('campaign-btn').addEventListener('click', showMissions);
+$('campaign-back').addEventListener('click', toMenu);
+$('next-btn').addEventListener('click', () => start(lastMission + 1));
+$('won-menu-btn').addEventListener('click', showMissions);
+$('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu() : showMissions()));
 
 // ---------------------------------------------------------------- updates
 const upd = { rel: null, busy: false, downloaded: false };
@@ -175,14 +243,10 @@ $('update-btn').addEventListener('click', async () => {
   upd.busy = false;
 });
 checkUpdates(false);
-$('retry-btn').addEventListener('click', start);
+$('retry-btn').addEventListener('click', () => start());
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
-$('quit-btn').addEventListener('click', () => {
-  running = false; paused = false; game.reset(); game.weather.update(0); game.weather.mute();
-  $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
-  $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
-});
+$('quit-btn').addEventListener('click', () => { game.reset(); game.weather.update(0); toMenu(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
 // ---------------------------------------------------------------- touch input

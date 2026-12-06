@@ -1,23 +1,60 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { heightAt, mulberry32, STATION_SITES } from './terrain.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { heightAt, mulberry32, STATION_SITES, MAP } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
 export const WIRE_LINES = [-28, -55];
 
-export function createEnvironment(scene, world, groundMaterial) {
-  const props = []; // meshes bullets can hit
-  const rng = mulberry32(42);
+// ---- shared tree pieces (each tree: a trunk bullets can hit + one merged foliage mesh)
+const TREE = (() => {
+  const trunk = new THREE.CylinderGeometry(0.15, 0.3, 1, 5); trunk.translate(0, 0.5, 0);
+  const crown = new THREE.IcosahedronGeometry(1.6, 0);
+  // Pine: three stacked cones in one geometry.
+  const cones = [];
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.ConeGeometry(1.9 - i * 0.5, 2.6 - i * 0.4, 6);
+    c.translate(0, 1.2 + i * 1.35, 0);
+    cones.push(c);
+  }
+  const pine = mergeGeometries(cones);
+  // Snow caps on the pine boughs.
+  const caps = [];
+  for (let i = 0; i < 3; i++) { const c = new THREE.ConeGeometry(1.35 - i * 0.38, 0.9, 6); c.translate(0, 2.2 + i * 1.35, 0); caps.push(c); }
+  // Snowy pine: boughs and caps in one mesh, coloured per vertex (one draw call per tree).
+  const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const pineSnow = mergeGeometries([...cones.map((c) => paint(c.clone(), 0x2c3d2a)), ...caps.map((c) => paint(c, 0xe6eaec))]);
+  // Palm: a fan of drooping fronds.
+  const fronds = [];
+  for (let i = 0; i < 7; i++) {
+    const f = new THREE.BoxGeometry(0.35, 0.05, 2.4);
+    f.translate(0, 0, 1.2); f.rotateX(0.45); f.rotateY((i / 7) * Math.PI * 2);
+    fronds.push(f);
+  }
+  const palm = mergeGeometries(fronds);
+  return { trunk, crown, pine, pineSnow, palm };
+})();
 
-  // Overcast late-afternoon sky.
+/**
+ * Builds the map's scenery. Everything lives under one group and its static bodies are
+ * tracked, so a new map can replace it cleanly (see dispose()).
+ */
+export function createEnvironment(scene, world, groundMaterial) {
+  const root = new THREE.Group();
+  scene.add(root);
+  const bodies = [];
+  const props = []; // meshes bullets can hit
+  const rng = mulberry32(42 + MAP.seed);
+  const kind = MAP.trees.kind;
+
+  // Overcast late-afternoon sky (weather.js takes over every frame).
   scene.background = new THREE.Color(0x9aa6a8);
   scene.fog = new THREE.Fog(0x9aa6a8, 70, 280);
   const hemi = new THREE.HemisphereLight(0xd8dccf, 0x4a4433, 1.4);
-  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b8, 1.6);
   sun.position.set(-40, 60, -30);
-  scene.add(sun);
+  root.add(hemi, sun);
 
   // Smoke columns on the horizon.
   const smokeMat = new THREE.MeshLambertMaterial({ color: 0x3b3a38, transparent: true, opacity: 0.35, flatShading: true, depthWrite: false });
@@ -27,30 +64,34 @@ export function createEnvironment(scene, world, groundMaterial) {
     const bx = (rng() - 0.5) * 220, bz = -190 - rng() * 30;
     for (let k = 0; k < 9; k++) {
       const m = new THREE.Mesh(smokeGeo, smokeMat);
-      const sc = 3 + k * 1.3;
-      m.scale.setScalar(sc);
+      m.scale.setScalar((3 + k * 1.3) * (0.8 + rng() * 0.5));
       m.position.set(bx + k * k * 0.35 + (rng() - 0.5) * 3, heightAt(bx, bz) + k * 4.5, bz + (rng() - 0.5) * 3);
-      m.scale.multiplyScalar(0.8 + rng() * 0.5);
       m.userData = { base: m.position.clone(), k };
-      scene.add(m); smokes.push(m);
+      root.add(m); smokes.push(m);
     }
   }
 
-  // ---- defensive nests: a ring of sandbags in front of each gun, ammo crates beside it
+  const addStaticBox = (pos, half, quat) => {
+    const b = new CANNON.Body({ mass: 0, material: groundMaterial });
+    b.addShape(new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)));
+    b.position.set(pos.x, pos.y, pos.z);
+    if (quat) b.quaternion.set(quat.x, quat.y, quat.z, quat.w);
+    world.addBody(b); bodies.push(b);
+  };
+
+  // ---- defensive nests: a ring of sandbags in front of each gun, ammo crates beside it.
+  // Every bag is tracked: fire and blasts wear them away (game.js), and the crews rebuild between waves.
   const bagGeo = new THREE.BoxGeometry(0.6, 0.19, 0.34);
   bagGeo.translate(0, 0.095, 0);
-  const bagMat = lam(0x8c7b55);
-  const crateMat = lam(0x5d5a35);
-  const crateGeo = new THREE.BoxGeometry(0.5, 0.25, 0.3);
-  // One instanced draw call for all the bags, one for all the crates.
-  const bags = new THREE.InstancedMesh(bagGeo, bagMat, STATION_SITES.length * 28);
-  const crates = new THREE.InstancedMesh(crateGeo, crateMat, STATION_SITES.length * 3);
+  const sandy = MAP.id === 'forest' ? 0x9a8c6c : MAP.id === 'desert' ? 0xb49c6a : 0x8c7b55;
+  const bags = new THREE.InstancedMesh(bagGeo, lam(sandy), STATION_SITES.length * 28);
+  const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.25, 0.3), lam(0x5d5a35), STATION_SITES.length * 3);
+  const nestBags = [];
   const tmp = new THREE.Object3D();
   let nb = 0, nc = 0;
-  for (const st of STATION_SITES) {
+  STATION_SITES.forEach((st, si) => {
     const g0 = heightAt(st.x, st.z);
     const cf = Math.cos(st.facing), sf = Math.sin(st.facing);
-    // Local (lx, lz) around the gun, rotated to the nest's facing.
     const put = (lx, ly, lz) => tmp.position.set(st.x + lx * cf + lz * sf, g0 + ly, st.z - lx * sf + lz * cf);
     for (let layer = 0; layer < 2; layer++) {
       const n = 14;
@@ -60,7 +101,9 @@ export function createEnvironment(scene, world, groundMaterial) {
         put(Math.sin(ang) * R, -0.02 + layer * 0.18, Math.cos(ang) * R - 0.2);
         tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (rng() - 0.5) * 0.15, 0);
         tmp.scale.set(1, 1 + (rng() - 0.5) * 0.2, 1);
-        tmp.updateMatrix(); bags.setMatrixAt(nb++, tmp.matrix);
+        tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix);
+        nestBags.push({ st: si, i: nb, layer, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp: 10, alive: true });
+        nb++;
       }
     }
     for (let i = 0; i < 3; i++) {
@@ -68,22 +111,13 @@ export function createEnvironment(scene, world, groundMaterial) {
       tmp.rotation.set(0, 0.3 * i + st.facing, 0); tmp.scale.set(1, 1, 1);
       tmp.updateMatrix(); crates.setMatrixAt(nc++, tmp.matrix);
     }
-  }
-  scene.add(bags, crates);
-
-  // ---- obstacles on the field
-  const addStaticBox = (pos, half, quat) => {
-    const b = new CANNON.Body({ mass: 0, material: groundMaterial });
-    b.addShape(new CANNON.Box(new CANNON.Vec3(half.x, half.y, half.z)));
-    b.position.set(pos.x, pos.y, pos.z);
-    if (quat) b.quaternion.set(quat.x, quat.y, quat.z, quat.w);
-    world.addBody(b);
-  };
+  });
+  root.add(bags, crates);
 
   // Czech hedgehogs.
   const steel = lam(0x3d3b37);
   const beamGeo = new THREE.BoxGeometry(0.16, 2.2, 0.16);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < MAP.hedgehogs; i++) {
     const x = (rng() - 0.5) * 120, z = -20 - rng() * 120;
     const g = new THREE.Group();
     for (const [rx, rz] of [[0, 0.95], [0, -0.95], [0.95, 0]]) {
@@ -93,7 +127,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     }
     g.position.set(x, heightAt(x, z) + 0.55, z);
     g.rotation.y = rng() * Math.PI;
-    scene.add(g);
+    root.add(g);
     g.children.forEach((c) => props.push(c));
     addStaticBox({ x, y: g.position.y, z }, { x: 0.7, y: 0.55, z: 0.7 });
   }
@@ -105,6 +139,10 @@ export function createEnvironment(scene, world, groundMaterial) {
   const wireMat = new THREE.LineBasicMaterial({ color: 0x2a2a2a });
   for (const lineZ of WIRE_LINES) {
     const pts = [];
+    const pushWire = () => {
+      if (pts.length > 3) root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+      pts.length = 0;
+    };
     for (let x = -60; x <= 60; x += 3.5) {
       if (rng() < 0.12) { pushWire(); continue; }
       const z = lineZ + (rng() - 0.5) * 3;
@@ -112,83 +150,129 @@ export function createEnvironment(scene, world, groundMaterial) {
       const y = heightAt(x, z);
       p.position.set(x, y, z);
       p.rotation.z = (rng() - 0.5) * 0.3;
-      scene.add(p);
+      root.add(p);
       pts.push(new THREE.Vector3(x, y + 0.9, z), new THREE.Vector3(x + 1.75, heightAt(x + 1.75, z) + 0.55, z));
       pts.push(new THREE.Vector3(x, y + 0.45, z));
     }
     pushWire();
-    function pushWire() {
-      if (pts.length > 3) {
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        scene.add(new THREE.Line(geo, wireMat));
-      }
-      pts.length = 0;
-    }
   }
 
-  // Low-poly trees, many shattered by shellfire.
-  const trunkMat = lam(0x3f3122), leafMat = lam(0x3d4f26);
-  const trunkGeo = new THREE.CylinderGeometry(0.15, 0.3, 1, 5);
-  trunkGeo.translate(0, 0.5, 0);
-  const leafGeo = new THREE.IcosahedronGeometry(1.6, 0);
-  for (let i = 0; i < 70; i++) {
-    let x = (rng() - 0.5) * 260, z = -30 - rng() * 190;
-    if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
+  // ---- trees: standing ones can be shot up and blown down (game.js handles the damage).
+  const trunkMat = lam(kind === 'palm' ? 0x6b5536 : kind === 'stump' ? 0x2c241b : 0x3f3122);
+  const leafMat = lam(kind === 'pine' ? 0x2c3d2a : kind === 'palm' ? 0x56692c : 0x3d4f26);
+  const snowMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const trees = [];
+  const nearWire = (z) => WIRE_LINES.some((w) => Math.abs(z - w) < 3.5);
+  for (let i = 0; i < MAP.trees.n; i++) {
+    let x, z;
+    if (rng() < MAP.trees.field) {
+      // Out in no-man's land: cover that can be shot to splinters.
+      x = (rng() - 0.5) * 110; z = -24 - rng() * 116;
+      if (nearWire(z)) z -= 7;
+      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 16)) continue;
+    } else {
+      x = (rng() - 0.5) * 260; z = -30 - rng() * 190;
+      if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
+    }
     const y = heightAt(x, z);
-    const h = 3 + rng() * 6;
-    const t = new THREE.Mesh(trunkGeo, trunkMat);
-    t.scale.set(1, h, 1);
-    t.position.set(x, y, z);
-    t.rotation.z = (rng() - 0.5) * 0.2;
-    scene.add(t); props.push(t);
-    if (rng() < 0.55) {
-      const l = new THREE.Mesh(leafGeo, leafMat);
-      l.position.set(x, y + h + 0.6, z);
-      l.scale.set(1.3, 1.6 + rng(), 1.3);
-      scene.add(l);
+    const h = kind === 'stump' ? 1.2 + rng() * 3.5 : kind === 'pine' ? 5 + rng() * 6 : kind === 'palm' ? 5 + rng() * 4 : 3 + rng() * 6;
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    group.rotation.y = rng() * Math.PI * 2;
+    const t = new THREE.Mesh(TREE.trunk, trunkMat);
+    t.scale.set(kind === 'pine' ? 0.9 : 1, kind === 'pine' ? h * 0.45 : h, kind === 'pine' ? 0.9 : 1);
+    group.add(t);
+    if (kind === 'pine') {
+      const snowy = MAP.id === 'forest';
+      const f = new THREE.Mesh(snowy ? TREE.pineSnow : TREE.pine, snowy ? snowMat : leafMat); f.position.y = h * 0.2; f.scale.setScalar(h / 7); group.add(f);
+    } else if (kind === 'palm') {
+      t.rotation.z = 0.12; t.scale.x = t.scale.z = 0.7;
+      const f = new THREE.Mesh(TREE.palm, leafMat); f.position.set(h * 0.12, h, 0); group.add(f);
+    } else if (kind === 'broadleaf' && rng() < 0.55) {
+      const l = new THREE.Mesh(TREE.crown, leafMat);
+      l.position.y = h + 0.6; l.scale.set(1.3, 1.6 + rng(), 1.3);
+      group.add(l);
     }
+    const lean = (rng() - 0.5) * (kind === 'stump' ? 0.5 : 0.2);
+    const tree = { group, trunk: t, h, hp: 30 + h * 9, alive: true, fall: null, lean, ph: rng() * 6, pos: group.position };
+    t.userData.tree = tree;
+    if (rng() < MAP.trees.fallen && kind !== 'palm') {
+      // Already brought down by earlier shelling: a log on the ground.
+      tree.alive = false;
+      group.rotation.set(0, group.rotation.y, 1.45);
+      group.position.y += 0.2;
+    } else group.rotation.z = lean;
+    root.add(group); props.push(t);
+    trees.push(tree);
   }
 
-  // Ruined farmhouses: broken walls.
-  const stone = lam(0x8a8478), roof = lam(0x5b3a2c);
-  const houses = [[-45, -95], [38, -120], [-20, -160], [60, -70]];
-  for (const [hx, hz] of houses) {
-    const y = heightAt(hx, hz);
-    const g = new THREE.Group();
-    const walls = [
-      [0, -3, 8, 0.5, 0], [0, 3, 8, 0.5, 0], [-4, 0, 6, 0.5, Math.PI / 2], [4, 0, 6, 0.5, Math.PI / 2],
-    ];
-    for (const [wx, wz, len, th, ry] of walls) {
-      const segs = 4;
-      for (let s = 0; s < segs; s++) {
-        const height = 1.2 + rng() * 3.2;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(len / segs, height, th), stone);
-        const off = (s - (segs - 1) / 2) * (len / segs);
-        m.position.set(wx + Math.cos(ry) * off, height / 2 - 0.3, wz - Math.sin(ry) * off);
-        m.rotation.y = ry;
-        g.add(m);
-      }
+  // ---- rocks / rubble: one instanced mesh, solid to bullets.
+  if (MAP.rocks) {
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const rocks = new THREE.InstancedMesh(rockGeo, lam(MAP.id === 'desert' ? 0x9c7f58 : MAP.id === 'town' ? 0x77746c : 0x6a6a66), MAP.rocks);
+    for (let i = 0; i < MAP.rocks; i++) {
+      const x = (rng() - 0.5) * 130, z = -18 - rng() * 140;
+      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 12)) { tmp.scale.setScalar(0); tmp.updateMatrix(); rocks.setMatrixAt(i, tmp.matrix); continue; }
+      const sc = 0.4 + rng() * (MAP.id === 'town' ? 1.4 : 1.1);
+      tmp.position.set(x, heightAt(x, z) + sc * 0.2, z);
+      tmp.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+      tmp.scale.set(sc * (1 + rng()), sc * 0.6, sc * (1 + rng() * 0.6));
+      tmp.updateMatrix(); rocks.setMatrixAt(i, tmp.matrix);
+      if (sc > 0.9) addStaticBox({ x, y: tmp.position.y, z }, { x: sc * 0.9, y: sc * 0.45, z: sc * 0.8 });
     }
-    const r = new THREE.Mesh(new THREE.BoxGeometry(5, 0.2, 4), roof);
-    r.position.set(1.5, 1.2, 1.5); r.rotation.set(0.5, 0.2, 0.3);
-    g.add(r);
-    g.position.set(hx, y, hz);
-    g.rotation.y = rng() * Math.PI;
-    scene.add(g);
-    g.updateMatrixWorld(true);
-    g.children.forEach((c) => {
-      props.push(c);
-      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-      c.matrixWorld.decompose(p, q, s);
-      const gp = c.geometry.parameters;
-      addStaticBox(p, { x: gp.width / 2, y: gp.height / 2, z: gp.depth / 2 }, q);
-    });
+    rocks.computeBoundingSphere();
+    root.add(rocks); props.push(rocks);
+  }
+
+  // ---- buildings: ruined walls, styled per map.
+  const style = {
+    farm: { mat: lam(0x8a8478), roof: lam(0x5b3a2c), list: [[-45, -95], [38, -120], [-20, -160], [60, -70]], hMin: 1.2, hRnd: 3.2, size: [8, 6] },
+    cabin: { mat: lam(0x5a4632), roof: lam(0x3c2e22), list: [[-48, -100], [44, -132]], hMin: 0.8, hRnd: 2, size: [7, 5] },
+    adobe: { mat: lam(0xc2a67a), roof: lam(0x8e7652), list: [[-50, -110], [46, -90], [12, -170]], hMin: 1, hRnd: 2.2, size: [7, 6] },
+    town: {
+      mat: lam(0x9a9284), roof: lam(0x5b3a2c), hMin: 2.2, hRnd: 5, size: [9, 7],
+      list: [[-48, -40], [-62, -62], [-46, -88], [-64, -112], [-44, -138], [48, -36], [64, -58], [46, -84], [62, -110], [44, -140], [-14, -150], [18, -160]],
+    },
+  }[MAP.houses] || null;
+  if (style) {
+    for (const [hx, hz] of style.list) {
+      const y = heightAt(hx, hz);
+      const g = new THREE.Group();
+      const [L, W] = style.size;
+      const walls = [[0, -W / 2, L, 0.5, 0], [0, W / 2, L, 0.5, 0], [-L / 2, 0, W, 0.5, Math.PI / 2], [L / 2, 0, W, 0.5, Math.PI / 2]];
+      for (const [wx, wz, len, th, ry] of walls) {
+        const segs = 4;
+        for (let s = 0; s < segs; s++) {
+          if (rng() < 0.12) continue; // blown-out gap
+          const height = style.hMin + rng() * style.hRnd;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(len / segs, height, th), style.mat);
+          const off = (s - (segs - 1) / 2) * (len / segs);
+          m.position.set(wx + Math.cos(ry) * off, height / 2 - 0.3, wz - Math.sin(ry) * off);
+          m.rotation.y = ry;
+          g.add(m);
+        }
+      }
+      const r = new THREE.Mesh(new THREE.BoxGeometry(L * 0.6, 0.2, W * 0.65), style.roof);
+      r.position.set(1.5, 1.2, 1.5); r.rotation.set(0.5, 0.2, 0.3);
+      g.add(r);
+      g.position.set(hx, y, hz);
+      g.rotation.y = rng() * Math.PI;
+      root.add(g);
+      g.updateMatrixWorld(true);
+      g.children.forEach((c) => {
+        props.push(c);
+        const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+        c.matrixWorld.decompose(p, q, s);
+        const gp = c.geometry.parameters;
+        addStaticBox(p, { x: gp.width / 2, y: gp.height / 2, z: gp.depth / 2 }, q);
+      });
+    }
   }
 
   // Burning tank wrecks: permanent fires that keep the field smoky.
   const wrecks = [];
-  const hullMat = lam(0x3b3d33), trackMat = lam(0x2a2826);
-  for (const [wx, wz, ry, tilt] of [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2]]) {
+  const hullMat = lam(MAP.id === 'desert' ? 0x8a7a52 : 0x3b3d33), trackMat = lam(0x2a2826);
+  for (const [wx, wz, ry, tilt] of MAP.wrecks) {
     const g = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5), hullMat); hull.position.y = 0.85; g.add(hull);
     const glacis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.2), hullMat); glacis.position.set(0, 1.05, 2.4); glacis.rotation.x = 0.6; g.add(glacis);
@@ -201,7 +285,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     gun.rotation.x = Math.PI / 2 - 0.25; gun.position.set(0.3, 1.9, 1.2); g.add(gun);
     g.position.set(wx, heightAt(wx, wz) - 0.2, wz);
     g.rotation.set(tilt, ry, tilt * 0.5);
-    scene.add(g);
+    root.add(g);
     g.updateMatrixWorld(true);
     for (const c of g.children) props.push(c);
     const q = new THREE.Quaternion().setFromEuler(g.rotation);
@@ -210,12 +294,28 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   return {
-    props, wrecks, hemi, sun, smokeMat,
-    update(t) {
+    root, bodies, props, wrecks, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
+    update(t, wind = 1) {
       for (const m of smokes) {
         m.position.x = m.userData.base.x + Math.sin(t * 0.3 + m.userData.k * 0.7) * 0.8;
         m.rotation.y = t * 0.05 + m.userData.k;
       }
+      // Standing trees sway; harder in a gale.
+      const amp = 0.006 + Math.max(0, wind - 1) * 0.012;
+      for (const tr of trees) {
+        if (!tr.alive || tr.fall) continue;
+        tr.group.rotation.z = tr.lean + Math.sin(t * (1.1 + wind * 0.25) + tr.ph) * amp * (kind === 'stump' ? 0.2 : 1);
+        tr.group.rotation.x = Math.sin(t * 0.8 + tr.ph * 1.7) * amp * 0.6;
+      }
+    },
+    dispose() {
+      scene.remove(root);
+      for (const b of bodies) world.removeBody(b);
+      root.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose();
+        // Per-building wall boxes are one-off geometries.
+        if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry' && !Object.values(TREE).includes(o.geometry)) o.geometry.dispose();
+      });
     },
   };
 }

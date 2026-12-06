@@ -60,6 +60,80 @@ class Pool {
 
 const rnd = (a) => (Math.random() - 0.5) * a;
 
+/** Shell fragments: white-hot streaks flying out of a blast (additive lines, fade to black). */
+class Shrapnel {
+  constructor(scene, max = 320) {
+    this.max = max; this.p = [];
+    this.pos = new Float32Array(max * 6); this.col = new Float32Array(max * 6);
+    this.geo = new THREE.BufferGeometry();
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.mesh = new THREE.LineSegments(this.geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+  }
+  spawn(pos, vel, life) {
+    if (this.p.length >= this.max) this.p.shift();
+    this.p.push({ x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z, life, t: 0 });
+  }
+  update(dt) {
+    let n = 0;
+    const P = this.pos, C = this.col;
+    for (const q of this.p) {
+      q.t += dt;
+      if (q.t >= q.life) continue;
+      q.vy -= 9.8 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      const g = heightAt(q.x, q.z);
+      if (q.y < g) { q.y = g; q.vy = Math.abs(q.vy) * 0.3; q.vx *= 0.4; q.vz *= 0.4; }
+      const k = 1 - q.t / q.life, j = n * 6;
+      P[j] = q.x; P[j + 1] = q.y; P[j + 2] = q.z;
+      P[j + 3] = q.x - q.vx * 0.035; P[j + 4] = q.y - q.vy * 0.035; P[j + 5] = q.z - q.vz * 0.035;
+      C[j] = k; C[j + 1] = k * 0.8; C[j + 2] = k * 0.45;
+      C[j + 3] = k * 0.5; C[j + 4] = k * 0.25; C[j + 5] = 0;
+      this.p[n++] = q;
+    }
+    this.p.length = n;
+    this.geo.setDrawRange(0, n * 2);
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
+  }
+}
+
+/** Blast shockwave: a ring racing along the ground and a brief bubble of compressed air. */
+class Shockwaves {
+  constructor(scene) {
+    const ringGeo = new THREE.RingGeometry(0.82, 1, 28, 1); ringGeo.rotateX(-Math.PI / 2);
+    const bubbleGeo = new THREE.IcosahedronGeometry(1, 2);
+    this.list = [];
+    for (let i = 0; i < 6; i++) {
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xd8cfbf, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      const bubble = new THREE.Mesh(bubbleGeo, new THREE.MeshBasicMaterial({ color: 0xfff2dc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.visible = bubble.visible = false;
+      scene.add(ring, bubble);
+      this.list.push({ ring, bubble, t: 1, r: 1 });
+    }
+  }
+  spawn(pos, radius) {
+    const w = this.list.reduce((a, b) => (a.t > b.t ? a : b));
+    w.t = 0; w.r = radius;
+    w.ring.position.set(pos.x, pos.y + 0.25, pos.z); w.bubble.position.copy(pos);
+    w.ring.visible = w.bubble.visible = true;
+  }
+  update(dt) {
+    for (const w of this.list) {
+      if (w.t >= 1) continue;
+      w.t = Math.min(1, w.t + dt / 0.45);
+      const e = 1 - Math.pow(1 - w.t, 3);
+      w.ring.scale.setScalar(0.5 + w.r * 3.4 * e);
+      w.ring.material.opacity = 0.5 * (1 - w.t);
+      const b = Math.min(1, w.t * 2.5);
+      w.bubble.scale.setScalar(0.5 + w.r * 1.5 * b);
+      w.bubble.material.opacity = 0.35 * (1 - b);
+      if (w.t >= 1) w.ring.visible = w.bubble.visible = false;
+    }
+  }
+}
+
 export class Particles {
   constructor(scene, wind) {
     const box = new THREE.BoxGeometry(1, 1, 1);
@@ -74,11 +148,14 @@ export class Particles {
     this.fire = new Pool(scene, ico, additive(0.9), 260, { gravity: 1.5, drag: 2.5, grow: 1.2, bounce: -1, wind, windFactor: 0.3 });
     // Flamethrower jets: fast, long, slightly falling streams.
     this.flame = new Pool(scene, ico, additive(0.75), 420, { gravity: -2.5, drag: 0.35, grow: 1.7, bounce: -1, wind, windFactor: 0.15 });
+    this.shrapnel = new Shrapnel(scene);
+    this.shock = new Shockwaves(scene);
+    this.dirtC = [0x3d3222, 0x55462f]; // colour of thrown earth on this map
   }
   dirt(pos, normalUp = 1) {
     for (let i = 0; i < 5; i++) {
       this.debris.spawn(pos, { x: rnd(3), y: 2 + Math.random() * 3 * normalUp, z: rnd(3) },
-        0.05 + Math.random() * 0.06, Math.random() < 0.5 ? 0x4a3d2a : 0x5f4e33, 0.9 + Math.random() * 0.4);
+        0.05 + Math.random() * 0.06, Math.random() < 0.5 ? this.dirtC[0] : this.dirtC[1], 0.9 + Math.random() * 0.4);
     }
     this.smoke.spawn(pos, { x: 0, y: 0.6, z: 0 }, 0.2, 0x8a7a60, 1.2);
   }
@@ -138,7 +215,24 @@ export class Particles {
     for (let i = 0; i < 40 * scale; i++) {
       const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 9;
       this.debris.spawn({ x: pos.x, y: pos.y + 0.2, z: pos.z }, { x: Math.cos(a) * s, y: 4 + Math.random() * 10, z: Math.sin(a) * s },
-        0.06 + Math.random() * 0.14, Math.random() < 0.6 ? 0x3d3222 : 0x55462f, 1.5 + Math.random());
+        0.06 + Math.random() * 0.14, Math.random() < 0.6 ? this.dirtC[0] : this.dirtC[1], 1.5 + Math.random());
+    }
+    // Fragments and the shockwave.
+    for (let i = 0; i < 26 * scale; i++) {
+      const a = Math.random() * Math.PI * 2, s = 35 + Math.random() * 55, up = 0.05 + Math.random() * 0.5;
+      this.shrapnel.spawn({ x: pos.x, y: pos.y + 0.4, z: pos.z }, { x: Math.cos(a) * s, y: up * s, z: Math.sin(a) * s }, 0.18 + Math.random() * 0.3);
+    }
+    this.shock.spawn(pos, 2.4 * scale);
+    // Ring of dust thrown out along the ground, and clods of earth lobbed high.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3, s = 9 + Math.random() * 7;
+      this.smoke.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z }, { x: Math.cos(a) * s, y: 0.4 + Math.random(), z: Math.sin(a) * s },
+        0.5 + Math.random() * 0.4, Math.random() < 0.5 ? 0x8a7f6c : 0x9a8f7a, 1.6 + Math.random());
+    }
+    for (let i = 0; i < 18 * scale; i++) {
+      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 7;
+      this.debris.spawn({ x: pos.x + rnd(1), y: pos.y + 0.3, z: pos.z + rnd(1) }, { x: Math.cos(a) * s, y: 9 + Math.random() * 9, z: Math.sin(a) * s },
+        0.14 + Math.random() * 0.18, Math.random() < 0.6 ? this.dirtC[0] : this.dirtC[1], 2.5 + Math.random(), 8);
     }
     for (let i = 0; i < 14 * scale; i++) {
       this.smoke.spawn({ x: pos.x + rnd(2), y: pos.y + Math.random() * 2, z: pos.z + rnd(2) },
@@ -152,6 +246,7 @@ export class Particles {
     }
   }
   update(dt) {
+    this.shrapnel.update(dt); this.shock.update(dt);
     this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.fire.update(dt); this.flame.update(dt);
   }
 }
