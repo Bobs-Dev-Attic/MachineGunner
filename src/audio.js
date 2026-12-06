@@ -311,6 +311,30 @@ export class Audio {
     this._noise(0.35, { freq: 220, gain: v, decay: 0.3, pan, delay });
     this._tone(90, 0.25, { gain: v * 0.5, slide: -40, delay });
   }
+  /** Sniper rifle: a sharp crack, then the report rolling back off the field. */
+  sniperShot(dist, pan) {
+    const v = Math.max(0.12, 0.6 - dist / 300);
+    const delay = dist / 340;
+    this._noise(0.08, { freq: 4200, type: 'highpass', gain: v * 0.5, decay: 0.06, pan });
+    this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });
+    this._noise(1.6, { freq: 380, gain: v * 0.35, attack: 0.08, decay: 1.5, pan: -pan * 0.5, delay: delay + 0.25 });
+  }
+  /** Bullet passing very close: a supersonic snap. */
+  snap() {
+    this._noise(0.05, { freq: 5200, type: 'highpass', gain: 0.4, decay: 0.04, pan: Math.random() * 2 - 1 });
+  }
+  /** Enemy machine gun: a fast, tearing rattle (one call per round). */
+  mgEnemy(dist, pan) {
+    const v = Math.max(0.05, 0.38 - dist / 160);
+    const delay = dist / 340;
+    this._noise(0.06, { freq: 2300 + Math.random() * 500, gain: v * 0.55, decay: 0.05, pan, delay });
+    this._noise(0.13, { freq: 420, gain: v * 0.9, decay: 0.11, pan, delay });
+  }
+  /** Spade biting into earth: filling sandbags. */
+  dig(dist, pan) {
+    const v = Math.max(0.03, 0.3 - dist / 120);
+    this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / 340 });
+  }
   /** Falling round: a descending whistle just before impact. */
   mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
   /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */

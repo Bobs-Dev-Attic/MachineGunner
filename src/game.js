@@ -9,6 +9,7 @@ import { Particles } from './particles.js';
 import { createStations, crewLabel } from './stations.js';
 import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
+import { SniperTeam, MGNest } from './teams.js';
 
 const FIRE_RATE = 14;        // rounds per second
 const BELT = 250;
@@ -51,6 +52,7 @@ export class Game {
     this.particles = new Particles(this.scene, this.wind);
     this.weather = new Weather(this);
     this.mortars = [];
+    this.teams = []; // snipers and machine-gun nests
     // Mortar tube: base plate, angled tube and bipod.
     const mm = new THREE.MeshLambertMaterial({ color: 0x2c2d28, flatShading: true });
     this.mortarParts = { plate: new THREE.BoxGeometry(0.5, 0.06, 0.5), tube: new THREE.CylinderGeometry(0.045, 0.05, 1.1, 7), leg: new THREE.BoxGeometry(0.025, 0.7, 0.025), mat: mm };
@@ -120,6 +122,8 @@ export class Game {
     this.vq = []; this.planeT = Infinity; this.medicT = 4; this.armourHint = false;
     for (const t of this.mortars || []) this.scene.remove(t.tube);
     this.mortars = [];
+    for (const t of this.teams) t.dispose();
+    this.teams = [];
     for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; }
     this.weather.set('clear', false, true);
     // Fresh crews of mixed quality: one old hand and one green replacement on the flanks.
@@ -261,6 +265,8 @@ export class Game {
     if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 3), 3); i++) this.vq.push({ kind: 'jeep', t: 6 + Math.random() * 30 });
     if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'tank', t: 10 + i * 25 + Math.random() * 10 });
     if (this.wave >= 3) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 3) / 3), 3); i++) this.vq.push({ kind: 'mortar', t: 3 + i * 12 + Math.random() * 10 });
+    if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 4), 2); i++) this.vq.push({ kind: 'sniper', t: 6 + i * 22 + Math.random() * 12 });
+    if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 20 + Math.random() * 8 });
     this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
@@ -322,6 +328,8 @@ export class Game {
 
   spawnVehicle(kind) {
     if (kind === 'mortar') { this.spawnMortarTeam(); return; }
+    if (kind === 'sniper') { this.teams.push(new SniperTeam(this)); return; }
+    if (kind === 'mgnest') { this.teams.push(new MGNest(this)); return; }
     const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
     const x = THREE.MathUtils.clamp(target.pos.x + (Math.random() - 0.5) * 40, -55, 55);
     if (kind === 'jeep') {
@@ -355,7 +363,7 @@ export class Game {
     tube.rotation.y = Math.atan2(target.pos.x - spot.x, target.pos.z - spot.z);
     tube.visible = false;
     this.scene.add(tube);
-    const team = { spot, tube, muzzle, target, members: [], deployed: false, withdrawn: false, done: false, fireT: 4, shots: 0, shotTarget: null };
+    const team = { kind: 'mortar', spot, tube, muzzle, target, members: [], deployed: false, withdrawn: false, done: false, fireT: 4, shots: 0, shotTarget: null };
     const fwd = new THREE.Vector3(Math.sin(tube.rotation.y), 0, Math.cos(tube.rotation.y)), side = new THREE.Vector3(fwd.z, 0, -fwd.x);
     const posts = [spot.clone().addScaledVector(fwd, -0.6).addScaledVector(side, 0.45), spot.clone().addScaledVector(fwd, -0.2).addScaledVector(side, -0.75)];
     posts.forEach((post, i) => {
@@ -641,9 +649,12 @@ export class Game {
         const head = ud.part === 'head';
         this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: (head ? 30 : 45) * enemy.pers.size, cause: head ? 'head' : 'shot', by });
         if (enemy.isMedic) return; // no points for the stretcher bearers
-        this.score += Math.round(((head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0) + (enemy.pers.archetype === 'berserker' ? 100 : 0)) * credit);
+        this.score += Math.round(((head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0) + (enemy.pers.archetype === 'berserker' ? 100 : 0) + (enemy.bounty || 0)) * credit);
         if (!mine) return;
-        if (head) { this.headshots++; this.hud.popup('HEADSHOT'); }
+        if (head) this.headshots++;
+        if (enemy.team && enemy.teamRole === 'sniper') this.hud.popup('SNIPER DOWN');
+        else if (enemy.team && enemy.teamRole === 'gunner' && enemy.team.kind === 'mg') this.hud.popup('GUNNER DOWN');
+        else if (head) this.hud.popup('HEADSHOT');
         else if (enemy.officer) this.hud.popup('OFFICER DOWN');
       } else this.woundEnemy(enemy, ud.part, dir);
       return;
@@ -995,6 +1006,13 @@ export class Game {
         break;
       }
       case 'mortarCrew': {
+        if (e.team.pose) {
+          // Sniper hide or gun pit: the team decides what each man is doing.
+          pose = e.team.pose(e, dt); rate = 8;
+          const f = e.team.facing(e);
+          faceDir = _v.set(f.x - e.pos.x, 0, f.z - e.pos.z);
+          break;
+        }
         // Gunner kneels at the sight, the loader drops the rounds down the tube.
         e.loadT -= dt;
         pose = e.loadT > 0 ? 'crouch' : e.teamRole === 'gunner' ? 'kneel' : 'treat'; rate = 8;
@@ -1274,6 +1292,10 @@ export class Game {
     for (const m of this.mortars) if (m.withdrawn) this.scene.remove(m.tube);
     this.mortars = this.mortars.filter((m) => !m.withdrawn);
     while (this.mortars.length > 5) this.scene.remove(this.mortars.shift().tube);
+    // Snipers leave nothing behind; a silenced gun pit stays out there (a couple at most).
+    for (const t of this.teams) if (t.kind === 'sniper' || t.withdrawn) t.dispose();
+    this.teams = this.teams.filter((t) => t.kind === 'mg' && !t.withdrawn);
+    while (this.teams.length > 2) this.teams.shift().dispose();
     this.health = Math.min(100, this.health + 25);
     this.arty++;
     this.score += 500 * this.wave;
@@ -1318,6 +1340,7 @@ export class Game {
         if (this.toSpawn === 0 && fighting === 0 && this.vq.length === 0) {
           for (const t of armour) t.withdraw();
           for (const m of this.mortars) if (!m.withdrawn && !m.done) { m.withdrawn = true; if (m.deployed) this.notify('Enemy mortar pulling out', 'good'); }
+          for (const t of this.teams) if (!t.withdrawn && !t.done) t.withdrawn = true;
         }
         if (this.toSpawn === 0 && alive === 0 && this.vq.length === 0 && armour.length === 0) this.endWave();
       }
@@ -1449,6 +1472,7 @@ export class Game {
     this.enemies = this.enemies.filter((e) => e.alive);
     this.updateMedics(dt);
     this.updateMortars(dt);
+    for (const t of this.teams) if (!t.done) t.update(dt);
 
     // Vehicles, aircraft and bombs
     for (const v of this.vehicles) v.update(dt);

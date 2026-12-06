@@ -93,6 +93,19 @@ the sounds are made with WebAudio.
   silence the tube. Suppressing fire pins them down. Veteran crews go after deployed mortars
   first, but a dug-in crew at that range is hard to hit. Mortars pull out with the tanks
   once the assault is beaten.
+- **Sniper teams** (from wave 2): a sniper and his spotter crawl into a hide 90–120 m out.
+  Before each shot the sun flashes on his **scope glint** for a second or two: that is your
+  warning, and the place to aim. His shots hurt (about a third of your health) and he can
+  kill a crewman outright; every shot at the same gun is better laid. Rake his hide and he
+  puts his head down; after a few shots, or under heavy fire, the pair crawl off to a new
+  hide. Your crews only see him when he fires. Kill the sniper and the spotter takes the rifle.
+  At night there is no glint, but he can barely see you either.
+- **Enemy machine-gun nests** (from wave 4): a gunner, a loader and a rifleman run out to
+  40–60 m and dig in, raising a sandbag parapet one bag at a time (shoot them while they
+  dig). Then a fast-firing gun rakes a nest with long bursts and tracers. It ranges in, and the
+  fire pins your crews down. The sandbags stop bullets, so go for the head and shoulders
+  above them, or call artillery. Kill the gunner and the loader takes the gun over. The gun
+  stops to change its hot barrel and reload belts, and longer if the crew is short-handed.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, P pause.
@@ -128,6 +141,7 @@ The app runs fullscreen in landscape (immersive mode, screen kept on). See `Main
 | --- | --- |
 | `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
 | `src/stations.js` | The three nests: crews (skill, experience, nerve), AI gunners, loaders, damage and death |
+| `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
 | `src/weather.js` | Weather presets, day/night lighting, rain and snow particles, lightning, flares, ambience |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
