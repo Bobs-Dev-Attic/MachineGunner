@@ -25,6 +25,23 @@ the sounds are made with WebAudio.
   - **Flamethrowers** (from wave 2): close to about 15 m and hose the nest, setting the
     sandbags alight. Body hits can rupture the fuel tanks into a fireball.
   - **Grenadiers** throw grenades; shoot the satchel to set it off. **Officers** take more hits.
+- **Wounds depend on where you hit them.**
+  - Leg: he goes down. Tough soldiers get straight back up and limp on, slower; a second leg
+    hit, both legs, or a faint heart leaves him crawling for good.
+  - Arm: the impact spins him round and drops him on his back. He writhes, then tries to get
+    up (he might fail and end up crawling). A hurt arm dangles and ruins his aim; a hit to the
+    trigger arm or both arms can make him drop his weapon. Unarmed, the brave charge with their
+    fists, the rest tend to run.
+  - Body: knocked back a step. Every wound bleeds; untreated, men can bleed out.
+- **Personalities**: every attacker rolls an archetype plus random variation in aggression,
+  courage, agility, speed, size (height and toughness), accuracy and voice:
+  recruits (timid, poor shots, break and run), regulars, veterans (steady, accurate),
+  runners (small, fast, agile), brutes (big, slow, hard to stop) and berserkers (charge
+  screaming, never take cover). Fear builds when they're hit, see comrades fall or are near
+  explosions; officers nearby steady them. Routed men run back off the field.
+- **Voices**: pain cries on hits, death screams (cut short by a headshot, drawn out when
+  burning), groans from the wounded, panicked yells from those who run, and berserker
+  battle cries. Each soldier's voice pitch suits his size.
 - **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy
   smoke screens covering an assault.

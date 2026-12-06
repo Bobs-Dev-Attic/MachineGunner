@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { createTerrain, heightAt, raycastTerrain, scorch } from './terrain.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
-import { buildSoldier, animateSoldier, Ragdoll, GROUP } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP } from './soldier.js';
+import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
 
@@ -96,6 +97,8 @@ export class Game {
     for (const e of this.enemies || []) this.scene.remove(e.rig.root);
     for (const r of this.ragdolls || []) r.dispose();
     for (const g of this.grenades || []) this.scene.remove(g.mesh);
+    for (const w of this.looseWeapons || []) w.dispose();
+    this.looseWeapons = [];
     this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = [];
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
@@ -174,13 +177,18 @@ export class Game {
     if (!grenadier && !officer && this.wave >= 2 && r < Math.min(0.22, 0.06 + (this.wave - 2) * 0.04)) weapon = 'flamer';
     else if (!grenadier && r > 0.68) weapon = 'smg';
     if (force.weapon) weapon = force.weapon;
-    const rig = buildSoldier({ grenadier, officer, weapon });
+    const pers = rollPersonality(this.wave, force.archetype);
+    if (officer) pers.courage = Math.max(pers.courage, 0.8);
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size });
     const x = (Math.random() - 0.5) * 100, z = -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
       pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
-      weapon, hp: officer ? 140 : weapon === 'flamer' ? 120 : 100,
-      speed: (3.0 + Math.random() * 1.2 + this.wave * 0.08) * (grenadier ? 1.15 : weapon === 'flamer' ? 0.85 : 1),
+      weapon, pers,
+      hp: (officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5),
+      speed: (3.2 + Math.random() * 0.6 + this.wave * 0.08) * pers.speed * (grenadier ? 1.1 : weapon === 'flamer' ? 0.85 : 1),
+      inj: { armL: 0, armR: 0, legL: 0, legR: 0, disarmed: false }, crippled: false, bleed: 0, fear: 0,
+      voiceT: 0, cried: false, getupFails: 0, spinDir: 1, crawlStep: 0,
       state: 'advance', stateT: 2 + Math.random() * 4, phase: Math.random() * 6,
       lane: x * 0.25 + (Math.random() - 0.5) * 20, zig: 0, zigT: 0,
       suppress: 0, fireT: 0, thrown: false, throwT: 0, blend: 1,
@@ -341,16 +349,11 @@ export class Game {
       this.hud.hitMarker(enemy.hp <= 0);
       if (enemy.hp <= 0) {
         const head = ud.part === 'head';
-        this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: head ? 30 : 45 });
-        this.score += (head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0);
+        this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: (head ? 30 : 45) * enemy.pers.size, cause: head ? 'head' : 'shot' });
+        this.score += (head ? 150 : 100) + (enemy.officer ? 250 : 0) + (enemy.grenadier ? 50 : 0) + (enemy.pers.archetype === 'berserker' ? 100 : 0);
         if (head) { this.headshots++; this.hud.popup('HEADSHOT'); }
         else if (enemy.officer) this.hud.popup('OFFICER DOWN');
-      } else if (/^(thigh|shin)/.test(ud.part) && !enemy.prone && Math.random() < 0.7) {
-        // Leg wound: down they go, and they keep crawling.
-        enemy.wounded = true; enemy.state = 'fall'; enemy.stateT = 0.45; enemy.jumpT = 0;
-      } else if (!enemy.prone && Math.random() < 0.5) {
-        enemy.state = 'crouch'; enemy.stateT = 0.6 + Math.random() * 0.6; // flinch
-      }
+      } else this.woundEnemy(enemy, ud.part, dir);
       return;
     }
     // Ragdoll / corpse: blood and push the body around.
@@ -369,9 +372,21 @@ export class Game {
     }
   }
 
-  killEnemy(e, { part, point, dir, impulse, explosion, burning }) {
+  killEnemy(e, { part, point, dir, impulse, explosion, burning, cause }) {
     e.alive = false;
     this.kills++;
+    // Last sound he makes.
+    const dist = e.pos.distanceTo(this.playerPos);
+    if (burning || e.weapon === 'flamer') this.enemyVoice(e, 'burnScream', dist);
+    else if (cause === 'head') { if (Math.random() < 0.5) this.enemyVoice(e, 'gasp', dist); }
+    else if (cause === 'bleed') this.enemyVoice(e, 'dyingGroan', dist);
+    else if (!explosion || Math.random() < 0.55) this.enemyVoice(e, Math.random() < 0.8 ? 'deathScream' : 'pain', dist);
+    // Comrades who see him fall get shaken.
+    for (const o of this.enemies) {
+      if (!o.alive || o === e) continue;
+      const d = o.pos.distanceTo(e.pos);
+      if (d < 14) o.fear += 0.45 * (1 - d / 14) * (e.officer ? 2 : 1);
+    }
     const rd = new Ragdoll(e.rig, this.world, this.scene, this.bodyMat, e.vel);
     this.ragdolls.push(rd);
     if (burning || e.weapon === 'flamer') this.addFire(new THREE.Vector3(), 5 + Math.random() * 4, 0.55, 'fire', rd.B.torso && rd.meshes[0]);
@@ -417,7 +432,7 @@ export class Game {
       if (!e.alive) continue;
       const d = e.pos.distanceTo(pos);
       if (d < radius) { this.killEnemy(e, { explosion: { center: pos, power }, burning: incendiary }); this.score += 100; }
-      else if (d < radius * 2) e.suppress += 3;
+      else if (d < radius * 2.5) { e.suppress += 3; e.fear += 0.5; }
     }
     for (const r of this.ragdolls) {
       if (r.frozen) continue;
@@ -452,47 +467,76 @@ export class Game {
     const toP = _v.set(this.playerPos.x - e.pos.x, 0, this.playerPos.z - e.pos.z);
     const dist = toP.length();
     toP.normalize();
-    e.suppress = Math.max(0, e.suppress - dt * 0.8);
+    const pe = e.pers;
+    e.suppress = Math.max(0, e.suppress - dt * (0.5 + pe.courage * 0.6));
+    // Fear fades, much faster with an officer close by to rally the men.
+    const rally = this.enemies.some((o) => o.alive && o.officer && o !== e && o.pos.distanceToSquared(e.pos) < 625);
+    e.fear = Math.max(0, e.fear - dt * (0.08 + (rally ? 0.3 : 0)));
     e.stateT -= dt;
+    e.voiceT -= dt;
     if (e.jumpT > 0) {
       e.jumpT -= dt;
       if (e.jumpT <= 0) this.enemySound(e, 'land', dist);
     }
-
-    // Heavy fire: duck, or throw themselves flat and crawl.
-    if (e.suppress > 2.2 && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel')) {
-      if (Math.random() < 0.5) { e.state = 'crouch'; e.stateT = 1.2 + Math.random() * 1.5; }
-      else { e.state = 'fall'; e.stateT = 0.45; }
+    // Bleeding wounds drip and slowly drain the soldier.
+    if (e.bleed > 0) {
+      e.hp -= e.bleed * dt;
+      if (Math.random() < dt * e.bleed * 1.2) {
+        _v2.setFromMatrixPosition(e.rig.parts.torso.matrixWorld);
+        this.particles.debris.spawn(_v2, { x: (Math.random() - 0.5), y: 0, z: (Math.random() - 0.5) }, 0.04, 0x6a0a0a, 0.8);
+      }
+      if (e.voiceT <= 0 && Math.random() < dt * 0.25) { e.voiceT = 2; this.enemyVoice(e, 'dyingGroan', dist); }
+      if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); this.score += 75; return; }
     }
+
+    const upright = e.state === 'advance' || e.state === 'aim' || e.state === 'kneel';
+    // Fear breaks the timid: they turn and run.
+    if (upright && e.fear > 0.35 + pe.courage * 1.5 && !e.crippled) {
+      e.state = 'flee'; e.stateT = 3 + Math.random() * 4;
+      this.enemyVoice(e, 'panic', dist);
+    }
+    // Heavy fire: duck, or throw themselves flat and crawl. Brave men shrug off more.
+    if (upright && e.suppress > 1.2 + pe.courage * 2.4) {
+      if (Math.random() < 0.35 + pe.agility * 0.4 && pe.aggression < 0.9) { e.state = 'fall'; e.stateT = 0.45; }
+      else { e.state = 'crouch'; e.stateT = (1.6 - pe.courage) * (0.8 + Math.random()); }
+    }
+
     let pose = 'run', moveSpeed = 0, rate = 12;
-    const ranged = e.weapon !== 'flamer';
+    const ranged = !e.inj.disarmed && e.weapon !== 'flamer';
+    const limp = e.inj.legL || e.inj.legR ? 0.55 : 1;
+    let heading = null; // null = toward the nest
     switch (e.state) {
       case 'advance': {
         pose = e.jumpT > 0 ? 'jump' : 'run';
-        moveSpeed = e.speed * (e.jumpT > 0 ? 1.1 : 1);
-        // Vault the barbed-wire lines, hop shell holes now and then.
-        for (const wz of WIRE_LINES) {
-          if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e, dist); }
+        moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1);
+        if (limp === 1) {
+          // Vault the wire, hop shell holes now and then (agile men more often).
+          for (const wz of WIRE_LINES) {
+            if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e, dist); }
+          }
+          if (e.jumpT <= 0 && Math.random() < dt * 0.14 * pe.agility) this.startJump(e, dist);
         }
-        if (e.jumpT <= 0 && Math.random() < dt * 0.07) this.startJump(e, dist);
-        if (e.jumpT <= 0 && Math.random() < dt * 0.02) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
-        if (e.grenadier && dist < 24 && !e.thrown) { e.state = 'throw'; e.throwT = 0; break; }
-        if (!ranged) {
+        if (e.jumpT <= 0 && Math.random() < dt * (0.03 - pe.agility * 0.025 + (limp < 1 ? 0.05 : 0))) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
+        // Berserkers bellow as they make their final charge.
+        if (!e.cried && pe.aggression > 0.8 && dist < 40) { e.cried = true; this.enemyVoice(e, 'battleCry', dist); }
+        if (e.grenadier && dist < 24 && !e.thrown && !e.inj.armR) { e.state = 'throw'; e.throwT = 0; break; }
+        if (e.weapon === 'flamer' && !e.inj.disarmed) {
           if (dist < e.flameRange) { e.state = 'flame'; e.flameT = 2.2; e.flameOn = true; }
           break;
         }
-        if (dist < 5.5) { e.state = 'aim'; e.stateT = 1.0; break; }
-        if (e.stateT <= 0) {
+        if (dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
+        if (e.stateT <= 0 && ranged) {
           const r = Math.random();
-          if (dist < 95 && r < (e.grenadier ? 0.25 : 0.6)) {
-            // Stand, kneel, or go prone to shoot.
+          // Aggressive men rarely stop; cautious ones stop, kneel and go prone more.
+          const stopChance = (e.grenadier ? 0.25 : 0.85 - pe.aggression * 0.6);
+          if (dist < 95 && r < stopChance) {
             const r2 = Math.random();
-            if (r2 < 0.4) e.state = 'aim';
-            else if (r2 < 0.85) e.state = 'kneel';
-            else { e.state = 'fall'; e.stateT = 0.45; break; }
-            e.stateT = 1.4 + Math.random() * 1.8; e.fireT = 0.6 + Math.random() * 0.5;
-          } else if (dist < 45 && r < 0.75) { e.state = 'fall'; e.stateT = 0.45; } // crawl the last stretch
-          else e.stateT = 2 + Math.random() * 3;
+            const proneChance = pe.aggression > 0.85 ? 0 : 0.1 + (1 - pe.courage) * 0.2;
+            if (r2 < proneChance) { e.state = 'fall'; e.stateT = 0.45; break; }
+            e.state = r2 < proneChance + 0.35 + pe.agility * 0.1 ? 'aim' : 'kneel';
+            e.stateT = (1.4 + Math.random() * 1.8) * (1.4 - pe.aggression * 0.6); e.fireT = 0.6 + Math.random() * 0.5;
+          } else if (dist < 45 && r < stopChance + 0.15 && pe.aggression < 0.6) { e.state = 'fall'; e.stateT = 0.45; } // crawl the last stretch
+          else e.stateT = (2 + Math.random() * 3) * (0.6 + pe.aggression);
         }
         break;
       }
@@ -500,7 +544,7 @@ export class Game {
         pose = e.state;
         e.fireT -= dt;
         if (e.fireT <= 0) { this.enemyShoot(e, dist); e.fireT = e.weapon === 'smg' ? 1.4 + Math.random() : dist < 6 ? 0.9 : 1.3 + Math.random(); }
-        if (e.stateT <= 0 && dist >= 5.5) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
+        if (e.stateT <= 0 && dist >= (ranged ? 5.5 : 3)) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
         break;
       }
       case 'crouch': {
@@ -508,14 +552,42 @@ export class Game {
         if (e.stateT <= 0) { e.state = 'advance'; e.stateT = 1.5 + Math.random() * 2; }
         break;
       }
+      case 'stagger': {
+        // Knocked back a step by a hit to the body.
+        pose = 'stagger'; rate = 16;
+        moveSpeed = -1.2;
+        if (e.stateT <= 0) { e.state = Math.random() < pe.aggression ? 'advance' : 'crouch'; e.stateT = 0.8 + Math.random(); }
+        break;
+      }
+      case 'spin': {
+        // Arm hit spins him round; he goes down on his back.
+        pose = 'spin'; rate = 14;
+        e.rig.root.rotation.y += e.spinDir * dt * 9 * Math.min(1, e.stateT * 2 + 0.3);
+        if (e.stateT <= 0) { e.state = 'down'; e.stateT = (1.2 + Math.random() * 2) * (1.6 - pe.courage); this.enemySound(e, 'bodyDrop', dist); }
+        break;
+      }
+      case 'down': {
+        // Writhing on his back, then tries to get up. He might not manage it.
+        pose = 'writhe'; rate = 8;
+        e.phase += dt * 2.2;
+        if (e.voiceT <= 0 && Math.random() < dt * 0.8) { e.voiceT = 1.5; this.enemyVoice(e, Math.random() < 0.5 ? 'pain' : 'dyingGroan', dist); }
+        if (e.stateT <= 0) {
+          const ok = Math.random() < 0.45 + pe.courage * 0.3 + pe.agility * 0.2 - e.getupFails * 0.2;
+          if (ok) { e.state = 'getup'; e.stateT = 1.1 - pe.agility * 0.5; }
+          else if (++e.getupFails >= 2) { e.crippled = true; e.wounded = true; e.state = 'fall'; e.stateT = 0.4; } // gives up, crawls
+          else { e.stateT = 1 + Math.random() * 1.5; this.enemyVoice(e, 'pain', dist); }
+        }
+        break;
+      }
       case 'fall': {
         // Dive forward onto the ground, sliding to a stop.
         pose = 'prone'; rate = 9;
-        moveSpeed = e.speed * Math.max(0, e.stateT / 0.5) * 0.9;
+        moveSpeed = e.speed * limp * Math.max(0, e.stateT / 0.5) * 0.9;
         if (e.stateT <= 0) {
           e.state = 'prone';
           this.enemySound(e, 'bodyDrop', dist);
-          e.stateT = e.wounded ? Infinity : 2 + Math.random() * 3.5;
+          e.stateT = e.crippled ? Infinity : e.stumble ? 0.7 + Math.random() * (1.4 - pe.courage) : (2 + Math.random() * 3.5) * (1.5 - pe.aggression);
+          if (e.stumble) { e.stumble = false; e.fireT = 99; }
           e.fireT = 1 + Math.random() * 2;
         }
         break;
@@ -527,7 +599,7 @@ export class Game {
           if (e.proneFire < 0.6 && !e.proneShot) { e.proneShot = true; this.enemyShoot(e, dist); }
         } else {
           pose = 'crawl';
-          moveSpeed = dist > 4 ? (e.wounded ? 0.35 : 0.7) : 0;
+          moveSpeed = dist > 4 ? (e.crippled ? 0.35 : 0.5 + pe.agility * 0.4) : 0;
           e.phase += dt * 4.5;
           // One scrape per elbow pull (every half crawl cycle).
           const step = Math.floor(e.phase / Math.PI);
@@ -535,12 +607,22 @@ export class Game {
           e.fireT -= dt;
           if (ranged && e.fireT <= 0 && dist < 90) { e.proneFire = 1.4; e.proneShot = false; e.fireT = 2.5 + Math.random() * 2; }
         }
-        if (e.stateT <= 0 && e.proneFire <= 0) { e.state = 'getup'; e.stateT = 0.6; }
+        if (e.stateT <= 0 && e.proneFire <= 0) { e.state = 'getup'; e.stateT = 0.9 - pe.agility * 0.4; }
         break;
       }
       case 'getup': {
         pose = 'crouch'; rate = 7;
         if (e.stateT <= 0) { e.state = 'advance'; e.stateT = 2 + Math.random() * 2; }
+        break;
+      }
+      case 'flee': {
+        // Running for it. Shot in the back counts the same.
+        pose = 'run';
+        moveSpeed = e.speed * limp * 1.1;
+        heading = _v2.set(e.zig * 0.4, 0, -1).normalize();
+        if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic', dist); }
+        if (e.pos.z < -118) { this.routEnemy(e); return; }
+        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
         break;
       }
       case 'throw': {
@@ -553,42 +635,99 @@ export class Game {
       case 'flame': {
         pose = 'flame';
         // Walk in closer between bursts.
-        moveSpeed = !e.flameOn && dist > 8 ? e.speed * 0.5 : 0;
+        moveSpeed = !e.flameOn && dist > 8 ? e.speed * limp * 0.5 : 0;
         if (!e.flameOn) pose = moveSpeed ? 'run' : 'flame';
         e.flameT -= dt;
         if (e.flameT <= 0) { e.flameOn = !e.flameOn; e.flameT = e.flameOn ? 2.2 + Math.random() : 1.2 + Math.random(); }
         if (e.flameOn && dist < e.flameRange + 3) this.sprayFlame(e, dist, dt);
-        if (dist > e.flameRange + 4) e.state = 'advance';
+        if (dist > e.flameRange + 4 || e.inj.disarmed) e.state = 'advance';
         break;
       }
     }
     if (e.rig.pilot) e.rig.pilot.scale.setScalar(0.7 + Math.random() * 0.6);
 
-    // Movement: head toward the nest along a personal lane, zig-zagging.
+    // Movement: head toward the nest along a personal lane, zig-zagging (agile men more).
     e.zigT -= dt;
-    if (e.zigT <= 0) { e.zig = (Math.random() - 0.5) * 1.4; e.zigT = 1 + Math.random() * 2; }
-    const laneX = e.lane * THREE.MathUtils.clamp((-e.pos.z - 6) / 120, 0, 1);
-    const tgt = _v2.set(laneX - e.pos.x, 0, this.playerPos.z - 3 - e.pos.z).normalize();
-    if (pose === 'run') { tgt.x += e.zig * 0.5; tgt.normalize(); }
+    if (e.zigT <= 0) { e.zig = (Math.random() - 0.5) * (0.6 + pe.agility * 1.4); e.zigT = 0.8 + Math.random() * 2; }
+    let tgt;
+    if (heading) tgt = heading;
+    else {
+      const laneX = e.lane * THREE.MathUtils.clamp((-e.pos.z - 6) / 120, 0, 1);
+      tgt = _v2.set(laneX - e.pos.x, 0, this.playerPos.z - 3 - e.pos.z).normalize();
+      if (pose === 'run') { tgt.x += e.zig * 0.5; tgt.normalize(); }
+    }
     // Slow down on uphill slopes.
     const ahead = heightAt(e.pos.x + tgt.x, e.pos.z + tgt.z) - heightAt(e.pos.x, e.pos.z);
     const slope = THREE.MathUtils.clamp(1 - ahead * 0.8, 0.55, 1.15);
-    e.vel.set(tgt.x * moveSpeed * slope, 0, tgt.z * moveSpeed * slope);
-    if (dist < 4 && moveSpeed) e.vel.set(0, 0, 0);
+    if (moveSpeed < 0) {
+      // Backward stagger: away from the player, keep facing him.
+      e.vel.set(-toP.x * -moveSpeed, 0, -toP.z * -moveSpeed);
+    } else e.vel.set(tgt.x * moveSpeed * slope, 0, tgt.z * moveSpeed * slope);
+    if (dist < 3 && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
     e.pos.addScaledVector(e.vel, dt);
     e.pos.y = heightAt(e.pos.x, e.pos.z);
-    if (pose === 'run' || pose === 'jump') e.phase += dt * moveSpeed * 2.4;
-    const jumpY = e.jumpT > 0 ? Math.sin(Math.PI * (1 - e.jumpT / JUMP_TIME)) * 0.65 : 0;
+    if (pose === 'run' || pose === 'jump') e.phase += dt * moveSpeed * 2.4 / pe.size * (limp < 1 ? 1.4 : 1);
+    const jumpY = e.jumpT > 0 ? Math.sin(Math.PI * (1 - e.jumpT / JUMP_TIME)) * (0.5 + pe.agility * 0.35) : 0;
     if (e.jumpT > 0) e.vel.y = Math.cos(Math.PI * (1 - e.jumpT / JUMP_TIME)) * 3.7;
 
-    // Face movement while moving, the player otherwise.
-    const face = moveSpeed > 0.2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(toP.x, toP.z);
-    let dy = face - e.rig.root.rotation.y;
-    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    e.rig.root.rotation.y += dy * Math.min(1, dt * 8);
+    // Face movement while moving, the player otherwise (spinning drives its own rotation).
+    if (e.state !== 'spin') {
+      const face = moveSpeed > 0.2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(toP.x, toP.z);
+      let dy = face - e.rig.root.rotation.y;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      e.rig.root.rotation.y += dy * Math.min(1, dt * (e.state === 'down' ? 1 : 8));
+    }
     e.rig.root.position.set(e.pos.x, e.pos.y + jumpY, e.pos.z);
-    animateSoldier(e.rig, pose, e.phase, Math.min(1, dt * rate), e.throwT);
-    e.prone = pose === 'prone' || pose === 'crawl' || pose === 'proneAim';
+    animateSoldier(e.rig, pose, e.phase, Math.min(1, dt * rate), e.throwT, e.inj);
+    e.prone = pose === 'prone' || pose === 'crawl' || pose === 'proneAim' || pose === 'writhe';
+  }
+
+  /** Non-lethal hit: what the wound does depends on where it lands and who he is. */
+  woundEnemy(e, part, dir) {
+    const pe = e.pers, dist = e.pos.distanceTo(this.playerPos);
+    e.fear += 0.35 + (1 - pe.courage) * 0.4;
+    e.bleed += 0.6;
+    if (e.voiceT <= 0.6) { e.voiceT = 0.7; this.enemyVoice(e, 'pain', dist); }
+    if (part === 'head' || part === 'satchel') return;
+    if (/^(thigh|shin)/.test(part)) {
+      const side = part.endsWith('L') ? 'legL' : 'legR';
+      e.inj[side] = (e.inj[side] || 0) + 1;
+      const legs = (e.inj.legL ? 1 : 0) + (e.inj.legR ? 1 : 0);
+      // Both legs, a second hit or a soft soldier: he can't walk any more and crawls.
+      if (legs >= 2 || e.inj[side] >= 2 || Math.random() < 0.3 + (1 - pe.courage) * 0.25) {
+        e.crippled = true; e.wounded = true;
+      }
+      if (e.prone) return;
+      e.state = 'fall'; e.stateT = e.crippled ? 0.45 : 0.3; e.jumpT = 0;
+      e.stumble = !e.crippled; // not crippled: back up quickly, then limps on
+      return;
+    }
+    if (/Arm/.test(part)) {
+      const side = part.endsWith('L') ? 'armL' : 'armR';
+      e.inj[side] = (e.inj[side] || 0) + 1;
+      // Lose the weapon if both arms are hit, or often when the trigger arm is.
+      if (!e.inj.disarmed && ((e.inj.armL && e.inj.armR) || (side === 'armR' && Math.random() < 0.5))) {
+        e.inj.disarmed = true;
+        this.looseWeapons.push(new LooseWeapon(e.rig, this.world, this.scene, this.bodyMat, e.vel));
+        if (pe.courage < 0.6 && !e.crippled) e.fear += 1; // unarmed and scared: likely to run
+      }
+      if (e.prone) return;
+      // Spun round by the impact, toward the side that was hit.
+      const right = new THREE.Vector3(Math.cos(e.rig.root.rotation.y), 0, -Math.sin(e.rig.root.rotation.y));
+      e.spinDir = (side === 'armL' ? 1 : -1) * (Math.sign(dir.dot(right)) || 1);
+      e.state = 'spin'; e.stateT = 0.35 + Math.random() * 0.25; e.jumpT = 0;
+      return;
+    }
+    // Torso: knocked back a step, unless he's already down.
+    if (!e.prone && e.state !== 'spin') { e.state = 'stagger'; e.stateT = 0.35 + (1 - pe.size) * 0.5; e.jumpT = 0; }
+  }
+
+  /** A fleeing soldier escaped off the field. */
+  routEnemy(e) {
+    e.alive = false;
+    this.scene.remove(e.rig.root);
+    this.score += 50;
+    this.hud.popup('ENEMY ROUTED');
   }
 
   startJump(e, dist) {
@@ -596,15 +735,26 @@ export class Game {
     this.enemySound(e, 'jump', dist);
   }
 
+  enemyPan(e) {
+    const dx = e.pos.x - this.playerPos.x, dz = e.pos.z - this.playerPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    return THREE.MathUtils.clamp((dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / len, -1, 1);
+  }
+
   /** Positional enemy movement sound: quiet with distance, panned relative to where the gun points. */
   enemySound(e, kind, dist) {
     const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 45, 0, 1), 1.5);
     if (v < 0.03 || this.over) return;
-    const dx = e.pos.x - this.playerPos.x, dz = e.pos.z - this.playerPos.z;
-    const len = Math.hypot(dx, dz) || 1;
-    const pan = THREE.MathUtils.clamp((dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / len, -1, 1);
+    const pan = this.enemyPan(e);
     if (kind === 'crawl') this.audio.crawl(v, pan, e.wounded);
     else this.audio[kind](v, pan);
+  }
+
+  /** Voices carry further than footsteps. Pitch comes from the soldier's personality. */
+  enemyVoice(e, kind, dist) {
+    const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
+    if (v < 0.03) return;
+    this.audio[kind](v, this.enemyPan(e), e.pers.voice);
   }
 
   sprayFlame(e, dist, dt) {
@@ -627,6 +777,11 @@ export class Game {
   }
 
   enemyShoot(e, dist, burst = 0) {
+    if (e.inj.disarmed) {
+      // No weapon: fists and boots, only at the sandbags.
+      if (dist < 4 && Math.random() < 0.6) this.damage(5 + Math.round(Math.random() * 5));
+      return;
+    }
     if (e.weapon === 'smg' && burst === 0) {
       // Short bursts; only dangerous up close.
       const n = 3 + ((Math.random() * 3) | 0);
@@ -641,6 +796,7 @@ export class Game {
     if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - dist / 45, 0.08, 1) * 0.5;
     if (e.state === 'kneel' || e.prone) p *= 1.15;
     if (e.suppress > 1) p *= 0.4;
+    p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
     const delay = dist / 700;
     setTimeout(() => {
       if (this.over) return;
@@ -844,6 +1000,8 @@ export class Game {
     // Physics
     this.world.step(1 / 60, dt, 4);
     for (const r of this.ragdolls) r.update(dt);
+    for (const w of this.looseWeapons) w.update(dt);
+    while (this.looseWeapons.length > 12) this.looseWeapons.shift().dispose();
     this.particles.update(dt);
     this.env.update(this.time);
     this.hud.update(this);

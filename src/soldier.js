@@ -46,8 +46,9 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle' } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1 } = {}) {
   const root = new THREE.Group();
+  root.scale.setScalar(scale);
   const hips = new THREE.Group(); hips.position.y = 0.92; root.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
   const torso = part('torso', GEO.torso, officer ? MAT.tunicOfficer : MAT.tunic, spine, 0.3);
@@ -121,19 +122,20 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   };
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
-  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon };
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, rifleDropped: false };
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * Procedural animation. pose: 'run' | 'aim' | 'kneel' | 'crouch' | 'throw' | 'jump' |
- * 'prone' | 'crawl' | 'proneAim' | 'flame'.
+ * 'prone' | 'crawl' | 'proneAim' | 'flame' | 'spin' | 'stagger' | 'writhe'.
+ * `inj` ({ armL, armR, legL, legR, disarmed }) layers wounds on top: dangling arms, limping.
  */
-export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
+export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) {
   const s = Math.sin(phase), c = Math.cos(phase);
   const P = {
-    hipsY: 0.92, hipsRX: 0, spineX: 0.05, neckX: 0,
+    hipsY: 0.92, hipsRX: 0, spineX: 0.05, spineZ: 0, neckX: 0,
     lTh: 0, rTh: 0, lKn: 0, rKn: 0,
     lSh: [-0.9, 0.0, 0.35], rSh: [-0.5, 0, -0.2], lEl: -1.1, rEl: -1.3,
     rifle: [0.05, 0.28, 0.28, -0.7, 0.4, 0.6],
@@ -187,6 +189,25 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
     P.lTh = -0.35; P.rTh = 0.35; P.lKn = 0.35; P.rKn = 0.15;
     P.lSh = [-1.0, 0, 0.5]; P.rSh = [-0.4, 0, -0.35]; P.lEl = -0.7; P.rEl = -1.2;
     P.rifle = [0.08, 0.15, 0.32, -0.12, 0, 0];
+  } else if (pose === 'spin') {
+    // Spun round by an arm hit: arms flung out, knees buckling.
+    P.hipsY = 0.8; P.spineX = 0.3; P.spineZ = 0.35; P.neckX = 0.3;
+    P.lTh = -0.5; P.rTh = 0.2; P.lKn = 0.8; P.rKn = 0.5;
+    P.lSh = [-0.3, 0, 1.4]; P.rSh = [-0.2, 0, -1.2]; P.lEl = -0.3; P.rEl = -0.4;
+    P.rifle = [0.3, 0.1, 0.2, -1.2, 0.8, 0.9];
+  } else if (pose === 'stagger') {
+    // Knocked back by a body hit.
+    P.hipsY = 0.86; P.spineX = -0.35; P.neckX = 0.35;
+    P.lTh = 0.35; P.rTh = -0.3; P.lKn = 0.6; P.rKn = 0.3;
+    P.lSh = [-0.6, 0, 0.7]; P.rSh = [-0.3, 0, -0.6]; P.lEl = -0.9; P.rEl = -0.5;
+    P.rifle = [0.12, 0.2, 0.3, -0.3, 0.5, 0.6];
+  } else if (pose === 'writhe') {
+    // On his back, knees drawing up, clutching the wound.
+    P.hipsY = 0.16; P.hipsRX = -1.48; P.spineX = 0.15 + Math.sin(phase * 0.7) * 0.1; P.neckX = 0.5;
+    P.lTh = -0.6 - Math.max(0, s) * 0.6; P.rTh = -0.3 - Math.max(0, -s) * 0.7;
+    P.lKn = 0.9 + Math.max(0, s) * 0.6; P.rKn = 0.6 + Math.max(0, -s) * 0.8;
+    P.lSh = [-1.3 + s * 0.2, 0, 0.7]; P.rSh = [-1.5 - s * 0.2, 0, -0.6]; P.lEl = -1.8; P.rEl = -1.7;
+    P.rifle = [0.35, 0.1, 0.1, -1.4, 0.6, 1.2];
   } else if (pose === 'throw') {
     P.spineX = 0.1 - Math.sin(throwT * Math.PI) * 0.3;
     P.lTh = -0.4; P.rTh = 0.35; P.lKn = 0.3; P.rKn = 0.2;
@@ -194,7 +215,31 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
     P.lSh = [-1.3, 0, 0.2]; P.lEl = -0.3;
     P.rifle = [-0.25, -0.05, 0.15, -1.3, 0, 0.2];
   }
+  // ---- wounds layered over upright poses
+  if (inj && P.hipsRX === 0 && pose !== 'spin') {
+    const upright = pose !== 'stagger';
+    if (inj.disarmed && upright) {
+      // Empty-handed: pump the arms while running, hands up otherwise.
+      if (pose === 'run' || pose === 'jump') { P.lSh = [s * 0.9, 0, 0.15]; P.rSh = [-s * 0.9, 0, -0.15]; P.lEl = -1.3; P.rEl = -1.3; }
+      else { P.lSh = [-1.2, 0, 0.3]; P.rSh = [-1.2, 0, -0.3]; P.lEl = -1.4; P.rEl = -1.4; }
+    }
+    if (inj.armL) { P.lSh = [0.15 + s * 0.15, 0, 0.12]; P.lEl = -0.15; }
+    if (inj.armR) {
+      P.rSh = [0.15 - s * 0.15, 0, -0.12]; P.rEl = -0.15;
+      if (!inj.disarmed) P.rifle = [-0.05, 0.05, 0.25, -0.9, 0.2, 0.3]; // one-handed, muzzle drooping
+    }
+    if (pose === 'run' && (inj.legL || inj.legR)) {
+      // Limp: the hurt leg barely swings or bends, the body dips and leans onto the good one.
+      const hurtL = !!inj.legL;
+      if (inj.legL) { P.lTh *= 0.35; P.lKn = 0.12; }
+      if (inj.legR) { P.rTh *= 0.35; P.rKn = 0.12; }
+      const onHurt = hurtL ? Math.max(0, -s) : Math.max(0, s);
+      P.hipsY -= onHurt * 0.09;
+      P.spineZ = (hurtL ? -1 : 1) * (0.06 + onHurt * 0.16);
+    }
+  }
   const k = blend;
+  rig.spine.rotation.z = lerp(rig.spine.rotation.z, P.spineZ, k);
   rig.hips.position.y = lerp(rig.hips.position.y, P.hipsY, k);
   rig.hips.rotation.x = lerp(rig.hips.rotation.x, P.hipsRX, k);
   rig.spine.rotation.x = lerp(rig.spine.rotation.x, P.spineX, k);
@@ -219,6 +264,42 @@ export const GROUP = { GROUND: 1, RAGDOLL: 2, DEBRIS: 4 };
 
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+/** A dropped weapon tumbling as loose debris. */
+export class LooseWeapon {
+  constructor(rig, world, scene, material, velocity) {
+    this.world = world; this.scene = scene; this.age = 0; this.frozen = false;
+    const s = rig.scale || 1;
+    rig.rifle.updateMatrixWorld(true);
+    rig.rifle.matrixWorld.decompose(_p, _q, _s);
+    const off = new THREE.Vector3(0, 0, 0.19 * s).applyQuaternion(_q);
+    this.body = new CANNON.Body({
+      mass: 4, material,
+      shape: new CANNON.Box(new CANNON.Vec3(0.04 * s, 0.05 * s, 0.45 * s)),
+      position: new CANNON.Vec3(_p.x + off.x, _p.y + off.y, _p.z + off.z),
+      quaternion: new CANNON.Quaternion(_q.x, _q.y, _q.z, _q.w),
+      collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.GROUND | GROUP.RAGDOLL,
+      linearDamping: 0.1, angularDamping: 0.4, allowSleep: true, sleepSpeedLimit: 0.25, sleepTimeLimit: 0.8,
+    });
+    this.body.velocity.set(velocity.x * 0.8 + (Math.random() - 0.5), 1.5, velocity.z * 0.8 + (Math.random() - 0.5));
+    this.body.angularVelocity.set(Math.random() * 4, Math.random() * 4, Math.random() * 4);
+    scene.attach(rig.rifle);
+    world.addBody(this.body);
+    this.mesh = rig.rifle;
+    this.offset = new THREE.Vector3(0, 0, -0.19 * s);
+    rig.rifleDropped = true;
+  }
+  update(dt) {
+    this.age += dt;
+    if (this.frozen) return;
+    const b = this.body;
+    this.mesh.position.set(b.position.x, b.position.y, b.position.z);
+    this.mesh.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    this.mesh.position.add(_a.copy(this.offset).applyQuaternion(this.mesh.quaternion));
+    if (this.age > 8 || (this.age > 1.5 && b.sleepState === CANNON.Body.SLEEPING)) { this.frozen = true; this.world.removeBody(b); }
+  }
+  dispose() { if (!this.frozen) this.world.removeBody(this.body); this.frozen = true; this.scene.remove(this.mesh); }
+}
 
 function bodyFromMesh(mesh, dims, mass, material, group, mask) {
   mesh.updateMatrixWorld(true);
@@ -252,9 +333,10 @@ export class Ragdoll {
       thighL: DIM.thigh, thighR: DIM.thigh, shinL: DIM.shin, shinR: DIM.shin,
     };
     const B = {};
+    const sc = rig.scale || 1;
     for (const name in rig.parts) {
-      const mass = MASS[name.replace(/[LR]$/, '')];
-      const b = bodyFromMesh(rig.parts[name], dims[name], mass, material, GROUP.RAGDOLL, mask);
+      const mass = MASS[name.replace(/[LR]$/, '')] * sc * sc * sc;
+      const b = bodyFromMesh(rig.parts[name], dims[name].map((d) => d * sc), mass, material, GROUP.RAGDOLL, mask);
       b.velocity.set(velocity.x, velocity.y, velocity.z);
       B[name] = b;
       this.bodies.push(b);
@@ -268,25 +350,13 @@ export class Ragdoll {
     this.B = B;
     this.meshes = this.links.map((l) => l[0]);
 
-    // The rifle falls as loose debris.
-    rig.rifle.updateMatrixWorld(true);
-    rig.rifle.matrixWorld.decompose(_p, _q, _s);
-    const rb = new CANNON.Body({
-      mass: 4, material,
-      shape: new CANNON.Box(new CANNON.Vec3(0.04, 0.05, 0.45)),
-      position: new CANNON.Vec3(_p.x + _a.set(0, 0, 0.19).applyQuaternion(_q).x, _p.y + _a.y, _p.z + _a.z),
-      quaternion: new CANNON.Quaternion(_q.x, _q.y, _q.z, _q.w),
-      collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.GROUND | GROUP.RAGDOLL,
-      linearDamping: 0.1, angularDamping: 0.4, allowSleep: true, sleepSpeedLimit: 0.25, sleepTimeLimit: 0.8,
-    });
-    rb.velocity.set(velocity.x * 0.8 + (Math.random() - 0.5), 1.5, velocity.z * 0.8 + (Math.random() - 0.5));
-    rb.angularVelocity.set(Math.random() * 4, Math.random() * 4, Math.random() * 4);
-    scene.attach(rig.rifle);
-    world.addBody(rb);
-    this.bodies.push(rb);
-    // Rifle geometry is offset (barrel forward), so sync via an anchor at its centre.
-    this.links.push([rig.rifle, rb, new THREE.Vector3(0, 0, -0.19)]);
-    this.meshes.push(rig.rifle.children[0], rig.rifle.children[1]);
+    // The weapon falls as loose debris (unless it was already dropped).
+    if (!rig.rifleDropped) {
+      const w = new LooseWeapon(rig, world, scene, material, velocity);
+      this.bodies.push(w.body);
+      this.links.push([w.mesh, w.body, w.offset]);
+      this.meshes.push(...w.mesh.children.filter((c) => c.isMesh));
+    }
 
     // Joints. Positions come from the rig's pivots, axis from joint toward child.
     const J = (a, b, pivotObj, childName, angle, twist) => {

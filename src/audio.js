@@ -58,6 +58,94 @@ export class Audio {
     node.connect(this.master);
     o.start(t); o.stop(t + dur + 0.02);
   }
+  /**
+   * Human vocal: sawtooth glottal source with vibrato and breath noise, shaped by
+   * parallel formant filters (which can glide, e.g. "u" -> "a"). `contour` is a list of
+   * [time 0..1, pitch multiplier]. Limited to a few voices at once so mass deaths don't
+   * turn into noise.
+   */
+  _vocal({ f0 = 140, dur = 0.5, contour = [[0, 1], [1, 1]], formants = [[700, 1100]], formantsEnd = null,
+    gain = 0.3, pan = 0, delay = 0, vibrato = 0.02, vibRate = 6, breath = 0.15, rasp = 0 }) {
+    if (!this.ctx) return false;
+    const now = this.ctx.currentTime;
+    this.voices = (this.voices || []).filter((t) => t > now);
+    if (this.voices.length >= 5) return false;
+    this.voices.push(now + delay + dur);
+    const t = now + delay;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0 * contour[0][1], t);
+    for (const [ct, m] of contour.slice(1)) o.frequency.linearRampToValueAtTime(f0 * m, t + ct * dur);
+    // Vibrato (plus a little random wobble for strained voices)
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = vibRate * (0.9 + Math.random() * 0.2);
+    const lfoGain = this.ctx.createGain(); lfoGain.gain.value = f0 * vibrato;
+    lfo.connect(lfoGain); lfoGain.connect(o.frequency);
+    const out = this.ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.04, dur * 0.2));
+    out.gain.setValueAtTime(gain, t + dur * 0.7);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let src = o;
+    if (rasp > 0) {
+      // Soft clipping makes screams raw and strained.
+      const ws = this.ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * (1 + rasp * 6)); }
+      ws.curve = curve; o.connect(ws); src = ws;
+    }
+    formants.forEach(([f1, f2], i) => {
+      for (const [f, q, g] of [[f1, 5, 1], [f2, 7, 0.55]]) {
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, t); bp.Q.value = q;
+        if (formantsEnd) bp.frequency.linearRampToValueAtTime(g === 1 ? formantsEnd[i][0] : formantsEnd[i][1], t + dur * 0.35);
+        const fg = this.ctx.createGain(); fg.gain.value = g * 2.2;
+        src.connect(bp); bp.connect(fg); fg.connect(out);
+      }
+    });
+    if (breath > 0 && this.noise) {
+      const n = this.ctx.createBufferSource(); n.buffer = this.noise;
+      const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = (formants[0][1] || 1200) * 1.4; nf.Q.value = 1;
+      const ng = this.ctx.createGain(); ng.gain.value = breath;
+      n.connect(nf); nf.connect(ng); ng.connect(out);
+      n.start(t, Math.random()); n.stop(t + dur + 0.05);
+    }
+    let node = out;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; out.connect(p); node = p; }
+    node.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+    return true;
+  }
+  // ---- enemy voices. `v` 0..1 loudness from distance, `p` pitch multiplier (personality).
+  pain(v, pan, p = 1) {
+    const vowels = [[[650, 1100]], [[500, 900]], [[750, 1250]]];
+    this._vocal({ f0: 150 * p, dur: 0.22 + Math.random() * 0.18, contour: [[0, 1.3], [0.15, 1.75], [1, 1.05]],
+      formants: vowels[(Math.random() * 3) | 0], gain: 0.32 * v, pan, vibrato: 0.03, breath: 0.25, rasp: 0.3 });
+  }
+  deathScream(v, pan, p = 1) {
+    const d = 0.65 + Math.random() * 0.7;
+    this._vocal({ f0: 150 * p, dur: d, contour: [[0, 1.4], [0.1, 2.1 + Math.random() * 0.4], [0.55, 1.8], [1, 0.95]],
+      formants: [[750, 1200]], formantsEnd: [[600, 1000]], gain: 0.38 * v, pan, vibrato: 0.045, vibRate: 7, breath: 0.3, rasp: 0.5 });
+  }
+  burnScream(v, pan, p = 1) {
+    this._vocal({ f0: 160 * p, dur: 1.6, contour: [[0, 1.6], [0.1, 2.4], [0.3, 1.9], [0.45, 2.5], [0.7, 2.0], [1, 1.2]],
+      formants: [[800, 1300]], gain: 0.4 * v, pan, vibrato: 0.08, vibRate: 9, breath: 0.35, rasp: 0.7 });
+  }
+  gasp(v, pan, p = 1) {
+    this._vocal({ f0: 110 * p, dur: 0.12, contour: [[0, 1.2], [1, 0.8]], formants: [[500, 900]], gain: 0.18 * v, pan, breath: 0.6 });
+  }
+  dyingGroan(v, pan, p = 1) {
+    this._vocal({ f0: 105 * p, dur: 1.1, contour: [[0, 1.1], [0.3, 1.2], [1, 0.75]], formants: [[450, 800]], gain: 0.2 * v, pan,
+      vibrato: 0.05, vibRate: 4, breath: 0.4, rasp: 0.2 });
+  }
+  battleCry(v, pan, p = 1) {
+    // "Hurraaa": vowel glides from u to a.
+    this._vocal({ f0: 135 * p, dur: 1.1, contour: [[0, 1.05], [0.25, 1.45], [1, 1.35]], formants: [[350, 800]],
+      formantsEnd: [[760, 1200]], gain: 0.34 * v, pan, vibrato: 0.03, breath: 0.2, rasp: 0.4 });
+  }
+  panic(v, pan, p = 1) {
+    for (let i = 0; i < 2; i++) {
+      this._vocal({ f0: 190 * p, dur: 0.2, delay: i * 0.28, contour: [[0, 1.3], [0.4, 1.6], [1, 1.2]], formants: [[700, 1500]],
+        gain: 0.25 * v, pan, breath: 0.3, rasp: 0.2 });
+    }
+  }
   // ---- enemy movement. `v` is 0..1 loudness from distance, `pan` -1..1 relative to the view.
   jump(v, pan) {
     this._voice(120 + Math.random() * 50, 0.2, { gain: 0.22 * v, pan, slide: -40, formant: 550 + Math.random() * 250 });
