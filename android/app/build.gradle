@@ -9,7 +9,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI stamps every build with its run number so the in-game updater can compare builds.
         versionCode((System.getenv("BUILD_NUMBER") ?: "1").toInteger())
-        versionName "1." + (System.getenv("BUILD_NUMBER") ?: "0")
+        // versionName is the game version from package.json (see CHANGELOG.md).
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file("../package.json")).version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

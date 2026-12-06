@@ -42,20 +42,50 @@ jobs:
           mkdir -p ~/.android
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore; echo "KEY_FROM_SECRET=1" >> $GITHUB_ENV; fi
 
+      # Restore and save the key in separate steps so a new key is saved right away,
+      # not in a post-job step that is skipped when a later step fails.
       - name: Restore cached signing key
         if: env.KEY_FROM_SECRET != '1'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: android-signing-key-v1
 
       - name: Create signing key if missing
+        id: newkey
         run: |
           if [ ! -f ~/.android/debug.keystore ]; then
+            echo "::warning::No signing key found: generating a new one. Installed copies signed with another key cannot update to this build; set the ANDROID_DEBUG_KEYSTORE_B64 secret (see README)."
             keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
               -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "created=1" >> $GITHUB_OUTPUT
           fi
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -m1 SHA256
+          FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "Signing key SHA-256: $FP"
+          echo "SIGNING_FP=$FP" >> $GITHUB_ENV
+
+      - name: Save new signing key to cache
+        if: steps.newkey.outputs.created == '1' && env.KEY_FROM_SECRET != '1'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-signing-key-v1
+
+      - name: Read game version
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "APP_VERSION=$VER" >> $GITHUB_ENV
+          # This version's section of CHANGELOG.md becomes the release notes.
+          awk -v v="$VER" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / {f=0} f' CHANGELOG.md > release-notes.md
+          {
+            echo
+            echo "Commit: $(printf '%s\n' "$COMMIT_MSG" | head -1) (${GITHUB_SHA::7})"
+            echo
+            echo "Signing key SHA-256: $SIGNING_FP"
+          } >> release-notes.md
+          cat release-notes.md
 
       - name: Install dependencies
         run: npm ci
@@ -87,10 +117,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Build ${{ github.run_number }}
+          name: v${{ env.APP_VERSION }} (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           make_latest: true
-          body: ${{ github.event.head_commit.message }}
+          body_path: release-notes.md
           files: machine-gunner-build-${{ github.run_number }}.apk
 
       - name: Attach APK to release (tags only)

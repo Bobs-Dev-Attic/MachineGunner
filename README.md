@@ -152,32 +152,45 @@ APK to a GitHub release.
 
 The app runs fullscreen in landscape (immersive mode, screen kept on). See `MainActivity.java`.
 
-### In-game updates
-Every push to the default branch publishes a numbered GitHub release (`build-N`, with
-`machine-gunner-build-N.apk`). The CI run number becomes the APK's `versionCode`.
-The title screen checks the latest release on launch (or tap **CHECK FOR UPDATES**). When a
-newer build exists, **DOWNLOAD & INSTALL** downloads the APK inside the game, with a progress bar,
-and opens Android's installer (`AppUpdaterPlugin.java`). The first time, Android asks you to allow
-*Install unknown apps* for Machine Gunner. In a browser the button links to the release page.
+### Versions
+The game version lives in `package.json` (`version`) and is listed in [CHANGELOG.md](CHANGELOG.md).
+To ship a change: bump the version and add a section at the top of the changelog. CI numbers
+every build (`build-N`, the run number, which becomes the APK's `versionCode`), and the APK's
+`versionName` is the game version. The home page shows **v0.9.1 · build N**; tap it to read the
+changelog. Each release is named `vX.Y.Z (build N)`, and its notes are that version's changelog
+section plus the signing key's fingerprint.
 
-An update installs over the old app only if both are signed with the same key. CI keeps one
-signing key in its Actions cache. To make the key permanent, generate one and store it as the
-repository secret `ANDROID_DEBUG_KEYSTORE_B64`:
+### In-game updates
+Every push to the default branch publishes a GitHub release (`build-N`, with
+`machine-gunner-build-N.apk`). The home page checks the latest release on launch (or tap
+**CHECK FOR UPDATES**). When a newer build exists, **DOWNLOAD & INSTALL** downloads the APK inside
+the game, with a progress bar, and opens Android's installer (`AppUpdaterPlugin.java`). The first
+time, Android asks you to allow *Install unknown apps* for Machine Gunner. In a browser the
+button links to the release page.
+
+**Signing key.** Android installs an update over the old app only if both are signed with the
+same key. Set the repository secret `ANDROID_DEBUG_KEYSTORE_B64` to keep one key for good
+(Settings → Secrets and variables → Actions → New repository secret):
 ```bash
 keytool -genkeypair -keystore mg.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 ```
 ```bash
-base64 -w0 mg.keystore   # paste the output as the secret's value
+base64 -w0 mg.keystore
 ```
-Builds installed before the updater existed were signed with throwaway keys, so they must be
-uninstalled once. Changing the key later also means uninstalling once.
+Paste the output as the secret's value, and keep `mg.keystore` somewhere safe. Without the
+secret, CI keeps a key in its Actions cache, but GitHub deletes cache entries unused for 7 days,
+and a new key then gets generated (CI shows a warning when that happens). The game compares the
+installed app's key with the fingerprint in the release notes. If they differ, it says so and
+sends you to download the APK, because you have to uninstall the old copy first. Uninstalling
+also deletes saved progress.
 
 ## Code map
 | File | Purpose |
 | --- | --- |
 | `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
 | `src/stations.js` | The three nests: crews (skill, experience, nerve), AI gunners, loaders, damage and death |
-| `src/updater.js` | Checks GitHub releases for a newer build; download and install via `AppUpdaterPlugin.java` |
+| `src/updater.js` | Version and build number, update check, signing-key check, download and install via `AppUpdaterPlugin.java` |
+| `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
 | `src/weather.js` | Weather presets, day/night lighting, rain and snow particles, lightning, flares, ambience |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |

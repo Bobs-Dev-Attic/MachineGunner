@@ -1,0 +1,41 @@
+# Changelog
+
+Every push to the default branch is built by CI and published as a numbered build
+(`build-N`). The version below is set in `package.json`; bump it and add a section here
+when a change ships. The game shows this file under its version on the home page.
+
+## 0.9.1
+- Version number and build shown on the home page; tap it for this changelog.
+- Updates show the new version and what changed.
+
+## 0.9.0 (build 10)
+- Campaign: five missions on new maps (fields, desert, forest, town, hill).
+- Endless mode options: map, weather and night.
+- Gales, blizzards, sandstorms and storms, with gusty wind.
+- Shrapnel and shockwaves that throw dirt, bodies and limbs.
+- Incoming enemy tracers.
+- Sandbags that get shot away; trees that splinter, fall and crush enemies.
+
+## 0.8.0 (build 9)
+- In-game update check, download and install on Android.
+
+## 0.7.0
+- Enemy sniper teams and machine-gun nests.
+
+## 0.6.0
+- Weather, night battles with flares, and mortar teams.
+
+## 0.5.0
+- Three nests with AI crews, medics, jeeps, tanks and aircraft.
+
+## 0.4.0
+- Wounds by hit location, enemy personalities, pain and death voices.
+
+## 0.3.0
+- Positional sounds for enemy movement.
+
+## 0.2.0
+- Belt feed and recoil animation, barrel heat and smoke, flamethrowers, more enemy poses.
+
+## 0.1.0
+- First version: low-poly machine-gun defence with ragdoll physics.

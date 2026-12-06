@@ -5,7 +5,8 @@ import { crewStars } from './stations.js';
 import { MISSIONS, loadProgress, completeMission } from './campaign.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
-import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate } from './updater.js';
+import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, appVersion, installedSigner } from './updater.js';
+import changelogText from '../CHANGELOG.md?raw';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -134,7 +135,7 @@ function start(missionIdx = lastMission) {
   else game.setMode(missionIdx);
   game.reset();
   running = true; paused = false;
-  for (const id of ['menu', 'over', 'pause', 'campaign', 'won']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'won', 'changelog']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
@@ -190,7 +191,7 @@ function showMissions() {
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   running = false; paused = false; releasePointer();
-  for (const id of ['pause', 'over', 'won', 'campaign', 'hud']) $(id).classList.add('hidden');
+  for (const id of ['pause', 'over', 'won', 'campaign', 'hud', 'changelog']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
   game.weather.mute();
   $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
@@ -203,26 +204,65 @@ $('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu
 
 // ---------------------------------------------------------------- updates
 const upd = { rel: null, busy: false, downloaded: false };
+let myBuild = 0;
+const verText = (v, b) => (v ? `v${v}` : '') + (b ? `${v ? ' · ' : ''}build ${b}` : '');
+
+// ---------------------------------------------------------------- version + changelog
+function escapeHtml(t) { return t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function renderChangelog(md) {
+  let html = '', open = false;
+  for (const line of md.split('\n')) {
+    const h = /^## (.+)/.exec(line), li = /^- (.+)/.exec(line);
+    if (h) {
+      if (open) { html += '</ul>'; open = false; }
+      const cur = h[1].split(' ')[0] === appVersion;
+      html += `<h3${cur ? ' class="current"' : ''}>${escapeHtml(h[1])}</h3>`;
+    } else if (li && html) {
+      if (!open) { html += '<ul>'; open = true; }
+      html += `<li>${escapeHtml(li[1])}</li>`;
+    }
+  }
+  return html + (open ? '</ul>' : '');
+}
+function showVersion() { $('version').textContent = verText(appVersion, myBuild); }
+$('version').addEventListener('click', () => {
+  $('changelog-ver').textContent = `Installed: ${verText(appVersion, myBuild)}`;
+  $('changelog-list').innerHTML = renderChangelog(changelogText);
+  $('menu').classList.add('hidden');
+  $('changelog').classList.remove('hidden');
+});
+$('changelog-back').addEventListener('click', toMenu);
+showVersion();
+
 function updMsg(text, isNew = false) { $('update-msg').textContent = text; $('update-msg').classList.toggle('new', isNew); }
 async function checkUpdates(manual) {
   if (upd.busy) return;
-  const mine = await currentBuild();
-  updMsg(manual ? 'Checking…' : mine ? `Build ${mine}` : '');
+  const mine = myBuild = await currentBuild();
+  showVersion();
+  updMsg(manual ? 'Checking…' : '');
   try {
     const rel = await latestRelease();
     if (rel && rel.build > mine && (rel.url || !canSelfUpdate)) {
       upd.rel = rel;
-      updMsg(`New version: build ${rel.build}${mine ? ` (you have ${mine})` : ''}`, true);
+      updMsg(`New version: ${verText(rel.version, rel.build)}`, true);
       $('update-btn').textContent = canSelfUpdate ? 'DOWNLOAD & INSTALL' : 'GET IT';
       $('update-btn').classList.remove('hidden');
-    } else updMsg(mine ? `Up to date · build ${mine}` : 'Up to date');
+      // An update only installs over this copy if both are signed with the same key.
+      const signer = canSelfUpdate ? await installedSigner() : '';
+      if (signer && rel.signer && signer !== rel.signer) {
+        upd.keyChanged = true;
+        updMsg(`New version: ${verText(rel.version, rel.build)}. It is signed with a new key, so it cannot install over this copy: download it, uninstall this game, then open the APK`, true);
+        $('update-btn').textContent = 'DOWNLOAD IN BROWSER';
+      }
+    } else updMsg(manual ? 'Up to date' : '');
   } catch (err) {
-    updMsg(manual ? 'Could not reach the update server' : (mine ? `Build ${mine}` : ''));
+    updMsg(manual ? 'Could not reach the update server' : '');
   }
 }
 $('update-check').addEventListener('click', () => checkUpdates(true));
 $('update-btn').addEventListener('click', async () => {
   if (!upd.rel || upd.busy) return;
+  if (upd.keyChanged) { window.open(upd.rel.url || upd.rel.page, '_blank'); return; }
   upd.busy = true;
   try {
     let r;
@@ -235,7 +275,10 @@ $('update-btn').addEventListener('click', async () => {
     }
     $('update-bar').classList.add('hidden');
     if (r === 'permission') { updMsg('Allow "Install unknown apps" for Machine Gunner, then tap INSTALL', true); $('update-btn').textContent = 'INSTALL'; }
-    else if (r === 'installing') { updMsg('Confirm the install in the dialog: the game restarts updated', true); $('update-btn').textContent = 'INSTALL'; }
+    else if (r === 'installing') {
+      updMsg('Confirm the install in the dialog: the game restarts updated', true);
+      $('update-btn').textContent = 'INSTALL';
+    }
   } catch (err) {
     $('update-bar').classList.add('hidden');
     updMsg('Download failed: tap to try again', true);

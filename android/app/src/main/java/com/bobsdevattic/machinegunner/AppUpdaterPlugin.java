@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -19,6 +20,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * In-game updater: reports the installed build, downloads a new APK from the
@@ -44,9 +46,33 @@ public class AppUpdaterPlugin extends Plugin {
             r.put("versionCode", code);
             r.put("versionName", pi.versionName);
             r.put("canInstall", canInstall());
+            r.put("signer", signer(ctx));
             call.resolve(r);
         } catch (PackageManager.NameNotFoundException e) {
             call.reject("No package info", e);
+        }
+    }
+
+    /** SHA-256 of the installed app's signing certificate (hex, upper case), or "" if unknown.
+     *  An update only installs over this copy if it is signed with the same certificate. */
+    @SuppressWarnings("deprecation")
+    private String signer(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Signature[] sigs;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageInfo pi = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                sigs = pi.signingInfo.getApkContentsSigners();
+            } else {
+                sigs = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+            }
+            if (sigs == null || sigs.length == 0) return "";
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02X", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
         }
     }
 
