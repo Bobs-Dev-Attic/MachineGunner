@@ -142,6 +142,11 @@ export class Audio {
     this._vocal({ f0: 135 * p, dur: 1.1, contour: [[0, 1.05], [0.25, 1.45], [1, 1.35]], formants: [[350, 800]],
       formantsEnd: [[760, 1200]], gain: 0.34 * v, pan, vibrato: 0.03, breath: 0.2, rasp: 0.4 });
   }
+  heave(v, pan, p = 1) {
+    // Strained grunt of a man shoving his weight against something: "hhnngh".
+    this._vocal({ f0: 118 * p, dur: 0.38 + Math.random() * 0.12, contour: [[0, 0.95], [0.3, 1.2], [1, 1.05]], formants: [[420, 900]],
+      gain: 0.3 * v, pan, vibrato: 0.02, breath: 0.35, rasp: 0.55 });
+  }
   panic(v, pan, p = 1) {
     for (let i = 0; i < 2; i++) {
       this._vocal({ f0: 190 * p, dur: 0.2, delay: i * 0.28, contour: [[0, 1.3], [0.4, 1.6], [1, 1.2]], formants: [[700, 1500]],

@@ -120,6 +120,7 @@ export class Jeep extends GroundVehicle {
     this.maxSpeed = 9 + Math.random() * 3;
     this.crashT = 0; this.stopped = false; this.dismounted = false;
     this.stuck = false; this.stuckT = 0; this.stuckFor = 0; this.boggedOnce = false;
+    this.pushers = []; this.waitT = 0; this.heaveT = 0;
     this.fireT = 2 + Math.random() * 2; this.burstN = 0; this.burstT = 0;
     const G = this.group;
     const body = this.mat(0x6b6a55), dark = this.mat(0x2b2a26), tire = lam(0x1a1a1a), seat = this.mat(0x4a3c2a);
@@ -212,19 +213,41 @@ export class Jeep extends GroundVehicle {
         _v2.set(-Math.sin(this.heading) * 3, 2.5, -Math.cos(this.heading) * 3);
         if (depth > 0.2) g.particles.splash(_v, 0.6); else g.particles.mud(_v, _v2, 3);
       }
-      if (this.stuckT > 1.8 && !this.dismounted) this.dismount();
-      // A lighter load and some rocking may get it out; a deep quagmire keeps it.
-      if (this.stuckT > this.stuckFor && depth < 0.35 && Math.random() < dt * (1 - mud) * 0.8) { this.stuck = false; this.group.rotation.z = 0; }
+      if (this.stuckT > 1.8 && !this.dismounted) this.dismount(true);
+      // A lighter load and some rocking may get it out; a deep quagmire keeps it. Men shoving at
+      // the back get it out much sooner, even from a stream bed.
+      const n = this.pushing();
+      if (n) {
+        this.heaveT += dt;
+        if (this.stuckT > Math.max(4, this.stuckFor * 0.3) && Math.random() < dt * (0.12 + n * 0.2) * (1 - mud * 0.45) * (depth > 0.35 ? 0.5 : 1)) this.free();
+      } else if (this.stuckT > this.stuckFor && depth < 0.35 && Math.random() < dt * (1 - mud) * 0.8) this.free();
+    } else if (this.waitT > 0) {
+      // Out of the hole: idle on firm ground while the pushers climb back aboard.
+      this.waitT -= dt;
+      this.speed = 0;
+      if (!this.pushers.some((e) => e.alive && e.state === 'remount')) this.waitT = 0;
+      if (this.waitT <= 0) this.releasePushers();
     }
     this.vel.set(Math.sin(this.heading) * this.speed, 0, Math.cos(this.heading) * this.speed);
     this.pos.addScaledVector(this.vel, dt);
     this.follow(1.4, 0.7);
-    if (this.stuck) this.group.position.y -= Math.min(0.25, this.stuckT * 0.05); // sinking in
+    if (this.stuck) {
+      this.group.position.y -= Math.min(0.25, this.stuckT * 0.05); // sinking in
+      // Each shove lurches it forward and lifts the rear a little.
+      const n = this.pushing();
+      if (n) {
+        const h = Math.max(0, Math.sin(this.heaveT * 2.4)) * Math.min(1, n / 2);
+        this.group.position.x += Math.sin(this.heading) * h * 0.22;
+        this.group.position.z += Math.cos(this.heading) * h * 0.22;
+        this.group.position.y += h * 0.06;
+        this.group.rotation.x += h * 0.05;
+      }
+    }
     if (this.stopped && !this.dismounted) this.dismount();
     for (const w of this.wheels) w.rotation.x += spin * dt / 0.36;
     // Bounce over rough ground.
     this.group.position.y += Math.abs(Math.sin(g.time * 13 + this.weave)) * 0.04 * clamp(this.speed / 8, 0, 1);
-    this.sound(this.stuck ? 1.3 : this.speed > 0.2 ? 1 : 0.45, this.stuck ? 0.5 + Math.sin(g.time * 3) * 0.15 : 0);
+    this.sound(this.stuck ? 1.3 : this.speed > 0.2 ? 1 : this.waitT > 0 ? 0.6 : 0.45, this.stuck ? 0.5 + Math.sin(g.time * 3) * 0.15 : 0);
 
     // The gunner works the pintle MG once in range.
     const gunner = this.rider('gunner');
@@ -247,19 +270,75 @@ export class Jeep extends GroundVehicle {
     }
   }
 
-  dismount() {
+  /** Passengers jump out: to fight on foot, or (`push`) to get behind a stuck jeep and shove. */
+  dismount(push = false) {
     this.dismounted = true;
+    let side = 1;
     for (const s of this.seats) {
-      if (s.role !== 'passenger' || !s.e || !s.e.alive) continue;
+      if (s.role !== 'passenger' || !s.e || !s.e.alive || s.e.vehicle !== this) continue;
       const e = s.e;
       e.vehicle = null; e.seat = null;
       this.seatWorld(s, _v);
-      const side = s.x < 0 ? -1 : 1;
-      e.pos.set(_v.x + Math.cos(this.heading) * side * 1.1, 0, _v.z - Math.sin(this.heading) * side * 1.1);
+      const out = s.x < 0 ? -1 : 1;
+      e.pos.set(_v.x + Math.cos(this.heading) * out * 1.1, 0, _v.z - Math.sin(this.heading) * out * 1.1);
       e.pos.y = heightAt(e.pos.x, e.pos.z);
       e.state = 'advance'; e.stateT = 0.5 + Math.random();
+      if (push) {
+        e.state = 'push'; e.pushJeep = this; e.pushSeat = s; e.pushSide = side; e.pushAt = false;
+        this.pushers.push(e); side = -side;
+      }
       this.game.startJump(e);
     }
+    if (this.pushers.length && !this.game.pushTip) {
+      this.game.pushTip = true; // once a battle
+      this.game.notify('Jeep crew pushing it out of the mud', 'info');
+    }
+  }
+
+  /** Pushers in place behind the jeep and shoving. */
+  pushing() {
+    let n = 0;
+    for (const e of this.pushers) if (e.alive && e.state === 'push' && e.pushAt) n++;
+    return n;
+  }
+
+  /** Where a pusher stands: behind the tailgate, left or right of centre. */
+  pushSpot(side, out) {
+    const h = this.heading, fx = Math.sin(h), fz = Math.cos(h);
+    return out.set(this.pos.x - fx * 2.5 + fz * side * 0.42, 0, this.pos.z - fz * 2.5 - fx * side * 0.42);
+  }
+
+  free() {
+    this.stuck = false; this.group.rotation.z = 0; this.heaveT = 0;
+    // A last lurch out of the hole; the pushers go down in the muck or run to climb back aboard.
+    const g = this.game;
+    let waiting = false;
+    for (const e of this.pushers) {
+      if (!e.alive || e.state !== 'push') continue;
+      if (Math.random() < 0.25 * (0.4 + g.weather.mud)) { e.state = 'fall'; e.stateT = 0.4; e.stumble = true; e.pushJeep = null; continue; }
+      e.state = 'remount'; waiting = true;
+    }
+    if (waiting) { this.waitT = 7; this.speed = 0; }
+    else this.releasePushers();
+  }
+
+  /** Anyone not back in his seat by now carries on on foot. */
+  releasePushers() {
+    for (const e of this.pushers) {
+      if (e.alive && (e.state === 'push' || e.state === 'remount')) { e.state = 'advance'; e.stateT = 1; }
+      e.pushJeep = null;
+    }
+    this.pushers = [];
+    this.dismounted = !this.seats.some((s) => s.role === 'passenger' && s.e && s.e.alive && s.e.vehicle === this);
+  }
+
+  /** A pusher reached his seat again. */
+  remount(e) {
+    const s = e.pushSeat;
+    if (!s || (s.e && s.e !== e && s.e.alive && s.e.vehicle === this)) { e.state = 'advance'; e.pushJeep = null; return; }
+    s.e = e; e.vehicle = this; e.seat = s; e.state = 'ride'; e.pushJeep = null; e.jumpT = 0;
+    this.pushers = this.pushers.filter((p) => p !== e);
+    this.dismounted = false;
   }
 
   onBullet(part, point, dir, byPlayer) {

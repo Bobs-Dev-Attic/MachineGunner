@@ -127,7 +127,10 @@ the sounds are made with WebAudio.
   throw up water; you can hear the stream.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
-  spinning, mud flying) so the passengers have to fight on foot. Jeeps also get stuck in streams.
+  spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
+  push, heaving together at the tailgate (grunting, boots slipping) until it lurches free, and
+  climb back aboard. Two pushers get it out in seconds; shoot them, or pin them down, and the
+  jeep stays stuck. Anyone left behind when it drives off carries on on foot.
 - **Bogged tanks**: a tank crossing a shell crater, a stream bed or deep mud can lose its grip
   and sit churning in place, hull settling and rocking. Its gun still works (and reaches a
   little further, since it has nothing else to do), but it is a fixed target for your

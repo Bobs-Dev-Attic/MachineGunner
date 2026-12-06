@@ -238,6 +238,13 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
     P.lTh = -1.45; P.rTh = -1.45; P.lKn = 1.45; P.rKn = 1.45;
     P.lSh = [-0.8, 0, 0.15]; P.rSh = [-0.8, 0, -0.15]; P.lEl = -0.7; P.rEl = -0.7;
     P.rifle = [0.15, 0.25, 0.3, -1.1, 0, 0.3];
+  } else if (pose === 'push') {
+    // Shoulder down against the back of a stuck vehicle, legs driving; heaves in rhythm.
+    const h = Math.max(0, s);
+    P.hipsY = 0.78 - h * 0.05; P.spineX = 0.85 + h * 0.12; P.neckX = -0.75;
+    P.lTh = -0.75 - h * 0.15; P.lKn = 1.0; P.rTh = 0.55 + h * 0.2; P.rKn = 0.2 + h * 0.15;
+    P.lSh = [-2.05 - h * 0.1, 0, 0.25]; P.rSh = [-2.05 - h * 0.1, 0, -0.25]; P.lEl = -0.55 + h * 0.3; P.rEl = -0.55 + h * 0.3;
+    P.rifle = [0.15, 0.3, -0.2, -1.4, 0, 0.4]; // slung
   } else if (pose === 'mg') {
     // Kneeling behind a machine gun, both hands on the grips.
     P.hipsY = 0.56; P.spineX = 0.25; P.neckX = -0.15;
@@ -253,7 +260,7 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   // ---- wounds layered over upright poses
   if (inj && P.hipsRX === 0 && pose !== 'spin') {
     const upright = pose !== 'stagger';
-    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump'))) && upright && pose !== 'drag' && pose !== 'treat') {
+    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump'))) && upright && pose !== 'drag' && pose !== 'treat' && pose !== 'push') {
       // Empty-handed: pump the arms while running, hands up otherwise.
       if (pose === 'run' || pose === 'jump') { P.lSh = [s * 0.9, 0, 0.15]; P.rSh = [-s * 0.9, 0, -0.15]; P.lEl = -1.3; P.rEl = -1.3; }
       else { P.lSh = [-1.2, 0, 0.3]; P.rSh = [-1.2, 0, -0.3]; P.lEl = -1.4; P.rEl = -1.4; }

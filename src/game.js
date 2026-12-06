@@ -1183,7 +1183,7 @@ export class Game {
       if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); this.score += 75; return; }
     }
 
-    const upright = !e.isMedic && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel');
+    const upright = !e.isMedic && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel' || e.state === 'push' || e.state === 'remount');
     // Fear breaks the timid: they turn and run.
     if (upright && e.fear > 0.35 + pe.courage * 1.5 && !e.crippled) {
       e.state = 'flee'; e.stateT = 3 + Math.random() * 4;
@@ -1236,6 +1236,41 @@ export class Game {
           } else if (dist < 45 && r < stopChance + 0.15 && pe.aggression < 0.6) { e.state = 'fall'; e.stateT = 0.45; } // crawl the last stretch
           else e.stateT = (2 + Math.random() * 3) * (0.6 + pe.aggression);
         }
+        break;
+      }
+      case 'push': case 'remount': {
+        // Jeep crew getting their stuck jeep out: shoulders to the tailgate, then back aboard.
+        const v = e.pushJeep;
+        if (!v || !v.alive || v.wreck || v.stopped || (e.state === 'push' && !v.stuck)) { e.state = 'advance'; e.stateT = 1; e.pushJeep = null; break; }
+        if (e.state === 'remount') v.seatWorld(e.pushSeat, _w);
+        else v.pushSpot(e.pushSide, _w);
+        heading = _v2.set(_w.x - e.pos.x, 0, _w.z - e.pos.z);
+        const d = heading.length();
+        if (e.state === 'remount') {
+          if (d < 0.9) { v.remount(e); return; }
+          heading.normalize(); moveSpeed = e.speed * limp;
+          break;
+        }
+        if (d > 0.3 && !(e.pushAt && d < 0.7)) {
+          e.pushAt = false;
+          heading.normalize(); moveSpeed = Math.min(e.speed * limp, d * 3 + 0.6);
+          break;
+        }
+        // In place: lean in and heave together with the others.
+        e.pushAt = true;
+        heading.set(Math.sin(v.heading), 0, Math.cos(v.heading));
+        faceDir = _v.copy(heading);
+        e.pos.x += (_w.x - e.pos.x) * Math.min(1, dt * 4); e.pos.z += (_w.z - e.pos.z) * Math.min(1, dt * 4);
+        pose = 'push'; rate = 7;
+        e.phase = v.heaveT * 2.4 + e.pushSide * 0.25;
+        const peak = Math.sin(e.phase);
+        if (peak > 0.95 && !e.heaved) {
+          e.heaved = true;
+          if (Math.random() < 0.6) this.enemyVoice(e, 'heave');
+          if (this.weather.mud > 0.1 || waterLevel(e.pos.x, e.pos.z) > e.pos.y) {
+            this.particles.mud(_w2.set(e.pos.x, e.pos.y + 0.08, e.pos.z), _w.set(-heading.x * 2.5, 1.4, -heading.z * 2.5), 4);
+          }
+        } else if (peak < 0.5) e.heaved = false;
         break;
       }
       case 'aim': case 'kneel': {
