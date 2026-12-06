@@ -294,4 +294,43 @@ export class Audio {
       },
     };
   }
+  // ---- weather, flares, mortars
+  thunder(delay = 2) {
+    this._noise(3.5, { freq: 110, gain: 0.9, attack: 0.25, decay: 3.2, delay });
+    this._noise(1.2, { freq: 600, gain: 0.25, attack: 0.05, decay: 1.0, delay });
+    this._tone(42, 2.5, { gain: 0.35, slide: -10, delay });
+  }
+  flarePop() {
+    this._noise(0.3, { freq: 900, type: 'bandpass', q: 1, gain: 0.25, decay: 0.25 });
+    this._noise(1.4, { freq: 3000, type: 'bandpass', q: 2, gain: 0.08, attack: 0.1, decay: 1.3, delay: 0.1 });
+  }
+  /** Mortar firing: a hollow thump. */
+  mortarThump(dist, pan) {
+    const v = Math.max(0.08, 0.6 - dist / 220);
+    const delay = dist / 340;
+    this._noise(0.35, { freq: 220, gain: v, decay: 0.3, pan, delay });
+    this._tone(90, 0.25, { gain: v * 0.5, slide: -40, delay });
+  }
+  /** Falling round: a descending whistle just before impact. */
+  mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
+  /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */
+  ambience(kind) {
+    if (!this.ctx) return { set() {} };
+    const ctx = this.ctx;
+    const n = ctx.createBufferSource(); n.buffer = this.noise; n.loop = true;
+    const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
+    if (kind === 'rain') { f1.type = 'highpass'; f1.frequency.value = 1400; f2.type = 'lowpass'; f2.frequency.value = 7000; }
+    else { f1.type = 'bandpass'; f1.frequency.value = 380; f1.Q.value = 0.6; f2.type = 'lowpass'; f2.frequency.value = 900; }
+    const g = ctx.createGain(); g.gain.value = 0;
+    n.connect(f1); f1.connect(f2); f2.connect(g); g.connect(this.master);
+    if (kind === 'wind') {
+      // Gusts: slowly wandering filter frequency.
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13;
+      const lg = ctx.createGain(); lg.gain.value = 180;
+      lfo.connect(lg); lg.connect(f1.frequency); lfo.start();
+    }
+    n.start();
+    const base = kind === 'rain' ? 0.22 : 0.3;
+    return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
+  }
 }

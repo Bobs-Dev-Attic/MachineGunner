@@ -21,7 +21,12 @@ const hud = {
   update(g) {
     setStyle('hp', 'width', Math.min(100, g.health) + '%');
     setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
-    setText('wave', `WAVE ${Math.max(1, g.wave)}`);
+    const cond = g.inBreak ? '' : g.weather.label();
+    setText('wave', cond ? `WAVE ${Math.max(1, g.wave)} · ${cond}` : `WAVE ${Math.max(1, g.wave)}`);
+    const night = g.weather.cur.night > 0.5;
+    if (cache.night !== night) { cache.night = night; $('flare-btn').classList.toggle('hidden', !night); }
+    setText('flare-n', String(g.weather.flareStock));
+    $('flare-btn').classList.toggle('empty', g.weather.flareStock <= 0);
     setText('kills', `KILLS ${g.kills}`);
     setText('score', g.score.toLocaleString());
     setText('ammo-n', g.reloading > 0 ? '...' : String(g.ammo));
@@ -120,6 +125,7 @@ function pause(p) {
   if (!running || game.over) return;
   paused = p;
   game.firing = false;
+  if (p) game.weather.mute();
   $('pause').classList.toggle('hidden', !p);
   $('hud').classList.toggle('hidden', p);
   if (!p && !isTouch) canvas.requestPointerLock?.();
@@ -129,7 +135,7 @@ $('retry-btn').addEventListener('click', start);
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
 $('quit-btn').addEventListener('click', () => {
-  running = false; paused = false; game.reset();
+  running = false; paused = false; game.reset(); game.weather.update(0); game.weather.mute();
   $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
   $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
 });
@@ -183,6 +189,7 @@ const tapBtn = (id, fn) => {
 tapBtn('reload-btn', () => game.reload());
 tapBtn('arty-btn', () => game.callArtillery());
 tapBtn('zoom-btn', () => game.toggleZoom());
+tapBtn('flare-btn', () => game.fireFlare());
 for (const el of stEls) tapBtn(el, () => game.switchStation(+el.dataset.i));
 
 // ---------------------------------------------------------------- mouse/keyboard input
@@ -205,6 +212,7 @@ window.addEventListener('keydown', (e) => {
   if (!running) return;
   if (e.code === 'KeyR') game.reload();
   if (e.code === 'KeyF') game.callArtillery();
+  if (e.code === 'KeyG') game.fireFlare();
   if (e.code === 'Space') game.firing = true;
   if (e.code === 'KeyP') pause(!paused);
   if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') game.switchStation(+e.code.slice(5) - 1);

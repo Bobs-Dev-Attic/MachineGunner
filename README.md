@@ -76,9 +76,26 @@ the sounds are made with WebAudio.
 - **Aircraft** (from wave 3) dive on a nest and strafe it; impacts walk across the ground
   toward the guns. From wave 5 some drop a bomb. Shoot them down (the gun elevates high
   enough) and they trail smoke and crash. Engines are heard with a Doppler shift.
+- **Weather** changes between waves: clear, rain (streaking rain, lightning and thunder,
+  a rain hiss), fog (thick haze that hides the field past a few dozen metres) and snow
+  (drifting flakes, a whitened field, wind). Bad weather cuts visibility, which makes
+  everyone miss more and shortens how far your crews can pick out targets.
+  The current conditions show next to the wave number.
+- **Night battles** (from wave 3; every fourth wave, sometimes others): the field goes
+  dark and only muzzle flashes, tracers and fires show where the enemy is.
+  Fire a **FLARE** (3 per night wave) to light the ground for about 20 seconds.
+  It goes up ahead of where you're aiming and drifts down swinging its shadows.
+  Your crews put up flares of their own now and then when the enemy closes in.
+- **Mortar teams** (from wave 3): a two-man crew runs out to a spot 70–85 m away,
+  sets up a tube and lobs bombs at a nest. You hear the thump and a whistle before each
+  one lands. Like the tanks, they range in: early rounds land wide and later ones creep
+  closer, worse in poor visibility. Kill either man to slow the fire rate; kill both to
+  silence the tube. Suppressing fire pins them down. Veteran crews go after deployed mortars
+  first, but a dug-in crew at that range is hard to hit. Mortars pull out with the tanks
+  once the assault is beaten.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
-R reload, F artillery, 1/2/3 or Q/E switch nests, P pause.
+R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, P pause.
 
 ## Development
 ```bash
@@ -111,6 +128,7 @@ The app runs fullscreen in landscape (immersive mode, screen kept on). See `Main
 | --- | --- |
 | `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
 | `src/stations.js` | The three nests: crews (skill, experience, nerve), AI gunners, loaders, damage and death |
+| `src/weather.js` | Weather presets, day/night lighting, rain and snow particles, lightning, flares, ambience |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `src/terrain.js` | Height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |

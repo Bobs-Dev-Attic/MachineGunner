@@ -13,7 +13,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   // Overcast late-afternoon sky.
   scene.background = new THREE.Color(0x9aa6a8);
   scene.fog = new THREE.Fog(0x9aa6a8, 70, 280);
-  scene.add(new THREE.HemisphereLight(0xd8dccf, 0x4a4433, 1.4));
+  const hemi = new THREE.HemisphereLight(0xd8dccf, 0x4a4433, 1.4);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b8, 1.6);
   sun.position.set(-40, 60, -30);
   scene.add(sun);
@@ -209,7 +210,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   return {
-    props, wrecks,
+    props, wrecks, hemi, sun, smokeMat,
     update(t) {
       for (const m of smokes) {
         m.position.x = m.userData.base.x + Math.sin(t * 0.3 + m.userData.k * 0.7) * 0.8;

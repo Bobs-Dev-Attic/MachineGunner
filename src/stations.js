@@ -138,15 +138,18 @@ export class Station {
   pickTarget() {
     const game = this.game, c = this.crew;
     let best = null, bestScore = 0;
+    // What he can actually see: darkness (unless a flare is up), fog and rain cut his range.
+    const range = 30 + 105 * game.weather.visibility;
     for (const e of game.enemies) {
       if (!e.alive || e.isMedic || e.state === 'dragged') continue; // they leave stretcher parties alone
       const d = _v.copy(e.pos).sub(this.mount).length();
-      if (d > 135) continue;
+      if (d > range) continue;
       const ly = this.localYaw(e.pos);
       if (Math.abs(ly) > YAW_ARC) continue;
       let s = 100 / (d + 6);
       if (d < 25) s *= 1 + c.exp * 1.5;                       // veterans deal with whoever is closest to the wire
       if (e.weapon === 'flamer') s *= 1 + c.exp * 2.5;
+      if (e.team && e.team.deployed) s *= 1 + c.exp * 2;                        // old hands know to silence a mortar
       if (e.grenadier) s *= 1 + c.exp * 1.2;
       if (e.officer) s *= 1 + c.exp;
       if (e.vehicle && e.seat && e.seat.role === 'gunner') s *= 1.5 + c.exp;
@@ -160,7 +163,7 @@ export class Station {
     for (const p of game.planes) {
       if (!p.alive) continue;
       const d = p.pos.distanceTo(this.mount);
-      if (d > 120 || p.pos.z > this.mount.z + 5) continue;
+      if (d > Math.min(120, range + 20) || p.pos.z > this.mount.z + 5) continue;
       if (Math.abs(this.localYaw(p.pos)) > YAW_ARC) continue;
       const s = (60 / (d + 10)) * (0.6 + c.exp);
       if (s > bestScore) { bestScore = s; best = { plane: p }; }
@@ -305,7 +308,9 @@ export class Station {
     g.muzzle.getWorldPosition(_v);
     g.muzzle.getWorldQuaternion(_q);
     _d.set(0, 0, -1).applyQuaternion(_q);
-    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01;
+    // Dug-in mortar crews at long range and anything in poor light are hard to hit.
+    const t = this.target;
+    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008;
     _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
     _d.normalize();
     const origin = _v.clone();
