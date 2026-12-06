@@ -148,6 +148,9 @@ export class Station {
     let best = null, bestScore = 0;
     // What he can actually see: darkness (unless a flare is up), fog and rain cut his range.
     const range = 30 + 105 * game.weather.visibility;
+    const runners = game.runners.filter((r) => r.alive && r.st !== this);
+    const cover = runners.length > 0;
+    const nearRunner = (e) => runners.some((r) => Math.abs(r.pos.x - e.pos.x) < 35 && e.pos.z < r.pos.z);
     for (const e of game.enemies) {
       if (!e.alive || e.isMedic || e.state === 'dragged') continue; // they leave stretcher parties alone
       if (e.team && e.team.kind === 'sniper' && e.state === 'mortarCrew' && !(e.team.revealT > 0)) continue; // a hidden sniper shows only when he fires
@@ -165,8 +168,11 @@ export class Station {
       if (e.prone) s *= 0.55;
       if (e.state === 'flee') s *= 0.4 + (1 - c.exp) * 0.6;   // experienced men don't waste rounds on runners
       if (this.target && this.target.e === e) s *= 1.35;     // stick with the current target
+      // Covering fire: whoever is shooting at one of our replacements gets hosed first.
+      if (cover && e.runTarget && e.runTarget.alive) s *= 3 + c.exp * 3;
+      else if (cover && nearRunner(e)) s *= 1.5 + c.exp;
       s *= 1 + (Math.random() - 0.5) * (1 - c.skill) * 1.6;
-      if (s > bestScore) { bestScore = s; best = { e }; }
+      if (s > bestScore) { bestScore = s; best = { e, cover: cover && (e.runTarget && e.runTarget.alive || nearRunner(e)) }; }
     }
     // Dogs: fast and hard to hit, but deadly once over the sandbags. Close ones come first.
     for (const d of game.dogs) {
@@ -286,7 +292,18 @@ export class Station {
     this.pitchObj.rotation.x = this.pitch + this.err.y;
 
     // Burst discipline: veterans fire short bursts and let the barrel cool; recruits hold the trigger.
-    const heatLimit = 0.5 + (1 - c.exp) * 0.48;
+    // Covering a replacement: long sweeping bursts, barrel be damned.
+    const covering = !!(this.target && this.target.cover);
+    if (covering) {
+      // One call per replacement, from the first nest to open up.
+      const r = game.runners.find((x) => x.alive && x.st !== this && !x.covered);
+      if (r) {
+        r.covered = true;
+        const n = this.name.toLowerCase();
+        game.notify(`${n[0].toUpperCase() + n.slice(1)} giving covering fire`, 'info');
+      }
+    }
+    const heatLimit = covering ? 0.9 : 0.5 + (1 - c.exp) * 0.48;
     const canFire = this.target && onTarget && this.reloading === 0 && !this.overheated && this.ammo > 0;
     if (this.burst > 0 && canFire) {
       this.fireAcc += dt * AI_RATE;
@@ -296,12 +313,13 @@ export class Station {
         if (this.ammo <= 0) { this.reloading = 3.6 - c.skill; this.burst = 0; }
         if (this.heat > heatLimit) this.burst = 0;
       }
-      if (this.burst <= 0) this.pauseT = 0.35 + c.exp * 0.6 + Math.random() * 0.5;
+      if (this.burst <= 0) this.pauseT = covering ? 0.25 + Math.random() * 0.3 : 0.35 + c.exp * 0.6 + Math.random() * 0.5;
     } else {
       this.fireAcc = Math.min(1, this.fireAcc);
       this.pauseT -= dt;
       if (this.pauseT <= 0 && canFire && this.heat < heatLimit - 0.1) {
-        this.burst = Math.round(c.exp > 0.6 ? 5 + Math.random() * 5 : c.exp > 0.3 ? 8 + Math.random() * 8 : 12 + Math.random() * 18);
+        this.burst = covering ? Math.round(16 + Math.random() * 14)
+          : Math.round(c.exp > 0.6 ? 5 + Math.random() * 5 : c.exp > 0.3 ? 8 + Math.random() * 8 : 12 + Math.random() * 18);
       }
     }
     if (this.overheated) this.burst = 0;
@@ -330,7 +348,9 @@ export class Station {
     _d.set(0, 0, -1).applyQuaternion(_q);
     // Dug-in mortar crews at long range and anything in poor light are hard to hit.
     const t = this.target;
-    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008;
+    const cov = !!(t && t.cover);
+    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008
+      + (cov ? 0.008 : 0); // sweeping the area rather than picking off one man
     _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
     _d.normalize();
     const origin = _v.clone();
@@ -339,6 +359,8 @@ export class Station {
     const end = hit ? hit.point : _v2.copy(origin).addScaledVector(_d, 250);
     if (this.shot % 3 === 0) game.spawnTracer(origin, end);
     game.resolveHit(hit, _d.clone(), origin, this);
+    // Rounds cracking overhead pin men down; covering fire is meant to do just that.
+    game.suppressNear(origin, _d, hit ? hit.distance : 250, cov ? 2.2 : 0.8, cov ? 4.5 : 3);
     const pd = this.mount.distanceTo(game.playerPos);
     if (this.shot % 2 === 0 || pd < 40) game.audio.mgDistant(pd, game.panOf(this.mount));
   }

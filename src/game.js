@@ -819,14 +819,15 @@ export class Game {
     if (ud.body && ud.ragdoll && !ud.ragdoll.frozen) ud.ragdoll.applyImpulseAt(ud.body, _v.copy(dir).multiplyScalar(18), p);
   }
 
-  suppressNear(origin, dir, dist) {
+  /** Rounds cracking past make men keep their heads down. `k` scales it, `r` is the reach in m. */
+  suppressNear(origin, dir, dist, k = 1, r = 3) {
     for (const e of this.enemies) {
       if (!e.alive) continue;
       _v.copy(e.pos); _v.y += 0.9;
       const along = _v2.copy(_v).sub(origin).dot(dir);
-      if (along < 0 || along > dist + 3) continue;
+      if (along < 0 || along > dist + r) continue;
       const d2 = _v2.copy(origin).addScaledVector(dir, along).distanceToSquared(_v);
-      if (d2 < 9) e.suppress += 0.25;
+      if (d2 < r * r) e.suppress += 0.25 * k;
     }
   }
 
@@ -1716,6 +1717,7 @@ export class Game {
 
   /** Maybe pick a replacement on his way up as this rifleman's target. */
   pickRunner(e) {
+    if (e.suppress > 1.2) return null; // pinned down by covering fire
     let best = null, bd = e.weapon === 'smg' ? 45 : 130;
     for (const r of this.runners) {
       if (!r.alive) continue;

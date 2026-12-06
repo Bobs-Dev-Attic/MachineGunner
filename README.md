@@ -68,6 +68,11 @@ the sounds are made with WebAudio.
     take shots at him, especially once the nest has gone quiet: a hit drops him for a moment
     and he limps on slower; a second usually kills him. Near misses and shells landing nearby
     make him hit the dirt; a close shell kills him. Then another is sent.
+  - **Covering fire**: while a replacement is on his way, the other manned nests switch to the
+    men shooting at him (and those in the ground ahead of him) and hose the area with long,
+    sweeping bursts. Rounds cracking past pin men down; a pinned rifleman will not take a shot
+    at the runner. The mini map shows covering fire as blue streaks. Your own bursts suppress
+    too, so you can cover him yourself.
 - **Medics** (white armband, unarmed, worth no points) run out for men who are down and
   can't get back on their own, dress the wound, then drag them back to their lines by the
   collar. Shoot either man and the stretcher party falls apart. Your crews leave them alone.

@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.12.2
+- Our nests give covering fire for replacements: they switch to the riflemen shooting at him and hose the area with long bursts, pinning them down. Pinned men don't shoot at the runner. Shown on the mini map as blue streaks.
+
 ## 0.12.1
 - Enemy riflemen shoot at replacements running up to the nests, more often once a nest has gone quiet. A wounded runner goes down, then limps on; a second hit usually kills him, and another is sent.
 

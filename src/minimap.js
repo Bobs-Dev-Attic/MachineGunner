@@ -182,6 +182,15 @@ export class Minimap {
       c.beginPath(); c.moveTo(0, k); c.lineTo(-k * 0.8, -k * 0.6); c.lineTo(0, -k * 0.2); c.lineTo(k * 0.8, -k * 0.6); c.closePath(); c.fill();
       c.restore();
     }
+    // Covering fire: a blue streak from each nest to whoever it is pinning down.
+    for (const n of g.stations) {
+      const tg = n.target;
+      if (!tg || !tg.cover || !tg.e || !tg.e.alive || !n.crew.alive || n.isPlayer || n.burst <= 0) continue;
+      c.strokeStyle = `rgba(140,200,255,${(0.3 + Math.random() * 0.35).toFixed(2)})`; c.lineWidth = 1.2; c.setLineDash([5, 4]);
+      c.lineDashOffset = -t * 40;
+      c.beginPath(); c.moveTo(this.px(n.pos.x), this.pz(n.pos.z)); c.lineTo(this.px(tg.e.pos.x), this.pz(tg.e.pos.z)); c.stroke();
+      c.setLineDash([]); c.lineDashOffset = 0;
+    }
     // Friendly reinforcements: blue, with a ring, on their way up to a silent nest.
     for (const r of g.runners) {
       if (!r.alive) continue;
