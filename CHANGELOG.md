@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.10.3
+- Jeeps take damage where you hit them. Shoot the bonnet and the engine starts smoking, coughs and loses power, then dies in black smoke; the jeep rolls to a stop and may catch fire.
+- Shoot the back (or the jerrycan on the tailgate) and the fuel tank leaks, may catch light, and finally explodes: a fireball, a small blast wave that kills men close by, burning petrol and a column of smoke.
+- A jeep riddled with bullets burns and its crew bail out before the fuel cooks off.
+
 ## 0.10.2
 - Jeep crews push their stuck jeep out of the mud: passengers jump down, put their shoulders to the tailgate and heave until it comes free, then climb back aboard. Pushers are standing targets, and heavy fire sends them diving for cover.
 

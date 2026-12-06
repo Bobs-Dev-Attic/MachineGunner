@@ -121,6 +121,9 @@ export class Jeep extends GroundVehicle {
     this.crashT = 0; this.stopped = false; this.dismounted = false;
     this.stuck = false; this.stuckT = 0; this.stuckFor = 0; this.boggedOnce = false;
     this.pushers = []; this.waitT = 0; this.heaveT = 0;
+    // Separate damage: the engine under the bonnet and the fuel at the back.
+    this.engineHp = 70; this.fuelHp = 70; this.engineDead = false; this.leaking = false;
+    this.burning = false; this.cookT = 0; this.smokeAcc = 0; this.dripAcc = 0; this.sputterT = 0;
     this.fireT = 2 + Math.random() * 2; this.burstN = 0; this.burstT = 0;
     const G = this.group;
     const body = this.mat(0x6b6a55), dark = this.mat(0x2b2a26), tire = lam(0x1a1a1a), seat = this.mat(0x4a3c2a);
@@ -131,6 +134,7 @@ export class Jeep extends GroundVehicle {
     box(0.5, 0.3, 0.45, seat, 0.35, 1.03, 0.1, G); box(0.5, 0.3, 0.45, seat, -0.35, 1.03, 0.1, G);
     box(1.3, 0.3, 0.5, seat, 0, 1.03, -0.85, G);
     cyl(0.33, 0.33, 0.18, 8, tire, 0, 1.05, -1.78, G).rotation.x = Math.PI / 2;  // spare wheel
+    box(0.34, 0.46, 0.18, this.mat(0x4d5236), 0.55, 1.0, -1.8, G, 'fuel', this); // jerrycan on the tailgate
     this.wheels = [];
     for (const [wx, wz] of [[-0.82, 1.15], [0.82, 1.15], [-0.82, -1.1], [0.82, -1.1]]) {
       const w = cyl(0.36, 0.36, 0.24, 8, tire, wx, 0.36, wz, G, 'wheel', this);
@@ -165,10 +169,17 @@ export class Jeep extends GroundVehicle {
 
   update(dt) {
     if (this.wreck) { this.updateWreck(dt); return; }
+    this.updateDamage(dt);
+    if (!this.alive) return;
     const g = this.game, t = this.target;
     if (t.overrun) this.target = g.pickStation(this.pos);
     const driver = this.rider('driver');
-    if (!driver && !this.stopped && this.crashT <= 0) {
+    if (this.engineDead && !this.stopped) {
+      // Engine gone: it rolls to a stop and the passengers get out.
+      this.speed = Math.max(0, this.speed - dt * 4);
+      this.stuck = false;
+      if (this.speed < 0.3) { this.speed = 0; this.stopped = true; }
+    } else if (!driver && !this.stopped && this.crashT <= 0) {
       // Driver hit: the jeep swerves off line and stalls.
       this.crashT = 1.4; this.swerve = (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.8);
     }
@@ -177,7 +188,7 @@ export class Jeep extends GroundVehicle {
       this.heading += this.swerve * dt * clamp(this.speed / 6, 0, 1);
       this.speed = Math.max(0, this.speed - dt * 7);
       if (this.speed < 0.5) { this.crashT = 0; this.stopped = true; this.speed = 0; }
-    } else if (!this.stopped) {
+    } else if (!this.stopped && !this.engineDead) {
       const tx = this.target.pos.x + this.lane, tz = this.target.pos.z - this.stopDist;
       const dx = tx - this.pos.x, dz = tz - this.pos.z;
       const rem = Math.hypot(dx, dz);
@@ -247,7 +258,7 @@ export class Jeep extends GroundVehicle {
     for (const w of this.wheels) w.rotation.x += spin * dt / 0.36;
     // Bounce over rough ground.
     this.group.position.y += Math.abs(Math.sin(g.time * 13 + this.weave)) * 0.04 * clamp(this.speed / 8, 0, 1);
-    this.sound(this.stuck ? 1.3 : this.speed > 0.2 ? 1 : this.waitT > 0 ? 0.6 : 0.45, this.stuck ? 0.5 + Math.sin(g.time * 3) * 0.15 : 0);
+    this.sound(this.engineDead ? 0 : this.stuck ? 1.3 : this.speed > 0.2 ? 1 : this.waitT > 0 ? 0.6 : 0.45, this.stuck ? 0.5 + Math.sin(g.time * 3) * 0.15 : 0);
 
     // The gunner works the pintle MG once in range.
     const gunner = this.rider('gunner');
@@ -343,23 +354,136 @@ export class Jeep extends GroundVehicle {
 
   onBullet(part, point, dir, byPlayer) {
     const g = this.game;
+    if (!this.alive) return;
     g.particles.spark(point);
     if (Math.random() < 0.2) g.audio.ricochet(point.distanceTo(g.playerPos), g.panOf(point));
-    this.hp -= part === 'engine' ? 11 : part === 'wheel' ? 4 : 6;
+    this.byPlayer = this.byPlayer || byPlayer;
+    // Rounds into the back of the tub go through the fuel too.
+    const rear = part === 'body' && this.group.worldToLocal(_v.copy(point)).z < -0.9;
+    if (part === 'engine') this.damageEngine(8 + Math.random() * 4);
+    if (part === 'fuel' || rear) this.damageFuel(part === 'fuel' ? 13 + Math.random() * 4 : 5 + Math.random() * 3, point);
+    this.hp -= part === 'engine' ? 7 : part === 'wheel' ? 4 : part === 'fuel' ? 3 : 6;
     if (part === 'engine' && Math.random() < 0.3) g.particles.plume(point, 0.4, 0x444038);
-    if (this.hp <= 0) this.destroy(byPlayer);
+    if (this.alive && this.hp <= 0) this.knockOut('riddled');
   }
 
   onBlast(center, radius, power) {
     const d = center.distanceTo(this.pos);
-    if (d < radius * 1.6) { this.hp -= power * 32 * (1 - d / (radius * 1.6)); if (this.hp <= 0) this.destroy(false); }
+    if (d >= radius * 1.6) return;
+    const k = power * (1 - d / (radius * 1.6));
+    this.hp -= k * 32;
+    if (this.hp <= 0) { this.destroy(false); return; }
+    // A near miss can still wreck the engine or hole the tank.
+    this.damageEngine(k * 4 * Math.random());
+    this.damageFuel(k * 3 * Math.random(), this.pos);
   }
 
-  destroy(byPlayer) {
+  /** Engine hits: steam and smoke, then a coughing engine that loses power, then it dies. */
+  damageEngine(n) {
+    if (this.engineDead || !this.alive) return;
+    this.engineHp -= n;
+    const g = this.game;
+    if (this.engineHp <= 0) {
+      this.engineDead = true;
+      g.notify('Jeep engine knocked out', 'good');
+      g.score += this.byPlayer ? 150 : 40;
+      // Oil on the hot block: often the bonnet catches.
+      if (Math.random() < 0.45) this.ignite(10 + Math.random() * 8);
+    }
+  }
+
+  /** Fuel hits: the tank leaks, may catch fire, and with enough holes goes up. */
+  damageFuel(n, point) {
+    if (!this.alive || n <= 0) return;
+    this.fuelHp -= n;
+    const g = this.game;
+    if (!this.leaking && this.fuelHp < 40) { this.leaking = true; g.notify('Jeep fuel tank holed: it is leaking', 'good'); }
+    if (this.fuelHp <= 0) { this.destroy(this.byPlayer, 'fuel'); return; }
+    // A hot round into leaking petrol can light it.
+    if (this.leaking && !this.burning && Math.random() < 0.12) this.ignite(3 + Math.random() * 4);
+  }
+
+  /** On fire: the crew bail out and it cooks off after `t` seconds unless the fuel goes first. */
+  ignite(t) {
+    if (this.burning || !this.alive) return;
+    this.burning = true; this.cookT = t;
+    if (!this.engineDead) { this.engineDead = true; }
+    this.bail();
+    this.game.notify('Enemy jeep on fire', 'good');
+  }
+
+  /** Everyone gets out, driver and gunner too. */
+  bail() {
+    const g = this.game;
+    this.dismount();
+    this.stopped = true; this.stuck = false;
+    this.releasePushers();
+    for (const s of this.seats) {
+      if (!s.e || !s.e.alive || s.e.vehicle !== this) continue;
+      const e = s.e;
+      e.vehicle = null; e.seat = null;
+      this.seatWorld(s, _v);
+      const out = s.x < 0 ? -1 : s.x > 0 ? 1 : Math.random() < 0.5 ? -1 : 1;
+      e.pos.set(_v.x + Math.cos(this.heading) * out * 1.2, 0, _v.z - Math.sin(this.heading) * out * 1.2);
+      e.pos.y = heightAt(e.pos.x, e.pos.z);
+      e.state = 'advance'; e.stateT = 0.5 + Math.random();
+      g.startJump(e);
+    }
+  }
+
+  /** Bullets alone wrecked it: no big bang, it catches fire and burns until the fuel cooks off. */
+  knockOut() {
+    this.engineDead = true;
+    this.ignite(4 + Math.random() * 5);
+  }
+
+  /** Smoke from a damaged engine, dripping or burning fuel, cook-off. Called every frame. */
+  updateDamage(dt) {
+    const g = this.game;
+    const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+    const eng = clamp(1 - this.engineHp / 70, 0, 1);
+    if (eng > 0.35 || this.burning) {
+      // Grey wisps, then a thick black column as the engine dies.
+      this.smokeAcc += dt * (this.burning ? 9 : 2 + eng * 7);
+      _v.set(this.pos.x + fx * 1.2, this.pos.y + 1.25, this.pos.z + fz * 1.2);
+      while (this.smokeAcc >= 1) {
+        this.smokeAcc--;
+        const dark = eng > 0.65 || this.burning;
+        g.particles.smoke.spawn(_v, { x: (Math.random() - 0.5) * 0.6 - this.vel.x * 0.3, y: 1.2 + Math.random() * 1.2, z: (Math.random() - 0.5) * 0.6 - this.vel.z * 0.3 },
+          0.25 + eng * 0.35 + Math.random() * 0.15, dark ? (Math.random() < 0.5 ? 0x26231f : 0x34302b) : (Math.random() < 0.5 ? 0x8d8a84 : 0xa9a59d), 2.4 + eng * 2.5);
+      }
+      if (this.burning) g.particles.burn(_v, 0.9);
+    }
+    if (this.leaking) {
+      // Petrol pouring from the back, catching light if it is burning.
+      this.dripAcc += dt * 6;
+      _v2.set(this.pos.x - fx * 1.75 + fz * 0.55, this.pos.y + 0.75, this.pos.z - fz * 1.75 - fx * 0.55);
+      while (this.dripAcc >= 1) {
+        this.dripAcc--;
+        g.particles.debris.spawn(_v2, { x: (Math.random() - 0.5) * 0.3, y: -0.5, z: (Math.random() - 0.5) * 0.3 }, 0.03, 0x6e6450, 0.6);
+      }
+      if (this.burning) g.particles.burn(_v2.setY(this.pos.y + 0.1), 0.8);
+    }
+    // A sick engine coughs and loses power.
+    if (!this.engineDead && eng > 0.6 && (this.sputterT -= dt) <= 0) {
+      this.sputterT = 0.4 + Math.random() * 1.2;
+      this.speed *= 0.75;
+      _v.set(this.pos.x - fx * 1.9, this.pos.y + 0.45, this.pos.z - fz * 1.9);
+      g.particles.smoke.spawn(_v, { x: -fx, y: 0.5, z: -fz }, 0.3, 0x1e1c1a, 1.5); // backfire puff
+    }
+    if (this.burning) {
+      this.cookT -= dt;
+      this.fuelHp -= dt * 4; // the fire works on the tank
+      if (this.cookT <= 0 || this.fuelHp <= 0) this.destroy(this.byPlayer, 'fuel');
+    }
+  }
+
+  destroy(byPlayer, how = 'blast') {
     if (!this.alive) return;
     this.alive = false;
     const g = this.game;
     const c = this.pos.clone(); c.y += 1;
+    if (how === 'fuel') { this.fuelBlast(byPlayer); return; }
     g.particles.explosion(c, 1.3);
     // Fuel goes up and takes the crew with it.
     for (const s of this.seats) {
@@ -369,6 +493,40 @@ export class Jeep extends GroundVehicle {
     this.makeWreck({ x: 0.78, y: 0.45, z: 1.7 }, 700, { x: (Math.random() - 0.5) * 3, y: 5 + Math.random() * 3, z: (Math.random() - 0.5) * 3, spin: 5 });
     g.addFire(new THREE.Vector3(), 35, 1.0, 'fire', this.group);
     g.vehicleDestroyed(this, byPlayer ? 600 : 150, 'JEEP DESTROYED');
+  }
+
+  /** The petrol goes up: a fireball from the back, a small blast wave, burning fuel all around. */
+  fuelBlast(byPlayer) {
+    const g = this.game;
+    const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+    const c = new THREE.Vector3(this.pos.x - fx * 1.4, this.pos.y + 0.9, this.pos.z - fz * 1.4);
+    // Fireball: a rolling ball of flame climbing into black smoke.
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 5.5;
+      g.particles.flame.spawn(c, { x: Math.cos(a) * sp, y: 2.5 + Math.random() * 6, z: Math.sin(a) * sp }, 0.35 + Math.random() * 0.45,
+        Math.random() < 0.4 ? 0xffd060 : Math.random() < 0.6 ? 0xff8a2a : 0xff5418, 0.7 + Math.random() * 0.6);
+    }
+    for (let i = 0; i < 26; i++) {
+      g.particles.smoke.spawn({ x: c.x + (Math.random() - 0.5) * 2, y: c.y + 1 + Math.random() * 3, z: c.z + (Math.random() - 0.5) * 2 },
+        { x: (Math.random() - 0.5) * 2, y: 3 + Math.random() * 3, z: (Math.random() - 0.5) * 2 }, 0.9 + Math.random() * 0.9,
+        Math.random() < 0.6 ? 0x1c1a18 : 0x2e2a26, 5 + Math.random() * 4);
+    }
+    // Anyone still aboard dies in it; the blast (smaller than a shell, but incendiary) does the rest.
+    for (const s of this.seats) {
+      if (s.e && s.e.alive && s.e.vehicle === this) g.killEnemy(s.e, { explosion: { center: c, power: 9 }, burning: true });
+    }
+    g.explode(c, 3.4, 8, null, true);
+    // The jeep is flung up tail first.
+    this.makeWreck({ x: 0.78, y: 0.45, z: 1.7 }, 700, { x: fx * 1.5 + (Math.random() - 0.5) * 2, y: 6 + Math.random() * 3, z: fz * 1.5 + (Math.random() - 0.5) * 2, spin: 6 });
+    if (this.wreck) this.wreck.body.angularVelocity.set(-fz * 3 + (Math.random() - 0.5), (Math.random() - 0.5), fx * 3 + (Math.random() - 0.5));
+    g.addFire(new THREE.Vector3(), 45, 1.2, 'fire', this.group);
+    // Burning petrol splashed round the wreck.
+    for (let i = 0; i < 4; i++) {
+      const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 3;
+      const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+      if (waterLevel(x, z) < heightAt(x, z)) g.addFire(new THREE.Vector3(x, heightAt(x, z), z), 8 + Math.random() * 10, 0.5 + Math.random() * 0.4);
+    }
+    g.vehicleDestroyed(this, byPlayer ? 650 : 150, 'FUEL TANK EXPLODED');
   }
 }
 

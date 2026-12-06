@@ -131,6 +131,12 @@ the sounds are made with WebAudio.
   push, heaving together at the tailgate (grunting, boots slipping) until it lurches free, and
   climb back aboard. Two pushers get it out in seconds; shoot them, or pin them down, and the
   jeep stays stuck. Anyone left behind when it drives off carries on on foot.
+- **Jeep damage**: the engine (bonnet) and fuel (back of the tub, jerrycan on the tailgate) take
+  hits separately. A shot-up engine smokes grey, then black, coughs and loses power, and dies:
+  the jeep rolls to a stop, the gunner keeps firing, and oil on the hot block may set it alight.
+  A holed fuel tank leaks petrol and can catch fire; enough hits and it explodes with a fireball,
+  a small blast wave (deadly within about 3 m, knocking men down further out), burning petrol on
+  the ground and black smoke. A burning jeep is abandoned and cooks off within a few seconds.
 - **Bogged tanks**: a tank crossing a shell crater, a stream bed or deep mud can lose its grip
   and sit churning in place, hull settling and rocking. Its gun still works (and reaches a
   little further, since it has nothing else to do), but it is a fixed target for your
