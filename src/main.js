@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars } from './stations.js';
+import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate } from './updater.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -131,6 +132,49 @@ function pause(p) {
   if (!p && !isTouch) canvas.requestPointerLock?.();
 }
 $('start-btn').addEventListener('click', start);
+
+// ---------------------------------------------------------------- updates
+const upd = { rel: null, busy: false, downloaded: false };
+function updMsg(text, isNew = false) { $('update-msg').textContent = text; $('update-msg').classList.toggle('new', isNew); }
+async function checkUpdates(manual) {
+  if (upd.busy) return;
+  const mine = await currentBuild();
+  updMsg(manual ? 'Checking…' : mine ? `Build ${mine}` : '');
+  try {
+    const rel = await latestRelease();
+    if (rel && rel.build > mine && (rel.url || !canSelfUpdate)) {
+      upd.rel = rel;
+      updMsg(`New version: build ${rel.build}${mine ? ` (you have ${mine})` : ''}`, true);
+      $('update-btn').textContent = canSelfUpdate ? 'DOWNLOAD & INSTALL' : 'GET IT';
+      $('update-btn').classList.remove('hidden');
+    } else updMsg(mine ? `Up to date · build ${mine}` : 'Up to date');
+  } catch (err) {
+    updMsg(manual ? 'Could not reach the update server' : (mine ? `Build ${mine}` : ''));
+  }
+}
+$('update-check').addEventListener('click', () => checkUpdates(true));
+$('update-btn').addEventListener('click', async () => {
+  if (!upd.rel || upd.busy) return;
+  upd.busy = true;
+  try {
+    let r;
+    if (upd.downloaded) r = await installDownloaded();
+    else {
+      $('update-bar').classList.remove('hidden');
+      updMsg(`Downloading build ${upd.rel.build}…`, true);
+      r = await downloadAndInstall(upd.rel, (f) => { $('update-bar').firstElementChild.style.width = `${Math.round(f * 100)}%`; });
+      if (canSelfUpdate) upd.downloaded = true;
+    }
+    $('update-bar').classList.add('hidden');
+    if (r === 'permission') { updMsg('Allow "Install unknown apps" for Machine Gunner, then tap INSTALL', true); $('update-btn').textContent = 'INSTALL'; }
+    else if (r === 'installing') { updMsg('Confirm the install in the dialog: the game restarts updated', true); $('update-btn').textContent = 'INSTALL'; }
+  } catch (err) {
+    $('update-bar').classList.add('hidden');
+    updMsg('Download failed: tap to try again', true);
+  }
+  upd.busy = false;
+});
+checkUpdates(false);
 $('retry-btn').addEventListener('click', start);
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));

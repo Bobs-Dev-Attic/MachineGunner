@@ -103,3 +103,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   .help { font-size: 11px; line-height: 1.4; } .brief { font-size: 12px; } .big { padding: 10px 30px; }
   #fire-btn { width: 100px; height: 100px; }
 }
+
+/* In-game updater on the title screen */
+#update { position: absolute; bottom: 10px; right: 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b8ab88; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+#update .small-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 1px; margin: 0; }
+#update-btn { border-color: #9fc16a; color: #cfe6a0; }
+#update-msg.new { color: #e8d7a8; font-weight: bold; }
+#update-bar { width: 140px; height: 6px; background: rgba(0,0,0,.5); border: 1px solid #6a6050; }
+#update-bar i { display: block; height: 100%; width: 0; background: #9fc16a; }
