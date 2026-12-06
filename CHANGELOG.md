@@ -4,7 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
-## 0.9.1
+## 0.9.2
+- Signed with a permanent key: from this build on, updates install in-game.
+  Older builds must be uninstalled once (this also clears saved progress).
+
+## 0.9.1 (build 11)
 - Version number and build shown on the home page; tap it for this changelog.
 - Updates show the new version and what changed.
 

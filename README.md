@@ -156,7 +156,7 @@ The app runs fullscreen in landscape (immersive mode, screen kept on). See `Main
 The game version lives in `package.json` (`version`) and is listed in [CHANGELOG.md](CHANGELOG.md).
 To ship a change: bump the version and add a section at the top of the changelog. CI numbers
 every build (`build-N`, the run number, which becomes the APK's `versionCode`), and the APK's
-`versionName` is the game version. The home page shows **v0.9.1 · build N**; tap it to read the
+`versionName` is the game version. The home page shows **vX.Y.Z · build N**; tap it to read the
 changelog. Each release is named `vX.Y.Z (build N)`, and its notes are that version's changelog
 section plus the signing key's fingerprint.
 
