@@ -45,9 +45,12 @@ export function heightAt(x, z) {
   return h;
 }
 
+let terrainGeo = null;
+const T = { minX: -140, maxX: 140, minZ: -230, maxZ: 50, es: 2.5 };
+
 export function createTerrain(scene, world, groundMaterial) {
   // ---- visual mesh: flat shaded, per-face colour jitter for low-poly look
-  const minX = -140, maxX = 140, minZ = -230, maxZ = 50, es = 2.5;
+  const { minX, maxX, minZ, maxZ, es } = T;
   const nx = Math.round((maxX - minX) / es), nz = Math.round((maxZ - minZ) / es);
   const positions = [], colors = [];
   const c1 = new THREE.Color(0x5b6b34), c2 = new THREE.Color(0x6e6239), c3 = new THREE.Color(0x4a3f2a);
@@ -81,6 +84,7 @@ export function createTerrain(scene, world, groundMaterial) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  terrainGeo = geo;
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   mesh.receiveShadow = true;
   scene.add(mesh);
@@ -122,4 +126,33 @@ export function raycastTerrain(origin, dir, maxDist = 250) {
     prevT = t;
   }
   return Infinity;
+}
+
+// Blacken the ground around an explosion (vertex colours of nearby cells).
+const scorchColor = new THREE.Color(0x221d17);
+export function scorch(x, z, r) {
+  if (!terrainGeo) return;
+  const { minX, minZ, maxX, maxZ, es } = T;
+  const nx = Math.round((maxX - minX) / es), nz = Math.round((maxZ - minZ) / es);
+  const i0 = Math.max(0, Math.floor((x - r - minX) / es)), i1 = Math.min(nx - 1, Math.floor((x + r - minX) / es));
+  const j0 = Math.max(0, Math.floor((z - r - minZ) / es)), j1 = Math.min(nz - 1, Math.floor((z + r - minZ) / es));
+  if (i0 > i1 || j0 > j1) return;
+  const col = terrainGeo.attributes.color, a = col.array;
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const cx = minX + (i + 0.5) * es, cz = minZ + (j + 0.5) * es;
+      const d = Math.hypot(cx - x, cz - z) / r;
+      if (d >= 1) continue;
+      const k = (1 - d) * (0.55 + Math.random() * 0.3);
+      const base = (i * nz + j) * 18;
+      for (let v = 0; v < 18; v += 3) {
+        a[base + v] += (scorchColor.r - a[base + v]) * k;
+        a[base + v + 1] += (scorchColor.g - a[base + v + 1]) * k;
+        a[base + v + 2] += (scorchColor.b - a[base + v + 2]) * k;
+      }
+    }
+  }
+  const start = (i0 * nz) * 18, end = ((i1 * nz) + nz) * 18;
+  if (col.addUpdateRange) { col.clearUpdateRanges(); col.addUpdateRange(start, end - start); }
+  col.needsUpdate = true;
 }

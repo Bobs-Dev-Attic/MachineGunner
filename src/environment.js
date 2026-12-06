@@ -4,6 +4,8 @@ import { heightAt, mulberry32 } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
+export const WIRE_LINES = [-28, -55];
+
 export function createEnvironment(scene, world, groundMaterial) {
   const props = []; // meshes bullets can hit
   const rng = mulberry32(42);
@@ -91,7 +93,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   postGeo.translate(0, 0.55, 0);
   const wood = lam(0x4e3b26);
   const wireMat = new THREE.LineBasicMaterial({ color: 0x2a2a2a });
-  for (const lineZ of [-28, -55]) {
+  for (const lineZ of WIRE_LINES) {
     const pts = [];
     for (let x = -60; x <= 60; x += 3.5) {
       if (rng() < 0.12) { pushWire(); continue; }
@@ -173,8 +175,32 @@ export function createEnvironment(scene, world, groundMaterial) {
     });
   }
 
+  // Burning tank wrecks: permanent fires that keep the field smoky.
+  const wrecks = [];
+  const hullMat = lam(0x3b3d33), trackMat = lam(0x2a2826);
+  for (const [wx, wz, ry, tilt] of [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2]]) {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5), hullMat); hull.position.y = 0.85; g.add(hull);
+    const glacis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.2), hullMat); glacis.position.set(0, 1.05, 2.4); glacis.rotation.x = 0.6; g.add(glacis);
+    for (const side of [-1, 1]) {
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 5.3), trackMat); tr.position.set(side * 1.5, 0.45, 0); g.add(tr);
+    }
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.05, 0.7, 7), hullMat);
+    turret.position.set(0.3, 1.6, -0.3); turret.rotation.z = 0.35; g.add(turret);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6), trackMat);
+    gun.rotation.x = Math.PI / 2 - 0.25; gun.position.set(0.3, 1.9, 1.2); g.add(gun);
+    g.position.set(wx, heightAt(wx, wz) - 0.2, wz);
+    g.rotation.set(tilt, ry, tilt * 0.5);
+    scene.add(g);
+    g.updateMatrixWorld(true);
+    for (const c of g.children) props.push(c);
+    const q = new THREE.Quaternion().setFromEuler(g.rotation);
+    addStaticBox({ x: wx, y: g.position.y + 0.9, z: wz }, { x: 1.7, y: 0.9, z: 2.6 }, q);
+    wrecks.push(new THREE.Vector3(wx + 0.3, g.position.y + 1.9, wz - 0.3));
+  }
+
   return {
-    props,
+    props, wrecks,
     update(t) {
       for (const m of smokes) {
         m.position.x = m.userData.base.x + Math.sin(t * 0.3 + m.userData.k * 0.7) * 0.8;

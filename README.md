@@ -10,16 +10,24 @@ the sounds are made with WebAudio.
 
 ## Gameplay
 - **Drag** anywhere to aim. Dragging the FIRE button aims while you shoot.
-- **Hold FIRE** to shoot (14 rounds/s). Sustained fire heats the barrel. Overheat it and
-  the gun locks until it cools. The spread also grows with heat.
-- **250-round belts**: RELOAD (or an empty belt) starts a 3.2 s belt change.
-- **SIGHTS** zooms in for long-range shots.
-- **ARTY** calls an 8-shell barrage on the enemy. You get one charge per wave cleared.
-- Enemy types: riflemen stop to shoot at you. **Grenadiers** rush in and throw stick
-  grenades; shoot the satchel on their belt to set it off. **Officers** take more hits and
-  are worth bonus points.
-- Fire near enemies to **suppress** them: they crouch and their aim gets worse.
-- Headshots kill in one hit. Clearing a wave restores 25 health.
+- **Hold FIRE** to shoot (14 rounds/s). The longer you hold it, the harder the gun is to
+  control: the muzzle climbs, the aim wanders, spread grows and steering gets sluggish.
+  Short bursts are more accurate.
+- **Barrel heat**: sustained fire heats the barrel. It glows, starts smoking (and keeps
+  smoking as it cools), and locks up if it overheats.
+- **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s).
+- **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage (one charge
+  per wave cleared).
+- **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
+  flat under fire, crawl, and fire from prone. A leg hit can drop a soldier, who then
+  keeps crawling forward.
+  - Riflemen: accurate at range. SMG gunners: fire bursts, deadly only up close.
+  - **Flamethrowers** (from wave 2): close to about 15 m and hose the nest, setting the
+    sandbags alight. Body hits can rupture the fuel tanks into a fireball.
+  - **Grenadiers** throw grenades; shoot the satchel to set it off. **Officers** take more hits.
+- **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
+  wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy
+  smoke screens covering an assault.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, P pause.

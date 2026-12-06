@@ -24,6 +24,13 @@ const rifleStockGeo = new THREE.BoxGeometry(0.05, 0.08, 0.7);
 const rifleBarrelGeo = new THREE.BoxGeometry(0.025, 0.025, 0.45);
 const satchelGeo = new THREE.BoxGeometry(0.26, 0.22, 0.12);
 const packGeo = new THREE.BoxGeometry(0.3, 0.3, 0.12);
+const smgGeo = new THREE.BoxGeometry(0.045, 0.07, 0.42);
+const smgBarrelGeo = new THREE.BoxGeometry(0.02, 0.02, 0.22);
+const smgMagGeo = new THREE.BoxGeometry(0.03, 0.17, 0.035);
+const tankGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 7);
+const wandGeo = new THREE.BoxGeometry(0.04, 0.04, 0.65);
+const pilotMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const pilotGeo = new THREE.IcosahedronGeometry(0.035, 0);
 
 export const MASS = { torso: 20, head: 5, uArm: 2.5, fArm: 2, thigh: 7, shin: 4.5 };
 
@@ -39,7 +46,7 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle' } = {}) {
   const root = new THREE.Group();
   const hips = new THREE.Group(); hips.position.y = 0.92; root.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
@@ -50,7 +57,14 @@ export function buildSoldier({ grenadier = false, officer = false } = {}) {
   const helmet = new THREE.Mesh(helmetGeo, MAT.helmet); helmet.position.y = 0.04; head.add(helmet);
   const rim = new THREE.Mesh(rimGeo, MAT.helmet); rim.position.y = 0.035; head.add(rim);
 
-  const back = new THREE.Mesh(packGeo, MAT.satchel); back.position.set(0, 0.05, -0.17); torso.add(back);
+  if (weapon === 'flamer') {
+    // Twin fuel tanks on the back.
+    for (const sx of [-0.09, 0.09]) {
+      const t = new THREE.Mesh(tankGeo, MAT.metal); t.position.set(sx, 0.02, -0.2); torso.add(t);
+    }
+  } else {
+    const back = new THREE.Mesh(packGeo, MAT.satchel); back.position.set(0, 0.05, -0.17); torso.add(back);
+  }
 
   const arm = (side) => {
     const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.55, 0); spine.add(sh);
@@ -72,11 +86,26 @@ export function buildSoldier({ grenadier = false, officer = false } = {}) {
   const L = arm(-1), R = arm(1), LL = leg(-1), RL = leg(1);
 
   // Rifle carried in front of the chest.
+  // Weapon carried in front of the chest (the group is called `rifle` for all types).
   const rifle = new THREE.Group();
-  const stock = new THREE.Mesh(rifleStockGeo, MAT.wood); rifle.add(stock);
-  const barrel = new THREE.Mesh(rifleBarrelGeo, MAT.metal); barrel.position.set(0, 0.03, 0.5); rifle.add(barrel);
+  const muzzle = new THREE.Object3D();
+  let pilot = null;
+  if (weapon === 'smg') {
+    rifle.add(new THREE.Mesh(smgGeo, MAT.metal));
+    const b = new THREE.Mesh(smgBarrelGeo, MAT.metal); b.position.set(0, 0.015, 0.3); rifle.add(b);
+    const mag = new THREE.Mesh(smgMagGeo, MAT.metal); mag.position.set(0, -0.11, 0.08); rifle.add(mag);
+    muzzle.position.set(0, 0.015, 0.42);
+  } else if (weapon === 'flamer') {
+    const w = new THREE.Mesh(wandGeo, MAT.metal); w.position.z = 0.15; rifle.add(w);
+    pilot = new THREE.Mesh(pilotGeo, pilotMat); pilot.position.set(0, 0, 0.5); rifle.add(pilot);
+    muzzle.position.set(0, 0, 0.5);
+  } else {
+    rifle.add(new THREE.Mesh(rifleStockGeo, MAT.wood));
+    const barrel = new THREE.Mesh(rifleBarrelGeo, MAT.metal); barrel.position.set(0, 0.03, 0.5); rifle.add(barrel);
+    muzzle.position.set(0, 0.03, 0.75);
+  }
+  rifle.add(muzzle);
   spine.add(rifle);
-  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.03, 0.75); rifle.add(muzzle);
 
   let satchel = null;
   if (grenadier) {
@@ -92,16 +121,19 @@ export function buildSoldier({ grenadier = false, officer = false } = {}) {
   };
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
-  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel };
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon };
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
-/** Procedural animation. pose: 'run' | 'aim' | 'crouch' | 'throw'. */
+/**
+ * Procedural animation. pose: 'run' | 'aim' | 'kneel' | 'crouch' | 'throw' | 'jump' |
+ * 'prone' | 'crawl' | 'proneAim' | 'flame'.
+ */
 export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
   const s = Math.sin(phase), c = Math.cos(phase);
   const P = {
-    hipsY: 0.92, spineX: 0.05, neckX: 0,
+    hipsY: 0.92, hipsRX: 0, spineX: 0.05, neckX: 0,
     lTh: 0, rTh: 0, lKn: 0, rKn: 0,
     lSh: [-0.9, 0.0, 0.35], rSh: [-0.5, 0, -0.2], lEl: -1.1, rEl: -1.3,
     rifle: [0.05, 0.28, 0.28, -0.7, 0.4, 0.6],
@@ -122,6 +154,39 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
     P.hipsY = 0.5; P.spineX = 0.55; P.neckX = -0.4;
     P.lTh = -1.5; P.rTh = -0.1; P.lKn = 1.7; P.rKn = 1.9;
     P.lSh = [-1.0, 0, 0.4]; P.rSh = [-0.6, 0, -0.2];
+  } else if (pose === 'kneel') {
+    // Right knee on the ground, left foot planted forward.
+    P.hipsY = 0.56; P.spineX = 0.1; P.neckX = 0.05;
+    P.lTh = -1.45; P.lKn = 1.45; P.rTh = 0.15; P.rKn = 1.55;
+    P.lSh = [-1.45, 0, 0.45]; P.rSh = [-1.2, 0, -0.55]; P.lEl = -0.25; P.rEl = -1.0;
+    P.rifle = [0.08, 0.5, 0.32, 0, 0, 0];
+  } else if (pose === 'jump') {
+    P.hipsY = 0.95; P.spineX = 0.35; P.neckX = -0.2;
+    P.lTh = -1.1; P.rTh = -0.2; P.lKn = 1.5; P.rKn = 1.2;
+    P.lSh = [-1.4, 0, 0.6]; P.rSh = [-0.2, 0, -0.6];
+  } else if (pose === 'prone' || pose === 'crawl' || pose === 'proneAim') {
+    // Body rotated forward onto the ground, face down; head raised.
+    P.hipsY = 0.17; P.hipsRX = 1.5; P.spineX = 0; P.neckX = -0.9;
+    P.lTh = 0.05; P.rTh = 0.05; P.lKn = 0.1; P.rKn = 0.1;
+    P.lSh = [-2.5, 0, 0.3]; P.rSh = [-2.3, 0, -0.3]; P.lEl = -0.9; P.rEl = -1.1;
+    P.rifle = [0.12, 0.75, 0.12, -1.5, 0, 0];
+    if (pose === 'crawl') {
+      // Alternate elbow pulls and knee pushes.
+      P.lSh = [-2.4 - s * 0.5, 0, 0.35]; P.rSh = [-2.4 + s * 0.5, 0, -0.35];
+      P.lEl = -1.0 - Math.max(0, s) * 0.8; P.rEl = -1.0 - Math.max(0, -s) * 0.8;
+      P.lTh = 0.1 + Math.max(0, -s) * 0.6; P.rTh = 0.1 + Math.max(0, s) * 0.6;
+      P.lKn = 0.3 + Math.max(0, -s) * 1.2; P.rKn = 0.3 + Math.max(0, s) * 1.2;
+      P.rifle = [0.22, 0.45, 0.1, -1.5, 0, 0.3];
+    } else if (pose === 'proneAim') {
+      P.neckX = -1.1;
+      P.lSh = [-2.85, 0, 0.35]; P.rSh = [-2.65, 0, -0.45]; P.lEl = -0.2; P.rEl = -0.9;
+      P.rifle = [0.08, 0.82, 0.18, -1.5, 0, 0];
+    }
+  } else if (pose === 'flame') {
+    P.spineX = 0.12; P.neckX = 0.05;
+    P.lTh = -0.35; P.rTh = 0.35; P.lKn = 0.35; P.rKn = 0.15;
+    P.lSh = [-1.0, 0, 0.5]; P.rSh = [-0.4, 0, -0.35]; P.lEl = -0.7; P.rEl = -1.2;
+    P.rifle = [0.08, 0.15, 0.32, -0.12, 0, 0];
   } else if (pose === 'throw') {
     P.spineX = 0.1 - Math.sin(throwT * Math.PI) * 0.3;
     P.lTh = -0.4; P.rTh = 0.35; P.lKn = 0.3; P.rKn = 0.2;
@@ -131,6 +196,7 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
   }
   const k = blend;
   rig.hips.position.y = lerp(rig.hips.position.y, P.hipsY, k);
+  rig.hips.rotation.x = lerp(rig.hips.rotation.x, P.hipsRX, k);
   rig.spine.rotation.x = lerp(rig.spine.rotation.x, P.spineX, k);
   rig.neck.rotation.x = lerp(rig.neck.rotation.x, P.neckX, k);
   rig.LL.hp.rotation.x = lerp(rig.LL.hp.rotation.x, P.lTh, k);

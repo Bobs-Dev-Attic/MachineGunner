@@ -68,6 +68,11 @@ export class Audio {
     this._noise(0.1, { freq: 1800, type: 'bandpass', q: 3, gain: 0.4, decay: 0.08, delay: 1.4 });
     this._noise(0.1, { freq: 3000, type: 'bandpass', q: 3, gain: 0.4, decay: 0.08, delay: 2.2 });
   }
+  flame(dist) {
+    const v = Math.max(0.04, 0.4 - dist / 60);
+    this._noise(0.22, { freq: 420 + Math.random() * 200, gain: v, attack: 0.03, decay: 0.2 });
+    this._noise(0.18, { freq: 2600, type: 'bandpass', q: 0.8, gain: v * 0.25, attack: 0.02, decay: 0.15 });
+  }
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
   hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
   whistleBlow() { this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }

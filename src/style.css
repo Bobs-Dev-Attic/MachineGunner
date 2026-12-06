@@ -9,6 +9,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #hud button { pointer-events: auto; }
 #vignette { position: absolute; inset: 0; opacity: 0; transition: opacity .1s;
   background: radial-gradient(ellipse at center, transparent 45%, rgba(140, 0, 0, .75) 100%); }
+#burn { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 80%, rgba(255, 140, 40, .1) 20%, rgba(255, 90, 10, .55) 100%); }
 #vignette.low { animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 

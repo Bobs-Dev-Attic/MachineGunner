@@ -17,7 +17,7 @@ const setStyle = (id, k, v) => { const key = id + k; if (cache[key] !== v) { cac
 const hud = {
   bannerT: 0, hitT: 0, hurtT: 0,
   update(g) {
-    setStyle('hp', 'width', g.health + '%');
+    setStyle('hp', 'width', Math.min(100, g.health) + '%');
     setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
     setText('wave', `WAVE ${Math.max(1, g.wave)}`);
     setText('kills', `KILLS ${g.kills}`);
@@ -37,7 +37,8 @@ const hud = {
   banner(text, dur) { const b = $('banner'); b.textContent = text; b.style.opacity = 1; this.bannerT = dur; },
   popup(text) { const p = $('popup'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); },
   hitMarker(kill) { const h = $('hitmarker'); h.classList.toggle('kill', kill); h.style.opacity = 1; this.hitT = 0.12; },
-  hurt(n) { this.hurtT = Math.min(1, this.hurtT + n / 25); vibrate(40); },
+  hurt(n, burn) { this.hurtT = Math.min(1, this.hurtT + n / (burn ? 60 : 25)); vibrate(burn ? 15 : 40); },
+  burn(v) { setStyle('burn', 'opacity', (Math.min(1, v * 1.4)).toFixed(2)); },
   tick(dt) {
     if (this.bannerT > 0 && (this.bannerT -= dt) <= 0) $('banner').style.opacity = 0;
     if (this.hitT > 0 && (this.hitT -= dt) <= 0) $('hitmarker').style.opacity = 0;
