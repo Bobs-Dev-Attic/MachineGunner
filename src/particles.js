@@ -145,6 +145,9 @@ export class Particles {
     // Long-lived, faint smoke for screens and lingering battle haze.
     this.haze = new Pool(scene, ico, new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.22, depthWrite: false }), 320,
       { gravity: 0.05, drag: 0.6, grow: 1.6, bounce: -1, wind, windFactor: 0.8 });
+    // Thin, unlit curls from a barrel that has just stopped firing; they hang about the gun.
+    this.wisps = new Pool(scene, ico, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false }), 220,
+      { gravity: 0.35, drag: 1.6, grow: 1.8, bounce: -1, wind, windFactor: 0.3 });
     this.fire = new Pool(scene, ico, additive(0.9), 260, { gravity: 1.5, drag: 2.5, grow: 1.2, bounce: -1, wind, windFactor: 0.3 });
     // Flamethrower jets: fast, long, slightly falling streams.
     this.flame = new Pool(scene, ico, additive(0.75), 420, { gravity: -2.5, drag: 0.35, grow: 1.7, bounce: -1, wind, windFactor: 0.15 });
@@ -191,6 +194,11 @@ export class Particles {
   muzzleSmoke(pos, dir) {
     this.smoke.spawn(pos, { x: dir.x * 2.5 + rnd(0.4), y: dir.y * 2.5 + 0.3, z: dir.z * 2.5 + rnd(0.4) },
       0.035 + Math.random() * 0.03, Math.random() < 0.5 ? 0xbdb8ad : 0x9d988e, 1.0 + Math.random() * 0.5);
+  }
+  /** A thin curl of smoke from a barrel that has just stopped firing. */
+  wisp(pos, k, muzzle) {
+    this.wisps.spawn(pos, { x: rnd(0.06), y: 0.18 + k * 0.2 + Math.random() * 0.08, z: rnd(0.06) },
+      (muzzle ? 0.014 : 0.011) + k * 0.012, Math.random() < 0.5 ? 0xdedbd4 : 0xc9c5bd, 1.0 + Math.random() * 0.8, 2);
   }
   heatSmoke(pos, heat) {
     const c = heat > 0.85 ? 0x6b6661 : 0xc8c4bb;
@@ -265,6 +273,6 @@ export class Particles {
   }
   update(dt) {
     this.shrapnel.update(dt); this.shock.update(dt);
-    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.fire.update(dt); this.flame.update(dt);
+    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.wisps.update(dt); this.fire.update(dt); this.flame.update(dt);
   }
 }

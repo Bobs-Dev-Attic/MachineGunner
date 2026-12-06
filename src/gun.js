@@ -16,7 +16,14 @@ export function buildGun() {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
   };
   add(new THREE.BoxGeometry(0.1, 0.11, 0.42), dark, 0, 0, -0.05);                      // receiver
-  add(new THREE.BoxGeometry(0.11, 0.04, 0.3), steel, 0, 0.07, -0.05);                   // feed cover
+  // Feed cover: hinged at its front edge so the rear swings up to lay a new belt in.
+  const cover = new THREE.Group(); cover.position.set(0, 0.07, -0.2); g.add(cover);
+  add(new THREE.BoxGeometry(0.11, 0.04, 0.3), steel, 0, 0, 0.15, 0, 0, 0, cover);
+  add(new THREE.BoxGeometry(0.03, 0.025, 0.04), dark, 0, 0.002, 0.31, 0, 0, 0, cover);  // latch tab
+  add(new THREE.CylinderGeometry(0.012, 0.012, 0.115, 6), dark, 0, 0, 0, 0, 0, Math.PI / 2, cover); // hinge pin
+  // Inside, seen only with the cover up: the feed pawls and the top of the bolt.
+  add(new THREE.BoxGeometry(0.08, 0.012, 0.16), M(0x8a8478), 0, 0.058, -0.06);
+  add(new THREE.BoxGeometry(0.02, 0.02, 0.05), steel, 0.02, 0.07, -0.1);
   add(new THREE.BoxGeometry(0.06, 0.03, 0.07), steel, -0.075, 0.035, -0.1);             // feed tray (left)
   const jacketMat = M(0x232323);
   const jacket = add(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 7), jacketMat, 0, 0.01, -0.53, Math.PI / 2);
@@ -132,8 +139,27 @@ export function buildGun() {
   light.position.copy(muzzle.position);
   g.add(light);
 
+  /** Cover open amount 0..1 (eased toward `target`), and the barrel's after-firing smoke.
+   *  `smoke` (0..1+) is how much the barrel has been worked lately; `emit(pos, k)` spawns a wisp. */
+  let coverOpen = 0, wispAcc = 0;
+  const _wp = new THREE.Vector3();
+  const tick = (dt, coverTarget, smoke, emit) => {
+    const k = coverTarget > coverOpen ? 9 : 14; // pops up, snaps shut
+    coverOpen += (coverTarget - coverOpen) * Math.min(1, dt * k);
+    cover.rotation.x = -coverOpen * 1.25;
+    if (smoke > 0.02 && emit) {
+      wispAcc += dt * (1.5 + smoke * 7);
+      while (wispAcc >= 1) {
+        wispAcc--;
+        const atMuzzle = Math.random() < 0.55;
+        (atMuzzle ? muzzle : vents[(Math.random() * vents.length) | 0]).getWorldPosition(_wp);
+        emit(_wp, Math.min(1, smoke), atMuzzle);
+      }
+    }
+  };
+
   return {
-    group: g, muzzle, ejector, flash, light, jacket, vents, bolt, ammoBox,
+    group: g, muzzle, ejector, flash, light, jacket, vents, bolt, ammoBox, cover, tick,
     heatMat: jacketMat, updateBelt, showFlash, BELT_ROUNDS,
   };
 }

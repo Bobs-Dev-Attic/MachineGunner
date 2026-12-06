@@ -4,7 +4,7 @@ import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, cr
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
-import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
@@ -26,7 +26,7 @@ const SWITCH_TIME = 1.1;
 const HEAT_PER_SHOT = 0.0105;
 const COOL_RATE = 0.24;
 const MAX_CORPSES = 28;
-const YAW_LIMIT = 1.15, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
+const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
 const MAX_FIRES = 26;
 
@@ -243,7 +243,7 @@ export class Game {
     this.rec = { z: 0, vz: 0, x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, bolt: 0 };
     this.drift = new THREE.Vector2();   // wandering aim while holding the trigger
     this.beltFeed = 0; this.beltSway = new THREE.Vector2(); this.beltSwayV = new THREE.Vector2(); this.lastYaw = 0;
-    this.heatSmokeAcc = 0;
+    this.heatSmokeAcc = 0; this.afterSmoke = 0;
     this.flameGlow = 0; this.horizonT = 3; this.screenT = 20;
     // Permanent fires on the wrecks; everything else burns out.
     this.fires = this.env.wrecks.map((p) => ({ pos: p.clone(), life: Infinity, scale: 1.4, plume: true, acc: 0, pacc: 0 }));
@@ -389,7 +389,7 @@ export class Game {
     if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
     const pers = rollPersonality(this.wave, force.archetype);
     if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic });
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, look: rollLook({ officer, archetype: pers.archetype }) });
     let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
@@ -659,6 +659,7 @@ export class Game {
     this.yaw = THREE.MathUtils.clamp(this.yaw + this.drift.x, -YAW_LIMIT, YAW_LIMIT);
     this.pitch = THREE.MathUtils.clamp(this.pitch + this.drift.y, PITCH_MIN, PITCH_MAX);
     this.beltFeed = Math.min(this.beltFeed + 1, 3);
+    this.afterSmoke = Math.min(1.6, this.afterSmoke + 0.035);
 
     const g = this.gun;
     g.showFlash();
@@ -1959,6 +1960,13 @@ export class Game {
     if (this.reloading === 0) this.beltLoaded = false;
     g.updateBelt(this.beltFeed, bs, beltAmmo, canFire ? 0.006 : 0);
 
+    // Feed cover pops up while the new belt is laid in, then slams shut.
+    const rf = this.reloading > 0 ? 1 - this.reloading / this.reloadTime : 1;
+    // After firing the barrel goes on smoking a little: wisps curl from the muzzle and jacket.
+    const firingNow = canFire && this.firing;
+    this.afterSmoke = Math.max(0, this.afterSmoke - dt * 0.09);
+    g.tick(dt, this.reloading > 0 && rf > 0.04 && rf < 0.86 ? 1 : 0, firingNow ? 0 : Math.min(1, this.afterSmoke + this.heat * 0.3),
+      (p, k, m) => this.particles.wisp(p, k, m));
     // Hot barrel smokes, heavily when overheated, and keeps smoking as it cools.
     if (this.heat > 0.22) {
       this.heatSmokeAcc += dt * (this.heat - 0.2) * (this.overheated ? 70 : 32);

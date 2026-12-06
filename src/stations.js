@@ -26,7 +26,7 @@ const SURNAMES = ['Brennan', 'Novak', 'Hayes', 'Moretti', 'Duval', 'Kowalski', '
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
-const YAW_ARC = 1.2;
+const YAW_ARC = 1.75; // ~100° each way: wide enough to fire across the front of the neighbouring nests
 const clamp = THREE.MathUtils.clamp;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 const usedNames = new Set();
@@ -172,7 +172,11 @@ export class Station {
       if (d > range) continue;
       const ly = this.localYaw(e.pos);
       if (Math.abs(ly) > YAW_ARC) continue;
+      if (this.friendInLine(e.pos)) continue;
       let s = 100 / (d + 6);
+      // Helping a neighbour: men closing on another nest are fired on from the flank.
+      const near = this.nearOtherNest(e.pos);
+      if (near) s *= (near.isPlayer ? 1.8 : 1.5) + c.exp;
       if (d < 25) s *= 1 + c.exp * 1.5;                       // veterans deal with whoever is closest to the wire
       if (e.weapon === 'flamer') s *= 1 + c.exp * 2.5;
       if (e.team && e.team.deployed) s *= 1 + c.exp * 2;                        // old hands know to silence a mortar
@@ -193,7 +197,8 @@ export class Station {
       if (!d.alive) continue;
       const dd = d.pos.distanceTo(this.mount);
       if (dd > range * 0.8 || Math.abs(this.localYaw(d.pos)) > YAW_ARC) continue;
-      let s = (110 / (dd + 4)) * (1 + c.exp) * (d.state === 'maul' && d.target === this ? 4 : 1);
+      if (this.friendInLine(d.pos)) continue;
+      let s = (110 / (dd + 4)) * (1 + c.exp) * (d.state === 'maul' ? (d.target === this ? 4 : 2.5) : 1);
       if (this.target && this.target.dog === d) s *= 1.35;
       if (s > bestScore) { bestScore = s; best = { dog: d }; }
     }
@@ -207,6 +212,30 @@ export class Station {
       if (s > bestScore) { bestScore = s; best = { plane: p }; }
     }
     return best;
+  }
+
+  /** Another of our nests lies across the line of fire to `p`: hold fire. */
+  friendInLine(p) {
+    const ax = this.mount.x, az = this.mount.z, dx = p.x - ax, dz = p.z - az, L2 = dx * dx + dz * dz;
+    if (L2 < 1) return false;
+    for (const st of this.game.stations) {
+      if (st === this) continue;
+      const t = ((st.pos.x - ax) * dx + (st.pos.z - az) * dz) / L2;
+      if (t <= 0 || t > 1.05) continue;
+      const qx = ax + dx * t - st.pos.x, qz = az + dz * t - st.pos.z;
+      if (qx * qx + qz * qz < 2.6 * 2.6) return true;
+    }
+    return false;
+  }
+
+  /** The other nest (if any) this attacker is closing on. */
+  nearOtherNest(p) {
+    for (const st of this.game.stations) {
+      if (st === this || st.overrun) continue;
+      const dx = p.x - st.pos.x, dz = p.z - st.pos.z;
+      if (dx * dx + dz * dz < 22 * 22 && Math.abs(this.localYaw(p)) > 0.75) return st;
+    }
+    return null;
   }
 
   localYaw(p) {
@@ -245,6 +274,11 @@ export class Station {
       g.vents[(Math.random() * g.vents.length) | 0].getWorldPosition(_v);
       game.particles.heatSmoke(_v, this.heat);
     }
+    // Feed cover up while he changes belts; the barrel smokes a little after each burst.
+    this.afterSmoke = Math.max(0, (this.afterSmoke || 0) - dt * 0.09);
+    const rl = this.reloading > 0 && this.reloadT0 ? 1 - this.reloading / this.reloadT0 : 1;
+    if (g.group.visible) g.tick(dt, this.reloading > 0 && rl > 0.04 && rl < 0.86 ? 1 : 0,
+      this.burst > 0 ? 0 : Math.min(1, this.afterSmoke * 0.8 + this.heat * 0.3), (p, k, m) => game.particles.wisp(p, k, m));
     if (!c.alive || this.isPlayer) {
       if (c.alive) this.animateLoader(dt);
       else { this.pitch += (-0.3 - this.pitch) * dt * 2; this.pitchObj.rotation.x = this.pitch; } // gun sags on its mount
@@ -324,7 +358,7 @@ export class Station {
       while (this.fireAcc >= 1 && this.burst > 0) {
         this.fireAcc--; this.burst--;
         this.fireShot();
-        if (this.ammo <= 0) { this.reloading = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1); this.burst = 0; }
+        if (this.ammo <= 0) { this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1); this.burst = 0; }
         if (this.heat > heatLimit) this.burst = 0;
       }
       if (this.burst <= 0) this.pauseT = covering ? 0.25 + Math.random() * 0.3 : 0.35 + c.exp * 0.6 + Math.random() * 0.5;
@@ -354,6 +388,7 @@ export class Station {
     const game = this.game, c = this.crew, g = this.gun;
     this.ammo--; this.shot++;
     this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
+    this.afterSmoke = Math.min(1.4, (this.afterSmoke || 0) + 0.03);
     if (this.heat >= 1) this.overheated = true;
     g.showFlash();
     this.yawObj.updateMatrixWorld(true);

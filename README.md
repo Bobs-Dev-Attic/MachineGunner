@@ -14,9 +14,14 @@ the sounds are made with WebAudio.
   control: the muzzle climbs, the aim wanders, spread grows and steering gets sluggish.
   Short bursts are more accurate.
 - **Barrel heat**: sustained fire heats the barrel. It glows, starts smoking (and keeps
-  smoking as it cools), and locks up if it overheats.
+  smoking as it cools), and locks up if it overheats. Even after a short burst thin wisps
+  of smoke curl from the muzzle and jacket for a few seconds.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
-  or 1.9 s while the nest's crewman is alive to load for you).
+  or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
+  gun pops up while the new belt is laid in and slams shut before it fires again.
+- **Wide traverse**: every gun swings about 100° either side of straight ahead, so a nest
+  can fire across the front of its neighbours. AI gunners turn on attackers closing on
+  another nest, and hold fire when one of our own nests is in the line of fire.
 - **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage (one charge
   per wave cleared).
 - **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
@@ -55,6 +60,11 @@ the sounds are made with WebAudio.
   card: *steady* (keeps his head under fire), *eagle-eyed* (sees further, tighter groups),
   *quick hands* (belt changes in half the time), *tough* (more hit points), *trigger-happy*
   (long bursts, runs the barrel hot) or *fast traverse* (swings onto new targets quickly).
+- **Faces and uniforms**: every attacker has his own face (skin tone, eyes, brows, nose,
+  mouth, ears; some have moustaches, beards, scars or glasses) and his own kit: tunic and
+  trouser shades, helmet bare, cloth-covered, netted or with foliage, field caps and
+  officers' peaked caps, webbing and pouches, greatcoats, scarves, rolled sleeves, packs,
+  bedrolls, bread bags and gas-mask canisters.
 - **Voices**: pain cries on hits, death screams (cut short by a headshot, drawn out when
   burning), groans from the wounded, panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.

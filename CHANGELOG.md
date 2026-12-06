@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.14.0
+- Every attacker has his own face: skin tone, eyes, brows, nose, mouth and ears, and some have moustaches, beards, scars or glasses. Veterans run older and greyer.
+- Every attacker's uniform differs too: tunic and trouser shades; helmet bare, cloth-covered, netted or with foliage; field caps and officers' peaked caps; webbing, pouches, greatcoats, scarves, rolled sleeves, packs, bedrolls, bread bags and gas-mask canisters.
+- The barrel keeps smoking a little after you stop firing: thin wisps curl from the muzzle and jacket. The AI guns do the same.
+- When you reload, the feed cover on top of the gun pops up while the new belt goes in, then slams shut. The AI guns do it too.
+- Guns traverse about 100° either side (up from 66°) so each nest can help defend the others. AI gunners turn on attackers closing on a neighbouring nest and hold fire when one of our own nests is in the way.
+
 ## 0.13.0
 - Every attacker is different: much wider spread of height and bulk (visible on the model), speed that follows from his build, his own stride and lean, and one of five ways of advancing: straight at you, weaving, rushing and dropping to fire, creeping bent double, or hopping from shell hole to shell hole.
 - New attacker types: scouts and marksmen.
