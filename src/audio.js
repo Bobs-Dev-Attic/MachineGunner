@@ -39,6 +39,52 @@ export class Audio {
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
   }
+  /** Short voiced grunt: sawtooth through a vowel-like band-pass, panned. */
+  _voice(freq, dur, { gain = 0.2, pan = 0, delay = 0, slide = -30, formant = 650 } = {}) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = formant; f.Q.value = 2.5;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(lp); lp.connect(g);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  // ---- enemy movement. `v` is 0..1 loudness from distance, `pan` -1..1 relative to the view.
+  jump(v, pan) {
+    this._voice(120 + Math.random() * 50, 0.2, { gain: 0.22 * v, pan, slide: -40, formant: 550 + Math.random() * 250 });
+    this._noise(0.25, { freq: 900, type: 'bandpass', q: 0.7, gain: 0.25 * v, attack: 0.05, decay: 0.22, pan });   // cloth/air whoosh
+    this._noise(0.06, { freq: 3800, type: 'bandpass', q: 4, gain: 0.18 * v, decay: 0.05, pan, delay: 0.02 });     // gear rattle
+    this._noise(0.06, { freq: 3100, type: 'bandpass', q: 4, gain: 0.14 * v, decay: 0.05, pan, delay: 0.09 });
+  }
+  land(v, pan) {
+    this._noise(0.3, { freq: 170, gain: 0.7 * v, decay: 0.25, pan });                                              // boots into dirt
+    this._tone(75, 0.15, { gain: 0.18 * v, slide: -30 });
+    this._noise(0.18, { freq: 2500, type: 'highpass', gain: 0.12 * v, attack: 0.01, decay: 0.15, pan, delay: 0.02 }); // dirt scatter
+    this._noise(0.05, { freq: 4200, type: 'bandpass', q: 5, gain: 0.15 * v, decay: 0.04, pan, delay: 0.04 });      // helmet/gear clink
+  }
+  bodyDrop(v, pan) {
+    this._noise(0.4, { freq: 140, gain: 0.85 * v, decay: 0.35, pan });
+    this._noise(0.35, { freq: 1100, type: 'bandpass', q: 0.8, gain: 0.2 * v, attack: 0.02, decay: 0.3, pan });   // sliding in the dirt
+    this._voice(105, 0.22, { gain: 0.12 * v, pan, slide: -35, formant: 480, delay: 0.05 });                       // winded "oof"
+  }
+  crawl(v, pan, wounded) {
+    // Elbow pull: a soft thump and a dragging scrape of cloth on earth.
+    this._noise(0.08, { freq: 260, gain: 0.3 * v, decay: 0.07, pan });
+    this._noise(0.38, { freq: 1300 + Math.random() * 500, type: 'bandpass', q: 1.8, gain: 0.22 * v, attack: 0.07, decay: 0.34, pan });
+    if (Math.random() < 0.3) this._noise(0.05, { freq: 3600, type: 'bandpass', q: 5, gain: 0.1 * v, decay: 0.04, pan, delay: 0.12 });
+    if (wounded && Math.random() < 0.35) {
+      this._voice(95 + Math.random() * 25, 0.55, { gain: 0.12 * v, pan, slide: -25, formant: 420, delay: 0.1 }); // groan
+    }
+  }
   mgShot() {
     this._noise(0.12, { freq: 2200 + Math.random() * 600, gain: 0.55, decay: 0.09 });
     this._noise(0.25, { freq: 380, gain: 0.7, decay: 0.2 });

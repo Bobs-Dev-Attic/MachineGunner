@@ -454,7 +454,10 @@ export class Game {
     toP.normalize();
     e.suppress = Math.max(0, e.suppress - dt * 0.8);
     e.stateT -= dt;
-    if (e.jumpT > 0) e.jumpT -= dt;
+    if (e.jumpT > 0) {
+      e.jumpT -= dt;
+      if (e.jumpT <= 0) this.enemySound(e, 'land', dist);
+    }
 
     // Heavy fire: duck, or throw themselves flat and crawl.
     if (e.suppress > 2.2 && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel')) {
@@ -469,9 +472,9 @@ export class Game {
         moveSpeed = e.speed * (e.jumpT > 0 ? 1.1 : 1);
         // Vault the barbed-wire lines, hop shell holes now and then.
         for (const wz of WIRE_LINES) {
-          if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); e.jumpT = JUMP_TIME; }
+          if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e, dist); }
         }
-        if (e.jumpT <= 0 && Math.random() < dt * 0.07) e.jumpT = JUMP_TIME;
+        if (e.jumpT <= 0 && Math.random() < dt * 0.07) this.startJump(e, dist);
         if (e.jumpT <= 0 && Math.random() < dt * 0.02) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
         if (e.grenadier && dist < 24 && !e.thrown) { e.state = 'throw'; e.throwT = 0; break; }
         if (!ranged) {
@@ -511,6 +514,7 @@ export class Game {
         moveSpeed = e.speed * Math.max(0, e.stateT / 0.5) * 0.9;
         if (e.stateT <= 0) {
           e.state = 'prone';
+          this.enemySound(e, 'bodyDrop', dist);
           e.stateT = e.wounded ? Infinity : 2 + Math.random() * 3.5;
           e.fireT = 1 + Math.random() * 2;
         }
@@ -525,6 +529,9 @@ export class Game {
           pose = 'crawl';
           moveSpeed = dist > 4 ? (e.wounded ? 0.35 : 0.7) : 0;
           e.phase += dt * 4.5;
+          // One scrape per elbow pull (every half crawl cycle).
+          const step = Math.floor(e.phase / Math.PI);
+          if (moveSpeed > 0 && step !== e.crawlStep) { e.crawlStep = step; this.enemySound(e, 'crawl', dist); }
           e.fireT -= dt;
           if (ranged && e.fireT <= 0 && dist < 90) { e.proneFire = 1.4; e.proneShot = false; e.fireT = 2.5 + Math.random() * 2; }
         }
@@ -582,6 +589,22 @@ export class Game {
     e.rig.root.position.set(e.pos.x, e.pos.y + jumpY, e.pos.z);
     animateSoldier(e.rig, pose, e.phase, Math.min(1, dt * rate), e.throwT);
     e.prone = pose === 'prone' || pose === 'crawl' || pose === 'proneAim';
+  }
+
+  startJump(e, dist) {
+    e.jumpT = JUMP_TIME;
+    this.enemySound(e, 'jump', dist);
+  }
+
+  /** Positional enemy movement sound: quiet with distance, panned relative to where the gun points. */
+  enemySound(e, kind, dist) {
+    const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 45, 0, 1), 1.5);
+    if (v < 0.03 || this.over) return;
+    const dx = e.pos.x - this.playerPos.x, dz = e.pos.z - this.playerPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const pan = THREE.MathUtils.clamp((dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / len, -1, 1);
+    if (kind === 'crawl') this.audio.crawl(v, pan, e.wounded);
+    else this.audio[kind](v, pan);
   }
 
   sprayFlame(e, dist, dt) {

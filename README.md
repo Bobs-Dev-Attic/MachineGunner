@@ -28,6 +28,9 @@ the sounds are made with WebAudio.
 - **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy
   smoke screens covering an assault.
+- **Positional movement sounds**: nearby enemies grunt and rattle their gear when they
+  jump, thud when they land or dive flat, and scrape through the dirt as they crawl
+  (wounded crawlers groan).
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, P pause.
