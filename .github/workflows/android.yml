@@ -63,6 +63,8 @@ jobs:
           FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
           echo "Signing key SHA-256: $FP"
           echo "SIGNING_FP=$FP" >> $GITHUB_ENV
+          # Gradle signs with this file (android/app/build.gradle reads MG_KEYSTORE).
+          echo "MG_KEYSTORE=$HOME/.android/debug.keystore" >> $GITHUB_ENV
 
       - name: Save new signing key to cache
         if: steps.newkey.outputs.created == '1' && env.KEY_FROM_SECRET != '1'
@@ -100,6 +102,15 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      # Fail rather than publish an APK whose signature does not match the key in the notes.
+      - name: Check APK signature
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          GOT=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' | tr a-f A-F)
+          WANT=$(echo "$SIGNING_FP" | tr -d : | tr a-f A-F)
+          echo "APK signed with $GOT, expected $WANT"
+          [ "$GOT" = "$WANT" ]
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
