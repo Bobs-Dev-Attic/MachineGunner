@@ -2,12 +2,24 @@ import * as THREE from 'three';
 import { heightAt, STATION_SITES } from './terrain.js';
 import { buildGun } from './gun.js';
 import { buildSoldier, animateSoldier, Ragdoll } from './soldier.js';
+import { rollBody } from './personality.js';
 
 // Friendly machine-gun nests. The player mans one; the crews of the others fight on their own.
 //   skill       0..1  how fast and how precisely he lays the gun on a target
 //   exp         0..1  experience: target priority, burst length, barrel discipline
 //   nerve       0..1  how much fire and danger he takes before ducking
+//   trait             one thing he is known for (TRAITS below)
+//   size, build       height and bulk of the man
 // A crew can be killed; a nest without a living gunner is overrun when the enemy reaches it.
+
+export const TRAITS = {
+  steady:    'steady',       // keeps his head under fire
+  eagle:     'eagle-eyed',   // sees further and shoots tighter
+  quick:     'quick hands',  // belt changes in half the time
+  tough:     'tough',        // takes more punishment
+  trigger:   'trigger-happy', // long bursts, runs the barrel hot
+  traverse:  'fast traverse', // swings the gun onto new targets quickly
+};
 
 const SURNAMES = ['Brennan', 'Novak', 'Hayes', 'Moretti', 'Duval', 'Kowalski', 'Lindqvist', 'Reilly', 'Santos', 'Carter',
   'Pike', 'Lowe', 'Mercer', 'Abbott', 'Quinn', 'Varga', 'Doyle', 'Hollis', 'Marsh', 'Okoro', 'Petrov', 'Byrne'];
@@ -19,16 +31,18 @@ const clamp = THREE.MathUtils.clamp;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 const usedNames = new Set();
 
-export function rollCrew(expHint) {
+export function rollCrew(expHint, body = null) {
   const exp = clamp(expHint ?? Math.random(), 0, 1);
   const skill = clamp(0.25 + exp * 0.5 + (Math.random() - 0.5) * 0.35, 0.15, 0.95);
-  const nerve = clamp(0.3 + exp * 0.45 + (Math.random() - 0.5) * 0.4, 0.1, 1);
+  const keys = Object.keys(TRAITS), trait = keys[(Math.random() * keys.length) | 0];
+  const nerve = clamp(0.3 + exp * 0.45 + (Math.random() - 0.5) * 0.4 + (trait === 'steady' ? 0.3 : 0), 0.1, 1);
+  const b = body || rollBody();
   let name;
   for (let i = 0; i < 20; i++) { name = SURNAMES[(Math.random() * SURNAMES.length) | 0]; if (!usedNames.has(name)) break; }
   usedNames.add(name);
   const rank = exp > 0.72 ? 'Sgt.' : exp > 0.38 ? 'Cpl.' : 'Pvt.';
-  const maxHp = Math.round(80 + exp * 40);
-  return { name, rank, skill, exp, nerve, hp: maxHp, maxHp, alive: true, kills: 0, size: 0.92 + Math.random() * 0.16 };
+  const maxHp = Math.round((80 + exp * 40) * Math.pow(b.build, 0.8) * (trait === 'tough' ? 1.35 : 1));
+  return { name, rank, skill, exp, nerve, trait, hp: maxHp, maxHp, alive: true, kills: 0, size: b.size, build: b.build };
 }
 export const crewLabel = (c) => `${c.rank} ${c.name}`;
 /** 0..3 stars of experience for the HUD. */
@@ -79,11 +93,11 @@ export class Station {
     this.newCrew(expHint);
   }
 
-  newCrew(expHint) {
+  newCrew(expHint, body = null) {
     if (this.rig) this.rig.root.removeFromParent();
     if (this.crew) usedNames.delete(this.crew.name);
-    this.crew = rollCrew(expHint);
-    this.rig = buildSoldier({ ally: true, weapon: 'none', scale: this.crew.size });
+    this.crew = rollCrew(expHint, body);
+    this.rig = buildSoldier({ ally: true, weapon: 'none', scale: this.crew.size, build: this.crew.build });
     this.target = null; this.scanT = 0; this.burst = 0; this.pauseT = 1; this.fireAcc = 0;
     this.err = new THREE.Vector2(); this.pressure = 0; this.panicT = 0; this.shot = 0; this.beltT = 0;
     this.placeCrew();
@@ -147,7 +161,7 @@ export class Station {
     const game = this.game, c = this.crew;
     let best = null, bestScore = 0;
     // What he can actually see: darkness (unless a flare is up), fog and rain cut his range.
-    const range = 30 + 105 * game.weather.visibility;
+    const range = (30 + 105 * game.weather.visibility) * (c.trait === 'eagle' ? 1.25 : 1);
     const runners = game.runners.filter((r) => r.alive && r.st !== this);
     const cover = runners.length > 0;
     const nearRunner = (e) => runners.some((r) => Math.abs(r.pos.x - e.pos.x) < 35 && e.pos.z < r.pos.z);
@@ -277,7 +291,7 @@ export class Station {
       const ly = this.localYaw(_v);
       const hd = Math.hypot(_v.x - this.mount.x, _v.z - this.mount.z);
       const lp = Math.atan2(_v.y - this.mount.y - 0.02, hd);
-      const turn = (0.9 + c.skill * 2.4) * dt;
+      const turn = (0.9 + c.skill * 2.4) * (c.trait === 'traverse' ? 1.5 : 1) * dt;
       const dy = clamp(ly - this.yaw, -turn, turn), dp = clamp(lp - this.pitch, -turn, turn);
       this.yaw += dy; this.pitch += dp;
       onTarget = Math.abs(ly - this.yaw) < 0.04 && Math.abs(lp - this.pitch) < 0.04;
@@ -303,14 +317,14 @@ export class Station {
         game.notify(`${n[0].toUpperCase() + n.slice(1)} giving covering fire`, 'info');
       }
     }
-    const heatLimit = covering ? 0.9 : 0.5 + (1 - c.exp) * 0.48;
+    const heatLimit = covering ? 0.9 : Math.min(0.97, 0.5 + (1 - c.exp) * 0.48 + (c.trait === 'trigger' ? 0.2 : 0));
     const canFire = this.target && onTarget && this.reloading === 0 && !this.overheated && this.ammo > 0;
     if (this.burst > 0 && canFire) {
       this.fireAcc += dt * AI_RATE;
       while (this.fireAcc >= 1 && this.burst > 0) {
         this.fireAcc--; this.burst--;
         this.fireShot();
-        if (this.ammo <= 0) { this.reloading = 3.6 - c.skill; this.burst = 0; }
+        if (this.ammo <= 0) { this.reloading = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1); this.burst = 0; }
         if (this.heat > heatLimit) this.burst = 0;
       }
       if (this.burst <= 0) this.pauseT = covering ? 0.25 + Math.random() * 0.3 : 0.35 + c.exp * 0.6 + Math.random() * 0.5;
@@ -319,7 +333,7 @@ export class Station {
       this.pauseT -= dt;
       if (this.pauseT <= 0 && canFire && this.heat < heatLimit - 0.1) {
         this.burst = covering ? Math.round(16 + Math.random() * 14)
-          : Math.round(c.exp > 0.6 ? 5 + Math.random() * 5 : c.exp > 0.3 ? 8 + Math.random() * 8 : 12 + Math.random() * 18);
+          : Math.round((c.exp > 0.6 ? 5 + Math.random() * 5 : c.exp > 0.3 ? 8 + Math.random() * 8 : 12 + Math.random() * 18) * (c.trait === 'trigger' ? 1.6 : 1));
       }
     }
     if (this.overheated) this.burst = 0;
@@ -349,7 +363,7 @@ export class Station {
     // Dug-in mortar crews at long range and anything in poor light are hard to hit.
     const t = this.target;
     const cov = !!(t && t.cover);
-    const spread = 0.004 + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008
+    const spread = (c.trait === 'eagle' ? 0.0025 : 0.004) + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008
       + (cov ? 0.008 : 0); // sweeping the area rather than picking off one man
     _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
     _d.normalize();

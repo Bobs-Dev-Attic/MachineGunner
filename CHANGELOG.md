@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.13.0
+- Every attacker is different: much wider spread of height and bulk (visible on the model), speed that follows from his build, his own stride and lean, and one of five ways of advancing: straight at you, weaving, rushing and dropping to fire, creeping bent double, or hopping from shell hole to shell hole.
+- New attacker types: scouts and marksmen.
+- Our gunners vary in height and build too, and each has a trait shown on his nest's card: steady, eagle-eyed, quick hands, tough, trigger-happy or fast traverse.
+
 ## 0.12.2
 - Our nests give covering fire for replacements: they switch to the riflemen shooting at him and hose the area with long bursts, pinning them down. Pinned men don't shoot at the runner. Shown on the mini map as blue streaks.
 

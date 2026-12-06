@@ -44,6 +44,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #stations { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
 #stations .st { pointer-events: auto; width: 104px; padding: 4px 6px 5px; border-radius: 6px; text-align: left; touch-action: none;
   background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .25); font-size: 10px; line-height: 1.25; }
+#stations .st .trait { display: block; font-size: 9px; opacity: .7; letter-spacing: .5px; white-space: nowrap; }
 #stations .st b { display: block; font-size: 11px; letter-spacing: 2px; white-space: nowrap; }
 #stations .st b small { float: right; letter-spacing: 0; color: #ffd36a; font-size: 10px; }
 #stations .st .crew { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }

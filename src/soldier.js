@@ -52,7 +52,7 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28 } = {}) {
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   const hips = new THREE.Group(); hips.position.y = 0.92; root.add(hips);
@@ -60,6 +60,8 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   const tunic = ally ? MAT.allyTunic : officer ? MAT.tunicOfficer : MAT.tunic;
   const trousers = ally ? MAT.allyTrousers : MAT.trousers;
   const torso = part('torso', GEO.torso, tunic, spine, 0.3);
+  // Bulk: a broad chest and shoulders, or a narrow, wiry frame.
+  torso.scale.set(build, 1, 0.75 + build * 0.25);
 
   const neck = new THREE.Group(); neck.position.y = 0.6; spine.add(neck);
   const head = part('head', GEO.head, MAT.skin, neck, 0.13);
@@ -80,8 +82,9 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   }
 
   const arm = (side) => {
-    const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.55, 0); spine.add(sh);
+    const sh = new THREE.Group(); sh.position.set(side * (0.27 + (build - 1) * 0.15), 0.55, 0); spine.add(sh);
     const ua = part(side < 0 ? 'uArmL' : 'uArmR', GEO.uArm, tunic, sh, -0.16);
+    ua.scale.set(0.8 + build * 0.2, 1, 0.8 + build * 0.2);
     // Medics wear a plain white armband on the left arm.
     if (medic && side < 0) { const b = new THREE.Mesh(bandGeo, MAT.armband); b.position.y = 0.05; ua.add(b); }
     const el = new THREE.Group(); el.position.y = -0.32; sh.add(el);
@@ -91,8 +94,9 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     return { sh, ua, el, fa };
   };
   const leg = (side) => {
-    const hp = new THREE.Group(); hp.position.set(side * 0.11, 0, 0); hips.add(hp);
+    const hp = new THREE.Group(); hp.position.set(side * (0.11 + (build - 1) * 0.05), 0, 0); hips.add(hp);
     const th = part(side < 0 ? 'thighL' : 'thighR', GEO.thigh, trousers, hp, -0.22);
+    th.scale.set(0.82 + build * 0.18, 1, 0.82 + build * 0.18);
     const kn = new THREE.Group(); kn.position.y = -0.44; hp.add(kn);
     const sh = part(side < 0 ? 'shinL' : 'shinR', GEO.shin, trousers, kn, -0.23);
     const boot = new THREE.Mesh(bootGeo, MAT.boot); boot.position.set(0, -0.2, 0.04); sh.add(boot);
@@ -136,7 +140,7 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   };
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
-  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, rifleDropped: weapon === 'none' };
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none' };
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -156,11 +160,19 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   };
   if (pose === 'run') {
     P.hipsY = 0.9 + Math.abs(c) * 0.06;
-    P.spineX = 0.28;
+    P.spineX = rig.lean ?? 0.28;
     P.neckX = -0.2;
     P.lTh = -s * 0.85; P.rTh = s * 0.85;
     P.lKn = Math.max(0, c) * 1.3 + 0.15; P.rKn = Math.max(0, -c) * 1.3 + 0.15;
     P.lSh = [-0.9 + s * 0.15, 0, 0.35]; P.rSh = [-0.4 - s * 0.15, 0, -0.25];
+  } else if (pose === 'creep') {
+    // Bent double, knees deep, rifle held low: a small target scuttling forward.
+    P.hipsY = 0.66 + Math.abs(c) * 0.03;
+    P.spineX = 0.85; P.neckX = -0.75;
+    P.lTh = -0.7 - s * 0.55; P.rTh = -0.7 + s * 0.55;
+    P.lKn = 1.25 + Math.max(0, c) * 0.6; P.rKn = 1.25 + Math.max(0, -c) * 0.6;
+    P.lSh = [-1.1, 0, 0.3]; P.rSh = [-0.8, 0, -0.25]; P.lEl = -0.9; P.rEl = -1.1;
+    P.rifle = [0.05, 0.22, 0.3, -0.35, 0.3, 0.4];
   } else if (pose === 'aim') {
     P.spineX = 0.08; P.neckX = 0.05;
     P.lTh = -0.25; P.rTh = 0.3; P.lKn = 0.35; P.rKn = 0.15;
@@ -260,7 +272,7 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   // ---- wounds layered over upright poses
   if (inj && P.hipsRX === 0 && pose !== 'spin') {
     const upright = pose !== 'stagger';
-    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump'))) && upright && pose !== 'drag' && pose !== 'treat' && pose !== 'push') {
+    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump' || pose === 'creep'))) && upright && pose !== 'drag' && pose !== 'treat' && pose !== 'push') {
       // Empty-handed: pump the arms while running, hands up otherwise.
       if (pose === 'run' || pose === 'jump') { P.lSh = [s * 0.9, 0, 0.15]; P.rSh = [-s * 0.9, 0, -0.15]; P.lEl = -1.3; P.rEl = -1.3; }
       else { P.lSh = [-1.2, 0, 0.3]; P.rSh = [-1.2, 0, -0.3]; P.lEl = -1.4; P.rEl = -1.4; }

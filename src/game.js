@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, MAP, MAPS } from './terrain.js';
+import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, craters, MAP, MAPS } from './terrain.js';
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
@@ -389,13 +389,13 @@ export class Game {
     if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
     const pers = rollPersonality(this.wave, force.archetype);
     if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, medic: !!force.medic });
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic });
     let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
       pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
       weapon, pers,
-      hp: (officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5),
+      hp: THREE.MathUtils.clamp((officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5) * Math.pow(pers.build, 1.2) * pers.tough, 45, 280),
       speed: (3.2 + Math.random() * 0.6 + this.wave * 0.08) * pers.speed * (grenadier ? 1.1 : weapon === 'flamer' ? 0.85 : 1),
       inj: { armL: 0, armR: 0, legL: 0, legR: 0, disarmed: false }, crippled: false, bleed: 0, fear: 0,
       voiceT: 0, cried: false, getupFails: 0, spinDir: 1, crawlStep: 0,
@@ -1217,12 +1217,50 @@ export class Game {
         if (e.team && !e.team.withdrawn) { e.state = 'mortarRun'; break; }
         pose = e.jumpT > 0 ? 'jump' : 'run';
         moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1);
+        // How this man crosses the ground (personality.js: gait).
+        const gait = pe.gait;
+        if (gait === 'creep' && e.jumpT <= 0 && dist > 12 && !storming) { pose = 'creep'; moveSpeed *= 0.66; }
+        else if (gait === 'bound' && ranged && !storming && dist > 20 && dist < 110 && limp === 1) {
+          // Rush, drop, fire, rush again.
+          moveSpeed *= 1.12;
+          e.boundT = (e.boundT ?? 1.5 + Math.random() * 3) - dt;
+          if (e.boundT <= 0 && e.jumpT <= 0) {
+            e.boundT = 2.2 + Math.random() * 2.8;
+            if (Math.random() < 0.6) { e.state = 'kneel'; e.stateT = 1.1 + Math.random() * 1.4; e.fireT = 0.45 + Math.random() * 0.4; }
+            else { e.state = 'fall'; e.stateT = 0.45; }
+            break;
+          }
+        } else if (gait === 'hopper' && !storming && dist > 18 && limp === 1) {
+          // Shell hole to shell hole: dash to the next one ahead and duck into it for a moment.
+          if (!e.hole) {
+            e.holes = e.holes || new Set();
+            let bestD = Infinity;
+            for (const c of craters) {
+              if (c.pond || e.holes.has(c)) continue;
+              const ahead = e.pos.z - c.z, side = Math.abs(c.x - e.pos.x);
+              if (ahead < 3 || ahead > 18 || side > 11) continue;
+              const dd = ahead + side * 0.7;
+              if (dd < bestD) { bestD = dd; e.hole = c; }
+            }
+          }
+          if (e.hole) {
+            heading = _v2.set(e.hole.x - e.pos.x, 0, e.hole.z - e.pos.z);
+            const dh = heading.length(); heading.normalize();
+            moveSpeed *= 1.15;
+            if (dh < 1.3) {
+              e.holes.add(e.hole); e.hole = null;
+              e.state = Math.random() < 0.5 && ranged ? 'kneel' : 'crouch';
+              e.stateT = 0.9 + Math.random() * 1.6; e.fireT = 0.4 + Math.random() * 0.5;
+              break;
+            }
+          }
+        }
         if (limp === 1) {
           // Vault the wire, hop shell holes now and then (agile men more often).
           for (const wz of WIRE_LINES) {
             if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e); }
           }
-          if (e.jumpT <= 0 && Math.random() < dt * 0.14 * pe.agility) this.startJump(e);
+          if (e.jumpT <= 0 && pe.gait !== 'straight' && pe.gait !== 'creep' && Math.random() < dt * 0.14 * pe.agility) this.startJump(e);
         }
         if (e.jumpT <= 0 && Math.random() < dt * (0.03 - pe.agility * 0.025 + (limp < 1 ? 0.05 : 0))) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
         // Berserkers bellow as they make their final charge.
@@ -1457,7 +1495,11 @@ export class Game {
 
     // Movement: head toward the nest along a personal lane, zig-zagging (agile men more).
     e.zigT -= dt;
-    if (e.zigT <= 0) { e.zig = (Math.random() - 0.5) * (0.6 + pe.agility * 1.4); e.zigT = 0.8 + Math.random() * 2; }
+    if (e.zigT <= 0) {
+      const zk = pe.gait === 'weave' ? 2.1 : pe.gait === 'straight' ? 0.2 : 1;
+      e.zig = (Math.random() - 0.5) * (0.6 + pe.agility * 1.4) * zk;
+      e.zigT = pe.gait === 'weave' ? 0.35 + Math.random() * 0.6 : 0.8 + Math.random() * 2;
+    }
     let tgt;
     if (heading) tgt = heading;
     else {
@@ -1466,7 +1508,7 @@ export class Game {
       // Flanking along our line after a nest falls: go straight at the next one.
       if (Math.abs(e.pos.z - e.target.pos.z) < 8 || storming) tgt.set(T.x - e.pos.x, 0, T.z - e.pos.z);
       tgt.normalize();
-      if (pose === 'run') { tgt.x += e.zig * 0.5; tgt.normalize(); }
+      if (pose === 'run' || pose === 'creep') { tgt.x += e.zig * 0.5; tgt.normalize(); }
     }
     // Slow down on uphill slopes.
     const ahead = heightAt(e.pos.x + tgt.x, e.pos.z + tgt.z) - heightAt(e.pos.x, e.pos.z);
@@ -1500,7 +1542,7 @@ export class Game {
     if (dist < (storming ? 1 : 3) && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
     e.pos.addScaledVector(e.vel, dt);
     e.pos.y = heightAt(e.pos.x, e.pos.z);
-    if (pose === 'run' || pose === 'jump') e.phase += dt * moveSpeed * 2.4 / pe.size * (limp < 1 ? 1.4 : 1);
+    if (pose === 'run' || pose === 'jump' || pose === 'creep') e.phase += dt * moveSpeed * 2.4 / pe.size * (pe.cadence || 1) * (pose === 'creep' ? 1.5 : 1) * (limp < 1 ? 1.4 : 1);
     const jumpY = e.jumpT > 0 ? Math.sin(Math.PI * (1 - e.jumpT / JUMP_TIME)) * (0.5 + pe.agility * 0.35) : 0;
     if (e.jumpT > 0) e.vel.y = Math.cos(Math.PI * (1 - e.jumpT / JUMP_TIME)) * 3.7;
 

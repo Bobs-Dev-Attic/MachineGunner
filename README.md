@@ -35,11 +35,26 @@ the sounds are made with WebAudio.
     fists, the rest tend to run.
   - Body: knocked back a step. Every wound bleeds; untreated, men can bleed out.
 - **Personalities**: every attacker rolls an archetype plus random variation in aggression,
-  courage, agility, speed, size (height and toughness), accuracy and voice:
+  courage, agility, speed, height, bulk, toughness, accuracy and voice:
   recruits (timid, poor shots, break and run), regulars, veterans (steady, accurate),
-  runners (small, fast, agile), brutes (big, slow, hard to stop) and berserkers (charge
-  screaming, never take cover). Fear builds when they're hit, see comrades fall or are near
+  runners (small, fast, agile), scouts (slight, quick, crater hoppers), marksmen (careful,
+  deadly shots), brutes (tall, broad, slow, hard to stop) and berserkers (charge screaming,
+  never take cover). Fear builds when they're hit, see comrades fall or are near
   explosions; officers nearby steady them. Routed men run back off the field.
+- **No two men alike**: height runs from about 0.8 to 1.3 of normal and bulk (shoulders,
+  chest, limbs) from wiry to barrel-chested, both visible on the model. Tall, light men are
+  quick; heavy men are slower but take more hits. Each man also has his own stride rate and
+  forward lean, and one of five ways of crossing the ground:
+  - *straight*: head down, straight at the nest, no fancy footwork;
+  - *weave*: quick, wide zig-zags that are hard to track;
+  - *bound*: sprints a few seconds, drops to kneel or go prone and fires, then sprints again;
+  - *creep*: bent double, slower, a small low target;
+  - *hopper*: dashes from shell hole to shell hole and ducks into each for a moment.
+- **Our crews are individuals too**: each gunner has his own height and build (the
+  replacement who ran up is the man you see at the gun) and one trait, shown on the nest's
+  card: *steady* (keeps his head under fire), *eagle-eyed* (sees further, tighter groups),
+  *quick hands* (belt changes in half the time), *tough* (more hit points), *trigger-happy*
+  (long bursts, runs the barrel hot) or *fast traverse* (swings onto new targets quickly).
 - **Voices**: pain cries on hits, death screams (cut short by a headshot, drawn out when
   burning), groans from the wounded, panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.
@@ -242,7 +257,7 @@ also deletes saved progress.
 | File | Purpose |
 | --- | --- |
 | `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
-| `src/stations.js` | The three nests: crews (skill, experience, nerve), AI gunners, loaders, damage and death |
+| `src/stations.js` | The three nests: crews (skill, experience, nerve, trait, body), AI gunners, loaders, damage and death |
 | `src/updater.js` | Version and build number, update check, signing-key check, download and install via `AppUpdaterPlugin.java` |
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |

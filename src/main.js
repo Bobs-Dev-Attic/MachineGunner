@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
-import { crewStars } from './stations.js';
+import { crewStars, TRAITS } from './stations.js';
 import { MISSIONS, loadProgress, completeMission } from './campaign.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
@@ -55,6 +55,8 @@ const hud = {
       const coming = !c.alive && g.runners.some((r) => r.alive && r.st === st);
       const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (coming ? 'relief coming' : state === 'player' ? 'no loader' : 'SILENT') : `${c.rank} ${c.name}`;
       if (cache[key] !== label) { cache[key] = label; el.querySelector('.crew').textContent = label; }
+      const tr = c.alive && c.trait ? TRAITS[c.trait] : '';
+      if (cache[key + 't'] !== tr) { cache[key + 't'] = tr; el.querySelector('.trait').textContent = tr; }
       const stars = c.alive ? crewStars(c) : '';
       if (cache[key + 's'] !== stars) { cache[key + 's'] = stars; el.querySelector('small').textContent = stars; }
       const cls = 'st ' + state + (st.pressure > 1.2 && c.alive && state === 'manned' ? ' alert' : '');

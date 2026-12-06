@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { heightAt, waterLevel } from './terrain.js';
 import { buildSoldier, animateSoldier, Ragdoll } from './soldier.js';
-import { crewLabel } from './stations.js';
+import { crewLabel, TRAITS } from './stations.js';
+import { rollBody } from './personality.js';
 
 // Friendly reinforcements: when a nest falls silent a replacement gunner is sent up from the
 // rear. He runs forward across our own ground (zig-zagging, ducking when shells land close)
@@ -15,10 +16,11 @@ export class ReliefRunner {
     this.game = game; this.st = station; this.alive = true; this.done = false;
     const x = THREE.MathUtils.clamp(station.pos.x + (Math.random() - 0.5) * 24, -60, 60);
     this.pos = new THREE.Vector3(x, heightAt(x, START_Z), START_Z + Math.random() * 2.5);
-    this.speed = (fast ? 4.8 : 3.9) + Math.random() * 0.5; // loaded down with ammunition
+    this.body = rollBody();
+    this.speed = ((fast ? 4.8 : 3.9) + Math.random() * 0.5) * (1 + (this.body.size - 1) * 0.35) * (1 - (this.body.build - 1) * 0.4); // loaded down with ammunition
     this.phase = Math.random() * 6; this.zig = 0; this.zigT = 0; this.duckT = 0;
     this.hp = 100; this.wounded = false;
-    this.rig = buildSoldier({ ally: true, weapon: 'rifle', scale: 0.95 + Math.random() * 0.1 });
+    this.rig = buildSoldier({ ally: true, weapon: 'rifle', scale: this.body.size, build: this.body.build, lean: 0.25 + Math.random() * 0.2 });
     this.rig.root.position.copy(this.pos);
     game.scene.add(this.rig.root);
   }
@@ -51,7 +53,7 @@ export class ReliefRunner {
     if (waterLevel(this.pos.x, this.pos.z) > heightAt(this.pos.x, this.pos.z)) sp *= 0.45;
     this.pos.x += hx * sp * dt; this.pos.z += hz * sp * dt;
     this.pos.y = heightAt(this.pos.x, this.pos.z);
-    this.phase += dt * sp * 2.4;
+    this.phase += dt * sp * 2.4 / this.body.size;
     const root = this.rig.root;
     root.position.copy(this.pos);
     root.rotation.y = Math.atan2(hx, hz);
@@ -60,10 +62,10 @@ export class ReliefRunner {
 
   arrive() {
     const g = this.game, st = this.st;
-    st.newCrew(Math.random() * 0.25);
+    st.newCrew(Math.random() * 0.25, this.body); // the man who ran up is the one at the gun
     if (st.isPlayer) st.setPlayer(true);
     st.ammo = st.isPlayer ? st.ammo : 250; st.heat = 0; st.overheated = false; st.reloading = 0;
-    g.notify(`Replacement ${crewLabel(st.crew)} reached ${st.name.toLowerCase()}`, 'good');
+    g.notify(`Replacement ${crewLabel(st.crew)} (${TRAITS[st.crew.trait]}) reached ${st.name.toLowerCase()}`, 'good');
     this.dispose();
   }
 
