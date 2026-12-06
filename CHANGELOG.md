@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.14.1
+- Our defenders have their own faces and uniforms too: varied faces as on the attackers, olive drab in several shades, helmets bare, netted or with hessian scrim, knitted caps and side caps, pale canvas webbing with chest pouches, leather jerkins, greatcoats, scarves, rolled sleeves and respirator bags.
+- Corporals and sergeants wear chevrons on their sleeves.
+- A replacement keeps his face and kit when he takes over the gun.
+- Fixed the top of the head showing through our men's shallow helmets.
+
 ## 0.14.0
 - Every attacker has his own face: skin tone, eyes, brows, nose, mouth and ears, and some have moustaches, beards, scars or glasses. Veterans run older and greyer.
 - Every attacker's uniform differs too: tunic and trouser shades; helmet bare, cloth-covered, netted or with foliage; field caps and officers' peaked caps; webbing, pouches, greatcoats, scarves, rolled sleeves, packs, bedrolls, bread bags and gas-mask canisters.

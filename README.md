@@ -64,7 +64,12 @@ the sounds are made with WebAudio.
   mouth, ears; some have moustaches, beards, scars or glasses) and his own kit: tunic and
   trouser shades, helmet bare, cloth-covered, netted or with foliage, field caps and
   officers' peaked caps, webbing and pouches, greatcoats, scarves, rolled sleeves, packs,
-  bedrolls, bread bags and gas-mask canisters.
+  bedrolls, bread bags and gas-mask canisters. Our own gunners and replacements get the
+  same treatment in olive drab: their own faces; helmets bare, netted or with hessian
+  scrim, knitted caps and side caps; pale canvas webbing with big chest pouches, leather
+  jerkins, greatcoats, scarves, rolled sleeves and respirator bags; corporals and sergeants
+  wear chevrons on their sleeves. A replacement who reaches a gun is the same man you see
+  manning it.
 - **Voices**: pain cries on hits, death screams (cut short by a headshot, drawn out when
   burning), groans from the wounded, panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.

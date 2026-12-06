@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt, STATION_SITES } from './terrain.js';
 import { buildGun } from './gun.js';
-import { buildSoldier, animateSoldier, Ragdoll } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, rollLook } from './soldier.js';
 import { rollBody } from './personality.js';
 
 // Friendly machine-gun nests. The player mans one; the crews of the others fight on their own.
@@ -42,7 +42,9 @@ export function rollCrew(expHint, body = null) {
   usedNames.add(name);
   const rank = exp > 0.72 ? 'Sgt.' : exp > 0.38 ? 'Cpl.' : 'Pvt.';
   const maxHp = Math.round((80 + exp * 40) * Math.pow(b.build, 0.8) * (trait === 'tough' ? 1.35 : 1));
-  return { name, rank, skill, exp, nerve, trait, hp: maxHp, maxHp, alive: true, kills: 0, size: b.size, build: b.build };
+  // The man who ran up keeps his own face and kit; a fresh crew rolls theirs.
+  const look = b.look || rollLook({ ally: true, archetype: exp > 0.72 ? 'veteran' : exp < 0.2 ? 'recruit' : 'regular' });
+  return { name, rank, skill, exp, nerve, trait, hp: maxHp, maxHp, alive: true, kills: 0, size: b.size, build: b.build, look };
 }
 export const crewLabel = (c) => `${c.rank} ${c.name}`;
 /** 0..3 stars of experience for the HUD. */
@@ -97,7 +99,7 @@ export class Station {
     if (this.rig) this.rig.root.removeFromParent();
     if (this.crew) usedNames.delete(this.crew.name);
     this.crew = rollCrew(expHint, body);
-    this.rig = buildSoldier({ ally: true, weapon: 'none', scale: this.crew.size, build: this.crew.build });
+    this.rig = buildSoldier({ ally: true, weapon: 'none', scale: this.crew.size, build: this.crew.build, look: this.crew.look, stripes: this.crew.rank === 'Sgt.' ? 3 : this.crew.rank === 'Cpl.' ? 2 : 0 });
     this.target = null; this.scanT = 0; this.burst = 0; this.pauseT = 1; this.fireAcc = 0;
     this.err = new THREE.Vector2(); this.pressure = 0; this.panicT = 0; this.shot = 0; this.beltT = 0;
     this.placeCrew();

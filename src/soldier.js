@@ -45,17 +45,33 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
     moustache: r() < (officer ? 0.45 : 0.18 + old * 0.3),
     beard: archetype === 'recruit' ? r() < 0.05 : r() < 0.18 + old * 0.4,
     scar: r() < 0.08 + old * 0.2, glasses: r() < (archetype === 'marksman' ? 0.05 : 0.07),
-    // Kit (enemies only; our men keep the plain issue).
-    tunic: ally ? null : officer ? pick([0x6d6a60, 0x666557, 0x726e62]) : pick(TUNICS),
-    trousers: ally ? null : pick(TROUSERS),
-    headgear: ally ? 'helmet' : officer ? pick(['helmet', 'peaked', 'peaked', 'cap']) : pick(['helmet', 'helmet', 'helmet', 'helmet', 'cover', 'foliage', 'net', 'cap']),
-    rolled: !ally && r() < 0.16,
-    greatcoat: !ally && !officer && r() < 0.14,
-    scarf: !ally && r() < 0.12,
-    webbing: !ally && r() < 0.85, pouches: 1 + ((r() * 3) | 0),
-    pack: ally ? 'pack' : pick(['pack', 'pack', 'bedroll', 'bread', 'none']),
-    canister: !ally && r() < 0.6,
+    ...(ally ? allyKit(r) : {
+      tunic: officer ? pick([0x6d6a60, 0x666557, 0x726e62]) : pick(TUNICS),
+      trousers: pick(TROUSERS),
+      headgear: officer ? pick(['helmet', 'peaked', 'peaked', 'cap']) : pick(['helmet', 'helmet', 'helmet', 'helmet', 'cover', 'foliage', 'net', 'cap']),
+      rolled: r() < 0.16,
+      greatcoat: !officer && r() < 0.14,
+      scarf: r() < 0.12,
+      webbing: r() < 0.85, pouches: 1 + ((r() * 3) | 0),
+      pack: pick(['pack', 'pack', 'bedroll', 'bread', 'none']),
+      canister: r() < 0.6,
+      helmetColor: 0x3e4441,
+    }),
     leather: pick(LEATHER),
+  };
+}
+
+// Our side: olive drab in faded and fresh shades, pale canvas webbing, a flat-brimmed helmet.
+const ALLY_TUNICS = [0x5f6236, 0x66673b, 0x585b33, 0x6b6640, 0x545a38, 0x63603a];
+const ALLY_TROUSERS = [0x55573a, 0x5c5a3e, 0x4f5236, 0x615c44];
+const ALLY_HELMETS = [0x4b5130, 0x545a36, 0x474b2e, 0x51533a];
+function allyKit(r) {
+  return {
+    tunic: pick(ALLY_TUNICS), trousers: pick(ALLY_TROUSERS), helmetColor: pick(ALLY_HELMETS),
+    headgear: pick(['helmet', 'helmet', 'helmet', 'helmet', 'net', 'net', 'scrim', 'scrim', 'wool', 'cap']),
+    rolled: r() < 0.25, greatcoat: r() < 0.07, scarf: r() < 0.14, jerkin: r() < 0.16,
+    webbing: r() < 0.85, pouches: 1, pack: pick(['pack', 'pack', 'bedroll', 'bread', 'none']),
+    canister: r() < 0.45, webColor: pick([0x8f845e, 0x7d7452, 0x9a8f68]),
   };
 }
 
@@ -119,14 +135,14 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null, stripes = 0 } = {}) {
   look = look || rollLook({ ally, officer });
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   const hips = new THREE.Group(); hips.position.y = 0.92; root.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
-  const tunic = ally ? MAT.allyTunic : MC(look.tunic);
-  const trousers = ally ? MAT.allyTrousers : MC(look.trousers);
+  const tunic = MC(look.tunic);
+  const trousers = MC(look.trousers);
   const skinMat = MC(look.skin);
   const torso = part('torso', GEO.torso, tunic, spine, 0.3);
   // Bulk: a broad chest and shoulders, or a narrow, wiry frame.
@@ -137,9 +153,24 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   addFace(head, look);
   const hg = look.headgear;
   const hAdd = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); head.add(m); return m; };
-  if (ally) {
-    const helmet = hAdd(helmetGeo, MAT.allyHelmet, 0, 0.04, 0); helmet.scale.y = 0.6;
-    hAdd(brimGeo, MAT.allyHelmet, 0, 0.045, 0);
+  if (ally && hg === 'wool') {
+    // Knitted cap pulled down over the ears.
+    hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.05, -0.04);
+    hAdd(box(0.215, 0.09, 0.23), MC(pick([0x3f3a30, 0x4a4436, 0x585244])), 0, 0.105, 0);
+  } else if (ally && hg !== 'cap') {
+    const hm = MC(look.helmetColor);
+    const helmet = hAdd(helmetGeo, hm, 0, 0.04, 0); helmet.scale.set(1.1, 0.6, 1.1);
+    hAdd(brimGeo, hm, 0, 0.045, 0);
+    hAdd(box(0.215, 0.07, 0.235), hm, 0, 0.085, 0);   // crown, so the corners of the head stay under the shallow bowl
+    if (hg === 'net' || hg === 'scrim') {
+      const strap = MC(0x35352a);
+      for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const b = hAdd(box(0.3, 0.012, 0.012), strap, 0, 0.1, 0); b.rotation.y = a; }
+    }
+    if (hg === 'scrim') {
+      // Strips of hessian tucked into the net.
+      const hes = MC(pick([0x7a6a48, 0x6a6040, 0x5c5a38]));
+      for (let i = 0; i < 5; i++) { const t = hAdd(box(0.06, 0.05, 0.03), hes, (Math.random() - 0.5) * 0.24, 0.11, (Math.random() - 0.5) * 0.24); t.rotation.set(Math.random(), Math.random() * 3, (Math.random() - 0.5)); }
+    }
   } else if (hg === 'cap' || hg === 'peaked') {
     // No helmet: hair shows at the back and sides under a soft field cap or a peaked cap.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
@@ -164,7 +195,22 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
       for (let i = 0; i < 4; i++) { const t = hAdd(box(0.05, 0.08, 0.02), leaf, (Math.random() - 0.5) * 0.2, 0.17, (Math.random() - 0.5) * 0.2); t.rotation.set(Math.random(), Math.random() * 3, (Math.random() - 0.5) * 0.8); }
     }
   }
-  if (!ally) {
+  if (ally) {
+    const tAdd = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); torso.add(m); return m; };
+    const web = MC(look.webColor);
+    if (look.jerkin) tAdd(box(0.44, 0.46, 0.265), MC(0x5a3e26), 0, 0.04, 0);            // leather jerkin
+    if (look.webbing) {
+      tAdd(box(0.44, 0.06, 0.26), web, 0, -0.26, 0);                                // canvas belt
+      for (const sx of [-1, 1]) {
+        tAdd(box(0.04, 0.4, 0.01), web, sx * 0.1, 0.1, 0.123);                       // braces
+        tAdd(box(0.1, 0.11, 0.05), web, sx * 0.1, -0.13, 0.14);                      // big chest pouches
+      }
+    }
+    if (look.greatcoat) tAdd(box(0.45, 0.34, 0.27), MC(shade(look.tunic, 0.85)), 0, -0.43, 0);
+    if (look.scarf) tAdd(box(0.24, 0.06, 0.2), MC(pick([0x6b5f48, 0x7a5a3a, 0x8a8170])), 0, 0.29, 0.01);
+    if (look.canister && !medic) tAdd(box(0.16, 0.15, 0.07), MC(0x6f6a48), 0, -0.05, 0.16);  // respirator haversack on the chest
+    if (look.pack === 'bread') tAdd(box(0.17, 0.14, 0.08), web, -0.2, -0.3, 0.02);
+  } else {
     const tAdd = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); torso.add(m); return m; };
     const lea = MC(look.leather);
     if (look.webbing) {
@@ -199,6 +245,13 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     ua.scale.set(0.8 + build * 0.2, 1, 0.8 + build * 0.2);
     // Medics wear a plain white armband on the left arm.
     if (medic && side < 0) { const b = new THREE.Mesh(bandGeo, MAT.armband); b.position.y = 0.05; ua.add(b); }
+    // Corporals and sergeants: pale chevrons on both sleeves.
+    for (let i = 0; i < stripes; i++) {
+      for (const sz of [-1, 1]) {
+        const c = new THREE.Mesh(box(0.012, 0.05, 0.012), MC(0xcfc6a6));
+        c.position.set(side * 0.056, 0.08 - i * 0.028, sz * 0.022); c.rotation.x = sz * 0.9; ua.add(c);
+      }
+    }
     const el = new THREE.Group(); el.position.y = -0.32; sh.add(el);
     // Sleeves rolled to the elbow on a hot day, or by a man who doesn't care.
     const fa = part(side < 0 ? 'fArmL' : 'fArmR', GEO.fArm, look.rolled ? skinMat : tunic, el, -0.15);

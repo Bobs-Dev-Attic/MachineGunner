@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heightAt, waterLevel } from './terrain.js';
-import { buildSoldier, animateSoldier, Ragdoll } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, rollLook } from './soldier.js';
 import { crewLabel, TRAITS } from './stations.js';
 import { rollBody } from './personality.js';
 
@@ -17,10 +17,11 @@ export class ReliefRunner {
     const x = THREE.MathUtils.clamp(station.pos.x + (Math.random() - 0.5) * 24, -60, 60);
     this.pos = new THREE.Vector3(x, heightAt(x, START_Z), START_Z + Math.random() * 2.5);
     this.body = rollBody();
+    this.body.look = rollLook({ ally: true, archetype: Math.random() < 0.4 ? 'recruit' : 'regular' }); // his face and kit go with him to the gun
     this.speed = ((fast ? 4.8 : 3.9) + Math.random() * 0.5) * (1 + (this.body.size - 1) * 0.35) * (1 - (this.body.build - 1) * 0.4); // loaded down with ammunition
     this.phase = Math.random() * 6; this.zig = 0; this.zigT = 0; this.duckT = 0;
     this.hp = 100; this.wounded = false;
-    this.rig = buildSoldier({ ally: true, weapon: 'rifle', scale: this.body.size, build: this.body.build, lean: 0.25 + Math.random() * 0.2 });
+    this.rig = buildSoldier({ ally: true, weapon: 'rifle', scale: this.body.size, build: this.body.build, look: this.body.look, lean: 0.25 + Math.random() * 0.2 });
     this.rig.root.position.copy(this.pos);
     game.scene.add(this.rig.root);
   }
