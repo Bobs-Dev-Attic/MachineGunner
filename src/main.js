@@ -187,7 +187,7 @@ const TOD_NAMES = { random: 'changing light', day: 'day', dawn: 'dawn', dusk: 'd
 
 /** Push the options into the game, renderer and sound. */
 function applyOptions() {
-  game.opts.dogs = settings.dogs;
+  game.opts.dogs = settings.dogs; game.opts.squad = settings.squad;
   game.opts.arcade = { ...settings.arcade };
   audio.setVolume(settings.volume);
   game.weather.sky.enabled.clouds = settings.clouds;
@@ -201,7 +201,7 @@ function applyOptions() {
 }
 function syncOptionsForm() {
   $('o-map').value = settings.map; $('o-weather').value = settings.weather; $('o-tod').value = settings.tod; $('o-fog').value = settings.fog;
-  $('o-dogs').checked = settings.dogs; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
+  $('o-dogs').checked = settings.dogs; $('o-squad').checked = settings.squad; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
   $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-minimap').checked = settings.minimap;
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
 }
@@ -219,7 +219,7 @@ function setOpt(key, value) {
 }
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
-bind('o-dogs', 'dogs', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-minimap', 'minimap', 'checked');
+bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-minimap', 'minimap', 'checked');
 bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => { settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions(); });

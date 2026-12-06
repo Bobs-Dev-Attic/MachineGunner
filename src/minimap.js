@@ -191,6 +191,13 @@ export class Minimap {
       c.beginPath(); c.moveTo(this.px(n.pos.x), this.pz(n.pos.z)); c.lineTo(this.px(tg.e.pos.x), this.pz(tg.e.pos.z)); c.stroke();
       c.setLineDash([]); c.lineDashOffset = 0;
     }
+    // Our riflemen along the line: small blue squares, brighter as each one fires.
+    for (const r of g.squad || []) {
+      if (!r.alive) continue;
+      const x = this.px(r.pos.x), y = this.pz(r.pos.z), w = r0 * 1.6;
+      c.fillStyle = r.flashT > 0.9 ? '#cfe8ff' : r.state === 'down' || r.state === 'crawl' ? '#3a78b0' : '#5ab0ff';
+      c.fillRect(x - w / 2, y - w / 2, w, w);
+    }
     // Friendly reinforcements: blue, with a ring, on their way up to a silent nest.
     for (const r of g.runners) {
       if (!r.alive) continue;

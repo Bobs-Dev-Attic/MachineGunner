@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.15.0
+- Night flares: our line keeps the field lit with flares every 5-12 s, mostly Very-pistol stars that arc out over one section of the battlefield, sometimes a parachute flare. Each catches, burns white, then dims, turns orange, sputters and fizzles out as it comes down, shedding sparks; the light on the ground and how far everyone can see follow it.
+- Up to three flares can burn at once, and each lights its own part of the field.
+- Nights last longer: a night usually holds for a second wave, and night attacks bring about a third more men.
+- Rifle squad: 4 to 8 riflemen join you on the line. They fire aimed single shots, lie prone, kneel or stand, run and crawl between firing spots, duck under fire and draw enemy fire. Gaps are filled between waves. Shown on the mini map; can be turned off in Options.
+
 ## 0.14.1
 - Our defenders have their own faces and uniforms too: varied faces as on the attackers, olive drab in several shades, helmets bare, netted or with hessian scrim, knitted caps and side caps, pale canvas webbing with chest pouches, leather jerkins, greatcoats, scarves, rolled sleeves and respirator bags.
 - Corporals and sergeants wear chevrons on their sleeves.

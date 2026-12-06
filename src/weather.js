@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAP } from './terrain.js';
+import { MAP, heightAt } from './terrain.js';
 import { Sky } from './sky.js';
 
 // Weather and time of day for each wave: sky, fog, light, precipitation, lightning and
@@ -38,7 +38,7 @@ const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0);
 const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
 const MUD_DARK = new THREE.Color(0x000000);
 const RAIN_N = 1600, SNOW_N = 2600, DUST_N = 1400, BOX = 34, TOP = 22;
-const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3();
+const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const lerp = THREE.MathUtils.lerp;
 
 export class Weather {
@@ -97,12 +97,12 @@ export class Weather {
     // Illumination flares: a fixed pool of lights (a constant light count avoids shader rebuilds).
     this.flares = [];
     const flareGeo = new THREE.IcosahedronGeometry(0.35, 1);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const light = new THREE.PointLight(0xfff0d0, 0, 230, 1);
       const mesh = new THREE.Mesh(flareGeo, new THREE.MeshBasicMaterial({ color: 0xfff6dc, fog: false }));
       mesh.visible = false;
       scene.add(light, mesh);
-      this.flares.push({ light, mesh, active: false, t: 0, pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3() });
+      this.flares.push({ light, mesh, active: false, t: 0, bright: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3() });
     }
     this.flareStock = 0; this.autoFlareT = 20;
     this.lightningT = 10; this.flashT = 0; this.flash = 0;
@@ -136,8 +136,8 @@ export class Weather {
       this.wet = Math.min(1, p.rain * 0.7);
     }
     this.flareStock = night ? 3 : 0;
-    this.autoFlareT = 12;
-    for (const f of this.flares) if (!night && f.active) f.t = Math.max(f.t, 23);
+    this.autoFlareT = 4;
+    for (const f of this.flares) if (!night && f.active) f.burnT = Math.min(f.burnT, f.t + 1);
   }
 
   /** Wind strength multiplier for smoke, rain, trees and dust. */
@@ -155,21 +155,57 @@ export class Weather {
 
   /** How much of the field can be seen: crews' spotting range and enemy aim depend on it. */
   get visibility() {
-    const lit = this.flares.some((f) => f.active && f.t > 1.6 && f.t < 22);
-    const nightK = lit ? 0.85 : 0.32;
+    // Each burning flare lights its part of the field; together they can turn night half to day.
+    let lit = 0;
+    for (const f of this.flares) if (f.active) lit += f.bright * (f.kind === 'para' ? 1 : 0.75);
+    const nightK = lerp(0.32, 0.85, Math.min(1, lit));
     return this.cur.vis * lerp(1, nightK, this.cur.night);
   }
 
-  /** Fire a parachute flare from `from` to burst high over `to`. */
-  launchFlare(from, to, byPlayer = false) {
-    const f = this.flares.find((x) => !x.active) || this.flares.reduce((a, b) => (a.t > b.t ? a : b));
+  /** Fire a flare from `from` over `to`. `kind` 'para': a rocket that bursts high and hangs
+   *  under a parachute for a long time. 'star': a Very-pistol star that arcs over a section of
+   *  the field, burning as it climbs and falls, and fizzles out before it lands. */
+  launchFlare(from, to, byPlayer = false, kind = 'para') {
+    const f = this.flares.find((x) => !x.active) || this.flares.reduce((a, b) => (a.bright < b.bright ? a : b));
     if (byPlayer) { if (this.flareStock <= 0 || this.cur.night < 0.5) return false; this.flareStock--; }
-    f.active = true; f.t = 0;
-    f.from.copy(from); f.to.set(to.x, 50 + Math.random() * 10, to.z);
-    f.pos.copy(from); f.mesh.visible = true;
+    f.active = true; f.t = 0; f.kind = kind; f.bright = 0; f.sparkAcc = 0; f.ground = 0;
+    f.from.copy(from); f.pos.copy(from); f.mesh.visible = true;
     f.drift = (Math.random() - 0.5) * 0.8;
+    if (kind === 'para') {
+      f.to.set(to.x, 50 + Math.random() * 10, to.z);
+      f.burnT = 1.6 + 20 + Math.random() * 4; f.peak = 100;
+      f.light.distance = 230;
+    } else {
+      // Ballistic: apex 32-44 m up, about two-thirds of the way out, coming down beyond the target.
+      const H = 32 + Math.random() * 12, G = 9.8;
+      const vy = Math.sqrt(2 * G * H), Tup = vy / G;
+      const dx = to.x - from.x, dz = to.z - from.z, D = Math.hypot(dx, dz) || 1;
+      const vh = (D * 0.75) / Tup;
+      f.vel.set(dx / D * vh, vy, dz / D * vh);
+      f.burnT = 7 + Math.random() * 3; f.peak = 70;
+      f.light.distance = 160;
+    }
     this.game.audio.flarePop();
     return true;
+  }
+
+  /** Light from one flare, 0..1: catches, burns bright, then dims, reddens and sputters out. */
+  flareCurve(f) {
+    const start = f.kind === 'para' ? 1.6 : 0.35, len = f.burnT - start;
+    if (f.t < start) return 0;
+    const u = (f.t - start) / len; // 0..1 through the burn
+    let k = Math.min(1, (f.t - start) / 0.35);
+    if (u > 0.62) k *= Math.pow(Math.max(0, 1 - (u - 0.62) / 0.38), 1.6); // burning down
+    // Flicker grows as it gutters; the last moments come in spits and gasps.
+    const flick = 1 - (0.12 + Math.max(0, u - 0.62) * 1.1) * Math.random();
+    if (u > 0.93 && Math.random() < 0.45) k *= 0.15;
+    // A Very star coming down burns itself out before it reaches the ground.
+    if (f.kind === 'star' && f.vel.y < 0) {
+      const gk = Math.min(1, Math.max(0, (f.pos.y - f.ground - 2) / 14));
+      k *= Math.pow(gk, 0.8);
+      if (gk < 0.4 && Math.random() < 0.35) k *= 0.2;
+    }
+    return Math.max(0, k * flick);
   }
 
   /** `silent`: behind the menu, keep the sky moving but make no sound. */
@@ -308,38 +344,69 @@ export class Weather {
       this.dust.visible = true;
     } else this.dust.visible = false;
 
-    // Flares: climb on a rocket trail, pop, then sink under a parachute, swaying and flickering.
-    let anyFlare = false;
+    // Flares: a parachute flare climbs on a rocket trail, pops, then sinks swaying; a Very star
+    // arcs over and falls. Both burn bright, then dim, redden and fizzle out.
+    let anyFlare = 0;
     for (const f of this.flares) {
-      if (!f.active) { f.light.intensity = 0; continue; }
+      if (!f.active) { f.light.intensity = 0; f.bright = 0; continue; }
       f.t += dt;
-      if (f.t < 1.6) {
-        const u = f.t / 1.6;
-        f.pos.lerpVectors(f.from, f.to, u); f.pos.y = lerp(f.from.y, f.to.y, Math.sin(u * Math.PI / 2));
-        g.particles.fire.spawn(f.pos, { x: 0, y: -1, z: 0 }, 0.08, 0xffc060, 0.35);
-        f.light.intensity = 0;
+      if (f.kind === 'para') {
+        if (f.t < 1.6) {
+          const u = f.t / 1.6;
+          f.pos.lerpVectors(f.from, f.to, u); f.pos.y = lerp(f.from.y, f.to.y, Math.sin(u * Math.PI / 2));
+          g.particles.fire.spawn(f.pos, { x: 0, y: -1, z: 0 }, 0.08, 0xffc060, 0.35);
+        } else {
+          f.pos.y -= 1.9 * dt;
+          f.pos.x += (g.wind.x * 0.6 + Math.sin(f.t * 1.3) * f.drift) * dt;
+          f.pos.z += g.wind.z * 0.6 * dt;
+        }
       } else {
-        f.pos.y -= 1.9 * dt;
-        f.pos.x += (g.wind.x * 0.6 + Math.sin(f.t * 1.3) * f.drift) * dt;
-        f.pos.z += g.wind.z * 0.6 * dt;
-        const fade = Math.min(1, (f.t - 1.6) * 2) * Math.min(1, Math.max(0, 24 - f.t) / 2);
-        f.light.intensity = (90 + Math.random() * 25) * fade;
-        if (Math.random() < dt * 8) g.particles.smoke.spawn(f.pos, { x: 0, y: 0.4, z: 0 }, 0.25, 0x9c9890, 3);
-        if (f.t > 24) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; }
-        anyFlare = true;
+        // Ballistic arc; air drag slows the fall once it tips over.
+        f.vel.y -= 9.8 * dt;
+        if (f.vel.y < 0) { const d = Math.max(0, 1 - dt * 0.9); f.vel.x *= d; f.vel.z *= d; f.vel.y = Math.max(f.vel.y, -9); }
+        f.pos.x += (f.vel.x + g.wind.x * 0.3) * dt; f.pos.y += f.vel.y * dt; f.pos.z += (f.vel.z + g.wind.z * 0.3) * dt;
+        if (f.t < 0.35) g.particles.fire.spawn(f.pos, { x: 0, y: -0.5, z: 0 }, 0.07, 0xffc060, 0.25);
+        f.ground = heightAt(f.pos.x, f.pos.z);
+        if (f.pos.y < f.ground + 2) f.burnT = Math.min(f.burnT, f.t); // burnt out just above the ground
+      }
+      const b = this.flareCurve(f);
+      f.bright = b;
+      const end = f.t >= f.burnT;
+      f.light.intensity = f.peak * b;
+      // White-hot while it burns well, through yellow to a dull orange as it dies.
+      const u = Math.min(1, Math.max(0, (f.t / f.burnT - 0.6) / 0.4));
+      f.light.color.setRGB(1, 0.94 - u * 0.36, 0.82 - u * 0.62);
+      f.mesh.material.color.setRGB(1, 0.96 - u * 0.4, 0.86 - u * 0.66);
+      f.mesh.scale.setScalar((f.kind === 'para' ? 1 : 0.7) * (0.35 + b * 0.75) * (0.85 + Math.random() * 0.35));
+      if (b > 0.02) {
+        // Smoke trail, and sparks dropping off as it burns down.
+        if (Math.random() < dt * (f.kind === 'para' ? 8 : 14)) g.particles.smoke.spawn(f.pos, { x: 0, y: 0.4, z: 0 }, f.kind === 'para' ? 0.25 : 0.16, 0x9c9890, f.kind === 'para' ? 3 : 1.8);
+        f.sparkAcc += dt * (4 + u * 26);
+        while (f.sparkAcc >= 1) { f.sparkAcc--; g.particles.fire.spawn(f.pos, { x: (Math.random() - 0.5) * 2, y: -1 - Math.random() * 3, z: (Math.random() - 0.5) * 2 }, 0.05, u > 0.5 ? 0xff9a40 : 0xffe0a0, 0.4 + Math.random() * 0.5); }
+        anyFlare++;
+      }
+      if (end) {
+        // A last spit of sparks and a puff of smoke where it went out.
+        for (let i = 0; i < 6; i++) g.particles.fire.spawn(f.pos, { x: (Math.random() - 0.5) * 3, y: -1 - Math.random() * 2, z: (Math.random() - 0.5) * 3 }, 0.05, 0xff8a30, 0.5);
+        g.particles.smoke.spawn(f.pos, { x: 0, y: 0.3, z: 0 }, 0.3, 0x8a8680, 3);
+        f.active = false; f.mesh.visible = false; f.light.intensity = 0; f.bright = 0;
       }
       f.mesh.position.copy(f.pos); f.light.position.copy(f.pos);
-      f.mesh.scale.setScalar(0.8 + Math.random() * 0.5);
     }
-    // At night our own lines put up a flare now and then when none is burning.
+    // At night our line keeps the field lit: Very stars over one section after another, now and
+    // then a parachute flare, so the dark never lasts long.
     if (c.night > 0.6 && !g.inBreak && !g.over) {
       this.autoFlareT -= dt;
-      if (this.autoFlareT <= 0 && !anyFlare) {
-        this.autoFlareT = 25 + Math.random() * 20;
+      if (this.autoFlareT <= 0 && anyFlare < 2) {
+        this.autoFlareT = 5 + Math.random() * 7 + anyFlare * 4;
         const alive = g.enemies.filter((e) => e.alive);
-        const tgt = alive.length ? alive[(Math.random() * alive.length) | 0].pos : _v.set((Math.random() - 0.5) * 60, 0, -60);
+        // A section of the front: where the enemy is, often enough; otherwise anywhere out there.
+        const tgt = alive.length && Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos
+          : _v.set((Math.random() - 0.5) * 110, 0, -25 - Math.random() * 85);
+        const from = g.squad && g.squad.length && Math.random() < 0.5 ? g.squad[(Math.random() * g.squad.length) | 0] : null;
         const st = g.stations[(Math.random() * 3) | 0];
-        this.launchFlare(st.aimPos, tgt);
+        const src = from && from.alive ? _v2.set(from.pos.x, from.pos.y + 1.2, from.pos.z) : st.aimPos;
+        this.launchFlare(src, tgt, false, Math.random() < 0.28 ? 'para' : 'star');
       }
     }
 

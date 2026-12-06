@@ -122,10 +122,21 @@ the sounds are made with WebAudio.
   everyone miss more and shortens how far your crews can pick out targets.
   The current conditions show next to the wave number.
 - **Night battles** (from wave 3; every fourth wave, sometimes others): the field goes
-  dark and only muzzle flashes, tracers and fires show where the enemy is.
+  dark and only muzzle flashes, tracers and fires show where the enemy is. A night usually
+  holds for a second wave, and night attacks bring about a third more men.
   Fire a **FLARE** (3 per night wave) to light the ground for about 20 seconds.
   It goes up ahead of where you're aiming and drifts down swinging its shadows.
-  Your crews put up flares of their own now and then when the enemy closes in.
+  Our line keeps the dark at bay with flares of its own every 5–12 s: mostly Very-pistol
+  stars that arc out over one section of the field, sometimes a parachute flare. Each
+  catches, burns white, then dims, reddens and sputters out as it comes down, its sparks
+  and smoke trailing, and the light on the ground fades with it.
+- **Rifle squad**: 4 to 8 riflemen hold the line between and beside the nests (more as the
+  waves go on; toggle in Options). Each has his own face and kit, picks a firing spot and
+  lies prone, kneels or stands, firing one aimed round every few seconds. Now and then he
+  shifts position, sprinting bent low or, when the fire is heavy, crawling. Near misses
+  make them duck; enemy riflemen pick them off, especially just after they fire; shells
+  kill them. Gaps are filled from the rear between waves. They show on the mini map as
+  small blue squares.
 - **Mortar teams** (from wave 3): a two-man crew runs out to a spot 70–85 m away,
   sets up a tube and lobs bombs at a nest. You hear the thump and a whistle before each
   one lands. Like the tanks, they range in: early rounds land wide and later ones creep
@@ -282,6 +293,7 @@ also deletes saved progress.
 | `src/dogs.js` | Attack dogs: model, gallop, leap and maul, death physics |
 | `src/options.js` | Saved player options and arcade toggles |
 | `src/relief.js` | Replacement gunners running up from the rear to silent nests |
+| `src/squad.js` | Our riflemen along the line: firing spots, postures, aimed fire, running and crawling |
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |

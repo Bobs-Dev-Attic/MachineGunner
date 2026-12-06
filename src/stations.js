@@ -31,6 +31,15 @@ const clamp = THREE.MathUtils.clamp;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 const usedNames = new Set();
 
+/** A surname not already in use on our line. */
+export function pickName() {
+  let name;
+  for (let i = 0; i < 20; i++) { name = SURNAMES[(Math.random() * SURNAMES.length) | 0]; if (!usedNames.has(name)) break; }
+  usedNames.add(name);
+  return name;
+}
+export const releaseName = (n) => usedNames.delete(n);
+
 export function rollCrew(expHint, body = null) {
   const exp = clamp(expHint ?? Math.random(), 0, 1);
   const skill = clamp(0.25 + exp * 0.5 + (Math.random() - 0.5) * 0.35, 0.15, 0.95);

@@ -4,7 +4,7 @@ const KEY = 'mg_opts';
 
 export const DEFAULTS = {
   // Endless and arcade battles
-  map: 'fields', weather: 'random', tod: 'random', fog: 'auto', dogs: true,
+  map: 'fields', weather: 'random', tod: 'random', fog: 'auto', dogs: true, squad: true,
   // Arcade mode
   arcade: { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true },
   // Controls and sound

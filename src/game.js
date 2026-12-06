@@ -14,6 +14,7 @@ import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
 import { MISSIONS } from './campaign.js';
 import { ReliefRunner } from './relief.js';
+import { Rifleman, squadSize } from './squad.js';
 
 /** Arcade toggles (options page); they only apply in arcade mode. */
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
@@ -56,7 +57,7 @@ export class Game {
     this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
     this.endless = { weather: 'random', tod: 'day', fog: 'auto' };
     this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS } };
-    this.dogs = []; this.runners = [];
+    this.dogs = []; this.runners = []; this.squad = [];
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     // Ground bodies belong to the GROUND collision group.
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
@@ -180,6 +181,9 @@ export class Game {
 
   /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
   randomTod(w) {
+    // A night once fallen usually holds for a second wave.
+    if (this.weather.tod === 'night' && !this.nightHeld && Math.random() < 0.75) { this.nightHeld = true; return 'night'; }
+    this.nightHeld = false;
     if (w >= 3 && (w % 4 === 3 || Math.random() < 0.2)) return 'night';
     const r = Math.random();
     return w >= 2 && r < 0.3 ? (r < 0.15 ? 'dawn' : 'dusk') : 'day';
@@ -189,6 +193,8 @@ export class Game {
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
+    for (const r of this.squad || []) r.dispose();
+    this.squad = [];
     for (const st of this.stations || []) st.reliefT = 12;
     this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
@@ -208,7 +214,7 @@ export class Game {
     this.mortars = [];
     for (const t of this.teams) t.dispose();
     this.teams = [];
-    for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; }
+    for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; f.bright = 0; }
     this.won = false; this.missionWave = 0;
     if (this.mode === 'campaign') {
       const w0 = this.mission.waves[0];
@@ -235,6 +241,8 @@ export class Game {
     this.fireAcc = 0; this.shotCount = 0; this.sustained = 0;
     this.shake = 0;
     this.wave = this.mode === 'campaign' ? this.mission.level - 1 : 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
+    // Riflemen already in position along the line.
+    if (this.opts.squad !== false) for (let i = 0; i < squadSize(this.wave + 1); i++) this.squad.push(new Rifleman(this));
     this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
     this.arty = 1; this.ambientTimer = 8;
     this.time = 0; this.over = false; this.reloadTime = RELOAD_TIME;
@@ -355,6 +363,8 @@ export class Game {
     if (this.mode === 'campaign') this.missionWave++;
     this.inBreak = false;
     this.toSpawn = 8 + this.wave * 5;
+    // Night attacks run longer: more men come on through the dark.
+    if (this.weather.night) this.toSpawn = Math.round(this.toSpawn * 1.35);
     this.spawnTimer = 0.5;
     // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
     this.vq = [];
@@ -943,10 +953,10 @@ export class Game {
       }
     }
     for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
-    for (const r of this.runners) {
+    for (const r of [...this.runners, ...this.squad]) {
       if (!r.alive) continue;
       const d = r.pos.distanceTo(pos);
-      if (d < radius * 0.9) r.blast(pos, power); else if (d < radius * 2.5) r.shaken();
+      if (d < radius * (r.exposure !== undefined ? 0.6 + r.exposure * 0.4 : 0.9)) r.blast(pos, power); else if (d < radius * 2.5) r.shaken();
     }
     for (const d of this.dogs) {
       const dd = d.pos.distanceTo(pos);
@@ -1767,10 +1777,22 @@ export class Game {
       const d = r.pos.distanceTo(e.pos);
       if (d < bd) { bd = d; best = r; }
     }
-    if (!best) return null;
-    // Their own nest's crew is still shooting back: they usually keep their heads on that.
-    const chance = e.target.crew.alive && !e.target.overrun ? 0.3 : 0.75;
-    return Math.random() < chance * (0.5 + e.pers.aggression * 0.5) ? best : null;
+    if (best) {
+      // Their own nest's crew is still shooting back: they usually keep their heads on that.
+      const chance = e.target.crew.alive && !e.target.overrun ? 0.3 : 0.75;
+      if (Math.random() < chance * (0.5 + e.pers.aggression * 0.5)) return best;
+    }
+    // Our riflemen along the line: the ones whose muzzle flashes give them away draw fire.
+    let rb = null, rs = 0;
+    const reach = e.weapon === 'smg' ? 40 : 110;
+    for (const r of this.squad) {
+      if (!r.alive || r.state === 'move' && r.pos.z > 10) continue;
+      const d = r.pos.distanceTo(e.pos);
+      if (d > reach) continue;
+      const s = (1 - d / reach) * r.exposure * (r.flashT > 0 ? 2 : 1) * (Math.random() + 0.3);
+      if (s > rs) { rs = s; rb = r; }
+    }
+    return rb && Math.random() < 0.3 + rs * 0.4 ? rb : null;
   }
 
   shootRunner(e, r) {
@@ -1781,9 +1803,9 @@ export class Game {
     if (e.suppress > 1) p *= 0.4;
     p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
     p *= 0.45 + 0.55 * this.weather.visibility;
-    p *= r.duckT > 0 ? 0.3 : 0.75; // flat on the ground, or a moving target
+    p *= r.exposure !== undefined ? r.exposure : r.duckT > 0 ? 0.3 : 0.75; // flat on the ground, or a moving target
     const willHit = Math.random() < p;
-    const aim = { aimPos: new THREE.Vector3(r.pos.x, r.pos.y + 1.1, r.pos.z) };
+    const aim = { aimPos: new THREE.Vector3(r.pos.x, r.pos.y + (r.posture === 'prone' && r.state === 'fire' ? 0.35 : 1.1), r.pos.z) };
     if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, aim, willHit);
     const from = e.pos.clone();
     setTimeout(() => {
@@ -1829,6 +1851,12 @@ export class Game {
       if (!st.crew.alive) st.reliefT = 0; // a replacement sets off from the rear straight away
       else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
     }
+    // More riflemen come up from the rear to fill gaps in the line.
+    if (this.opts.squad !== false) {
+      const need = squadSize(this.wave + 1) - this.squad.filter((r) => r.alive).length;
+      for (let i = 0; i < need; i++) this.squad.push(new Rifleman(this, true));
+      if (need > 0) this.notify(need === 1 ? 'A rifleman is moving up' : `${need} riflemen moving up`, 'good');
+    }
   }
 
   /** Silent nests get a replacement gunner sent up from the rear (see relief.js). */
@@ -1845,6 +1873,8 @@ export class Game {
     }
     for (const r of this.runners) r.update(dt);
     this.runners = this.runners.filter((r) => !r.done);
+    for (const r of this.squad) r.update(dt);
+    this.squad = this.squad.filter((r) => !r.done);
   }
 
   // ------------------------------------------------------------ main update
