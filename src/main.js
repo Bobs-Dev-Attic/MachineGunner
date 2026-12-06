@@ -1,0 +1,214 @@
+import * as THREE from 'three';
+import { Game } from './game.js';
+import { Audio } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------------------------------------------------------------- renderer
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
+
+// ---------------------------------------------------------------- HUD
+const cache = {};
+const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
+const setStyle = (id, k, v) => { const key = id + k; if (cache[key] !== v) { cache[key] = v; $(id).style[k] = v; } };
+const hud = {
+  bannerT: 0, hitT: 0, hurtT: 0,
+  update(g) {
+    setStyle('hp', 'width', g.health + '%');
+    setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
+    setText('wave', `WAVE ${Math.max(1, g.wave)}`);
+    setText('kills', `KILLS ${g.kills}`);
+    setText('score', g.score.toLocaleString());
+    setText('ammo-n', g.reloading > 0 ? '...' : String(g.ammo));
+    $('ammo').classList.toggle('low', g.ammo < 40);
+    setStyle('heat', 'width', (g.heat * 100).toFixed(0) + '%');
+    $('heat').parentElement.classList.toggle('over', g.overheated);
+    setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : 'BARREL HEAT');
+    setText('arty-n', String(g.arty));
+    $('zoom-btn').classList.toggle('on', !!g.zoom);
+    $('arty-btn').classList.toggle('empty', g.arty <= 0);
+    $('vignette').classList.toggle('low', g.health <= 30 && !g.over);
+    const gap = 6 + g.sustained * 8 + g.heat * 12;
+    $('crosshair').style.setProperty('--g', gap.toFixed(1) + 'px');
+  },
+  banner(text, dur) { const b = $('banner'); b.textContent = text; b.style.opacity = 1; this.bannerT = dur; },
+  popup(text) { const p = $('popup'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); },
+  hitMarker(kill) { const h = $('hitmarker'); h.classList.toggle('kill', kill); h.style.opacity = 1; this.hitT = 0.12; },
+  hurt(n) { this.hurtT = Math.min(1, this.hurtT + n / 25); vibrate(40); },
+  tick(dt) {
+    if (this.bannerT > 0 && (this.bannerT -= dt) <= 0) $('banner').style.opacity = 0;
+    if (this.hitT > 0 && (this.hitT -= dt) <= 0) $('hitmarker').style.opacity = 0;
+    this.hurtT = Math.max(0, this.hurtT - dt * 1.2);
+    if (!$('vignette').classList.contains('low')) $('vignette').style.opacity = this.hurtT;
+    else $('vignette').style.opacity = '';
+  },
+  gameOver(g, best) {
+    $('final').innerHTML = `You held until <b>wave ${g.wave}</b><br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
+      `Score: <b>${g.score.toLocaleString()}</b><br>Best: <b>${best.toLocaleString()}</b>`;
+    setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); }, 1800);
+  },
+};
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
+
+const audio = new Audio();
+const game = new Game(renderer, audio, hud);
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  game.resize(w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------------------------------------------------------------- state
+let running = false, paused = false;
+const settings = { sens: +(localStorage.getItem('mg_sens') || 1), invert: localStorage.getItem('mg_inv') === '1' };
+$('sens').value = settings.sens;
+$('invert').checked = settings.invert;
+$('sens').addEventListener('input', (e) => { settings.sens = +e.target.value; localStorage.setItem('mg_sens', settings.sens); });
+$('invert').addEventListener('change', (e) => { settings.invert = e.target.checked; localStorage.setItem('mg_inv', settings.invert ? '1' : '0'); });
+$('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
+
+function aimBy(dxPx, dyPx, scale) {
+  const k = scale * settings.sens;
+  game.aim(dxPx * k, dyPx * k * (settings.invert ? -1 : 1));
+}
+
+function start() {
+  audio.init();
+  game.reset();
+  running = true; paused = false;
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  if (!isTouch) canvas.requestPointerLock?.();
+  enterFullscreen();
+}
+function enterFullscreen() {
+  if (!isTouch) return;
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  screen.orientation?.lock?.('landscape').catch(() => {});
+}
+function pause(p) {
+  if (!running || game.over) return;
+  paused = p;
+  game.firing = false;
+  $('pause').classList.toggle('hidden', !p);
+  $('hud').classList.toggle('hidden', p);
+  if (!p && !isTouch) canvas.requestPointerLock?.();
+}
+$('start-btn').addEventListener('click', start);
+$('retry-btn').addEventListener('click', start);
+$('resume-btn').addEventListener('click', () => pause(false));
+$('pause-btn').addEventListener('click', () => pause(true));
+$('quit-btn').addEventListener('click', () => {
+  running = false; paused = false; game.reset();
+  $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
+  $('best').textContent = localStorage.getItem('mg_best') ? `Best score: ${(+localStorage.getItem('mg_best')).toLocaleString()}` : '';
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+// ---------------------------------------------------------------- touch input
+// Any finger not on a button aims. The FIRE finger also aims as it drags.
+const TOUCH_SCALE = 0.0042;
+const touches = new Map();
+function onTouchStart(e) {
+  if (!running || paused) return;
+  for (const t of e.changedTouches) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const btn = el && el.closest('button');
+    if (btn && btn.id !== 'fire-btn') continue;
+    const isFire = btn && btn.id === 'fire-btn';
+    touches.set(t.identifier, { x: t.clientX, y: t.clientY, fire: isFire });
+    if (isFire) { game.firing = true; $('fire-btn').classList.add('active'); vibrate(15); }
+  }
+  e.preventDefault();
+}
+function onTouchMove(e) {
+  if (!running || paused) return;
+  for (const t of e.changedTouches) {
+    const s = touches.get(t.identifier);
+    if (!s) continue;
+    aimBy(t.clientX - s.x, t.clientY - s.y, TOUCH_SCALE * (s.fire ? 0.8 : 1));
+    s.x = t.clientX; s.y = t.clientY;
+  }
+  e.preventDefault();
+}
+function onTouchEnd(e) {
+  for (const t of e.changedTouches) {
+    const s = touches.get(t.identifier);
+    if (s && s.fire) { game.firing = false; $('fire-btn').classList.remove('active'); }
+    touches.delete(t.identifier);
+  }
+}
+const hudEl = $('hud');
+for (const el of [hudEl, canvas]) {
+  el.addEventListener('touchstart', onTouchStart, { passive: false });
+  el.addEventListener('touchmove', onTouchMove, { passive: false });
+  el.addEventListener('touchend', onTouchEnd);
+  el.addEventListener('touchcancel', onTouchEnd);
+}
+const tapBtn = (id, fn) => {
+  $(id).addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+  $(id).addEventListener('click', fn);
+};
+tapBtn('reload-btn', () => game.reload());
+tapBtn('arty-btn', () => game.callArtillery());
+tapBtn('zoom-btn', () => game.toggleZoom());
+
+// ---------------------------------------------------------------- mouse/keyboard input
+canvas.addEventListener('mousedown', (e) => {
+  if (!running || paused || isTouch) return;
+  if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
+  if (e.button === 0) game.firing = true;
+  if (e.button === 2) game.toggleZoom(true);
+});
+window.addEventListener('mouseup', (e) => { if (isTouch) return; if (e.button === 0) game.firing = false; if (e.button === 2) game.toggleZoom(false); });
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('mousemove', (e) => {
+  if (!running || paused || document.pointerLockElement !== canvas) return;
+  aimBy(e.movementX, e.movementY, 0.0022);
+});
+document.addEventListener('pointerlockchange', () => {
+  if (!isTouch && running && !game.over && document.pointerLockElement !== canvas) pause(true);
+});
+window.addEventListener('keydown', (e) => {
+  if (!running) return;
+  if (e.code === 'KeyR') game.reload();
+  if (e.code === 'KeyF') game.callArtillery();
+  if (e.code === 'Space') game.firing = true;
+  if (e.code === 'KeyP') pause(!paused);
+});
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') game.firing = false; });
+
+// ---------------------------------------------------------------- loop
+let last = performance.now();
+let menuT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (running && !paused) {
+    game.update(dt);
+    hud.tick(dt);
+  } else if (!running) {
+    // Slow pan behind the menu.
+    menuT += dt;
+    game.yaw = Math.sin(menuT * 0.15) * 0.6;
+    game.pitch = -0.05;
+    game.yawObj.rotation.y = game.yaw;
+    game.pitchObj.rotation.x = game.pitch;
+    game.env.update(menuT);
+  }
+  game.render();
+}
+requestAnimationFrame(frame);
+
+// Exposed for automated smoke tests.
+window.__game = game;
+import { heightAt } from './terrain.js';
+window.__heightAt = heightAt;

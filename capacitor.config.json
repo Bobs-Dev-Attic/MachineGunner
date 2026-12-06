@@ -1,0 +1,8 @@
+{
+  "appId": "com.bobsdevattic.machinegunner",
+  "appName": "Machine Gunner",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#1b1a16"
+  }
+}

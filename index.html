@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1a16" />
+  <title>Machine Gunner: Hold the Line</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="vignette"></div>
+    <div id="crosshair"><span></span><span></span><span></span><span></span><i></i></div>
+    <div id="hitmarker">✕</div>
+    <div id="top">
+      <div class="stat"><label>HEALTH</label><div class="bar"><div id="hp"></div></div></div>
+      <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span id="score">0</span></div>
+      <button id="pause-btn" aria-label="Pause">II</button>
+    </div>
+    <div id="banner"></div>
+    <div id="popup"></div>
+    <div id="bottom-left">
+      <div id="ammo"><b id="ammo-n">250</b><small>/ BELT</small></div>
+      <div class="stat"><label id="heat-label">BARREL HEAT</label><div class="bar heat"><div id="heat"></div></div></div>
+    </div>
+    <div id="controls">
+      <button id="zoom-btn" class="small">SIGHTS</button>
+      <button id="arty-btn" class="small">ARTY<br /><b id="arty-n">1</b></button>
+      <button id="reload-btn" class="small">RELOAD</button>
+      <button id="fire-btn">FIRE</button>
+    </div>
+  </div>
+
+  <div id="menu" class="screen">
+    <h1>MACHINE GUNNER</h1>
+    <h2>HOLD THE LINE</h2>
+    <p class="brief">You man the only gun covering the field. Waves of infantry will charge your position.
+      Keep the barrel cool, watch your belt, and do not let them reach the sandbags.</p>
+    <ul class="help">
+      <li><b>Drag</b> anywhere to aim (drag the FIRE button to aim while shooting)</li>
+      <li><b>Hold FIRE</b> to shoot &middot; short bursts keep the barrel cool</li>
+      <li><b>SIGHTS</b> zooms in for long-range shots</li>
+      <li><b>Hit satchels</b> on grenadiers to set them off &middot; <b>ARTY</b> calls a barrage</li>
+      <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery</li>
+    </ul>
+    <button id="start-btn" class="big">MAN THE GUN</button>
+    <p id="best"></p>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <h1>PAUSED</h1>
+    <label class="slider">Aim sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
+    <label class="slider">Invert vertical <input id="invert" type="checkbox" /></label>
+    <button id="resume-btn" class="big">RESUME</button>
+    <button id="quit-btn" class="ghost">QUIT TO MENU</button>
+  </div>
+
+  <div id="over" class="screen hidden">
+    <h1>POSITION OVERRUN</h1>
+    <div id="final"></div>
+    <button id="retry-btn" class="big">TRY AGAIN</button>
+  </div>
+
+  <div id="rotate">Rotate your device to landscape</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

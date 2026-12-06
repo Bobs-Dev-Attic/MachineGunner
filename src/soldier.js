@@ -1,0 +1,299 @@
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+
+// ---------- shared low-poly assets ----------
+const M = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+const MAT = {
+  tunic: M(0x535a5e), trousers: M(0x43484a), skin: M(0xc99a74), helmet: M(0x3e4441),
+  boot: M(0x26201b), wood: M(0x5a3c22), metal: M(0x2b2b2b), satchel: M(0x6b5a3a),
+  tunicOfficer: M(0x6d6a60),
+};
+
+// Part dimensions (w, h, d). Meshes are centred so the physics box matches.
+export const DIM = {
+  torso: [0.42, 0.6, 0.24], head: [0.2, 0.23, 0.22],
+  uArm: [0.11, 0.32, 0.11], fArm: [0.1, 0.3, 0.1],
+  thigh: [0.15, 0.44, 0.16], shin: [0.13, 0.46, 0.14],
+};
+const GEO = {};
+for (const k in DIM) GEO[k] = new THREE.BoxGeometry(...DIM[k]);
+const helmetGeo = new THREE.SphereGeometry(0.155, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+const rimGeo = new THREE.CylinderGeometry(0.17, 0.19, 0.035, 7);
+const bootGeo = new THREE.BoxGeometry(0.14, 0.09, 0.24);
+const rifleStockGeo = new THREE.BoxGeometry(0.05, 0.08, 0.7);
+const rifleBarrelGeo = new THREE.BoxGeometry(0.025, 0.025, 0.45);
+const satchelGeo = new THREE.BoxGeometry(0.26, 0.22, 0.12);
+const packGeo = new THREE.BoxGeometry(0.3, 0.3, 0.12);
+
+export const MASS = { torso: 20, head: 5, uArm: 2.5, fArm: 2, thigh: 7, shin: 4.5 };
+
+function part(name, geo, mat, parent, y) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.y = y;
+  m.userData.part = name;
+  parent.add(m);
+  return m;
+}
+
+/**
+ * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
+ * and `parts` (hit meshes that become ragdoll bodies).
+ */
+export function buildSoldier({ grenadier = false, officer = false } = {}) {
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); hips.position.y = 0.92; root.add(hips);
+  const spine = new THREE.Group(); hips.add(spine);
+  const torso = part('torso', GEO.torso, officer ? MAT.tunicOfficer : MAT.tunic, spine, 0.3);
+
+  const neck = new THREE.Group(); neck.position.y = 0.6; spine.add(neck);
+  const head = part('head', GEO.head, MAT.skin, neck, 0.13);
+  const helmet = new THREE.Mesh(helmetGeo, MAT.helmet); helmet.position.y = 0.04; head.add(helmet);
+  const rim = new THREE.Mesh(rimGeo, MAT.helmet); rim.position.y = 0.035; head.add(rim);
+
+  const back = new THREE.Mesh(packGeo, MAT.satchel); back.position.set(0, 0.05, -0.17); torso.add(back);
+
+  const arm = (side) => {
+    const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.55, 0); spine.add(sh);
+    const ua = part(side < 0 ? 'uArmL' : 'uArmR', GEO.uArm, officer ? MAT.tunicOfficer : MAT.tunic, sh, -0.16);
+    const el = new THREE.Group(); el.position.y = -0.32; sh.add(el);
+    const fa = part(side < 0 ? 'fArmL' : 'fArmR', GEO.fArm, MAT.tunic, el, -0.15);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), MAT.skin);
+    hand.position.y = -0.17; fa.add(hand);
+    return { sh, ua, el, fa };
+  };
+  const leg = (side) => {
+    const hp = new THREE.Group(); hp.position.set(side * 0.11, 0, 0); hips.add(hp);
+    const th = part(side < 0 ? 'thighL' : 'thighR', GEO.thigh, MAT.trousers, hp, -0.22);
+    const kn = new THREE.Group(); kn.position.y = -0.44; hp.add(kn);
+    const sh = part(side < 0 ? 'shinL' : 'shinR', GEO.shin, MAT.trousers, kn, -0.23);
+    const boot = new THREE.Mesh(bootGeo, MAT.boot); boot.position.set(0, -0.2, 0.04); sh.add(boot);
+    return { hp, th, kn, sh };
+  };
+  const L = arm(-1), R = arm(1), LL = leg(-1), RL = leg(1);
+
+  // Rifle carried in front of the chest.
+  const rifle = new THREE.Group();
+  const stock = new THREE.Mesh(rifleStockGeo, MAT.wood); rifle.add(stock);
+  const barrel = new THREE.Mesh(rifleBarrelGeo, MAT.metal); barrel.position.set(0, 0.03, 0.5); rifle.add(barrel);
+  spine.add(rifle);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.03, 0.75); rifle.add(muzzle);
+
+  let satchel = null;
+  if (grenadier) {
+    satchel = new THREE.Mesh(satchelGeo, MAT.satchel);
+    satchel.position.set(0.12, -0.18, 0.15);
+    satchel.userData.part = 'satchel';
+    torso.add(satchel);
+  }
+
+  const parts = {
+    torso, head, uArmL: L.ua, uArmR: R.ua, fArmL: L.fa, fArmR: R.fa,
+    thighL: LL.th, thighR: RL.th, shinL: LL.sh, shinR: RL.sh,
+  };
+  const hitMeshes = Object.values(parts);
+  if (satchel) hitMeshes.push(satchel);
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel };
+}
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/** Procedural animation. pose: 'run' | 'aim' | 'crouch' | 'throw'. */
+export function animateSoldier(rig, pose, phase, blend, throwT = 0) {
+  const s = Math.sin(phase), c = Math.cos(phase);
+  const P = {
+    hipsY: 0.92, spineX: 0.05, neckX: 0,
+    lTh: 0, rTh: 0, lKn: 0, rKn: 0,
+    lSh: [-0.9, 0.0, 0.35], rSh: [-0.5, 0, -0.2], lEl: -1.1, rEl: -1.3,
+    rifle: [0.05, 0.28, 0.28, -0.7, 0.4, 0.6],
+  };
+  if (pose === 'run') {
+    P.hipsY = 0.9 + Math.abs(c) * 0.06;
+    P.spineX = 0.28;
+    P.neckX = -0.2;
+    P.lTh = -s * 0.85; P.rTh = s * 0.85;
+    P.lKn = Math.max(0, c) * 1.3 + 0.15; P.rKn = Math.max(0, -c) * 1.3 + 0.15;
+    P.lSh = [-0.9 + s * 0.15, 0, 0.35]; P.rSh = [-0.4 - s * 0.15, 0, -0.25];
+  } else if (pose === 'aim') {
+    P.spineX = 0.08; P.neckX = 0.05;
+    P.lTh = -0.25; P.rTh = 0.3; P.lKn = 0.35; P.rKn = 0.15;
+    P.lSh = [-1.45, 0, 0.45]; P.rSh = [-1.2, 0, -0.55]; P.lEl = -0.25; P.rEl = -1.0;
+    P.rifle = [0.08, 0.5, 0.32, 0, 0, 0];
+  } else if (pose === 'crouch') {
+    P.hipsY = 0.5; P.spineX = 0.55; P.neckX = -0.4;
+    P.lTh = -1.5; P.rTh = -0.1; P.lKn = 1.7; P.rKn = 1.9;
+    P.lSh = [-1.0, 0, 0.4]; P.rSh = [-0.6, 0, -0.2];
+  } else if (pose === 'throw') {
+    P.spineX = 0.1 - Math.sin(throwT * Math.PI) * 0.3;
+    P.lTh = -0.4; P.rTh = 0.35; P.lKn = 0.3; P.rKn = 0.2;
+    P.rSh = [lerp(2.6, -1.8, throwT), 0, -0.2]; P.rEl = lerp(-1.4, -0.1, throwT);
+    P.lSh = [-1.3, 0, 0.2]; P.lEl = -0.3;
+    P.rifle = [-0.25, -0.05, 0.15, -1.3, 0, 0.2];
+  }
+  const k = blend;
+  rig.hips.position.y = lerp(rig.hips.position.y, P.hipsY, k);
+  rig.spine.rotation.x = lerp(rig.spine.rotation.x, P.spineX, k);
+  rig.neck.rotation.x = lerp(rig.neck.rotation.x, P.neckX, k);
+  rig.LL.hp.rotation.x = lerp(rig.LL.hp.rotation.x, P.lTh, k);
+  rig.RL.hp.rotation.x = lerp(rig.RL.hp.rotation.x, P.rTh, k);
+  rig.LL.kn.rotation.x = lerp(rig.LL.kn.rotation.x, P.lKn, k);
+  rig.RL.kn.rotation.x = lerp(rig.RL.kn.rotation.x, P.rKn, k);
+  for (const [arm, sh, el] of [[rig.L, P.lSh, P.lEl], [rig.R, P.rSh, P.rEl]]) {
+    arm.sh.rotation.x = lerp(arm.sh.rotation.x, sh[0], k);
+    arm.sh.rotation.y = lerp(arm.sh.rotation.y, sh[1], k);
+    arm.sh.rotation.z = lerp(arm.sh.rotation.z, sh[2], k);
+    arm.el.rotation.x = lerp(arm.el.rotation.x, el, k);
+  }
+  const r = P.rifle;
+  rig.rifle.position.set(lerp(rig.rifle.position.x, r[0], k), lerp(rig.rifle.position.y, r[1], k), lerp(rig.rifle.position.z, r[2], k));
+  rig.rifle.rotation.set(lerp(rig.rifle.rotation.x, r[3], k), lerp(rig.rifle.rotation.y, r[4], k), lerp(rig.rifle.rotation.z, r[5], k));
+}
+
+// ---------- ragdoll ----------
+export const GROUP = { GROUND: 1, RAGDOLL: 2, DEBRIS: 4 };
+
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+function bodyFromMesh(mesh, dims, mass, material, group, mask) {
+  mesh.updateMatrixWorld(true);
+  mesh.matrixWorld.decompose(_p, _q, _s);
+  const body = new CANNON.Body({
+    mass, material,
+    shape: new CANNON.Box(new CANNON.Vec3(dims[0] / 2, dims[1] / 2, dims[2] / 2)),
+    position: new CANNON.Vec3(_p.x, _p.y, _p.z),
+    quaternion: new CANNON.Quaternion(_q.x, _q.y, _q.z, _q.w),
+    linearDamping: 0.08, angularDamping: 0.45,
+    collisionFilterGroup: group, collisionFilterMask: mask,
+    allowSleep: true, sleepSpeedLimit: 0.25, sleepTimeLimit: 0.8,
+  });
+  return body;
+}
+
+export class Ragdoll {
+  /**
+   * Converts an animated soldier into physics bodies in place.
+   * `velocity` is the soldier's movement velocity, carried into the ragdoll.
+   */
+  constructor(rig, world, scene, material, velocity) {
+    this.world = world; this.scene = scene;
+    this.bodies = []; this.constraints = []; this.links = [];
+    this.age = 0; this.frozen = false; this.stillTime = 0;
+    rig.root.updateMatrixWorld(true);
+
+    const mask = GROUP.GROUND | GROUP.DEBRIS;
+    const dims = {
+      torso: DIM.torso, head: DIM.head, uArmL: DIM.uArm, uArmR: DIM.uArm, fArmL: DIM.fArm, fArmR: DIM.fArm,
+      thighL: DIM.thigh, thighR: DIM.thigh, shinL: DIM.shin, shinR: DIM.shin,
+    };
+    const B = {};
+    for (const name in rig.parts) {
+      const mass = MASS[name.replace(/[LR]$/, '')];
+      const b = bodyFromMesh(rig.parts[name], dims[name], mass, material, GROUP.RAGDOLL, mask);
+      b.velocity.set(velocity.x, velocity.y, velocity.z);
+      B[name] = b;
+      this.bodies.push(b);
+      world.addBody(b);
+      const mesh = rig.parts[name];
+      scene.attach(mesh); // keep world transform, detach from rig
+      mesh.userData.body = b;
+      mesh.userData.ragdoll = this;
+      this.links.push([mesh, b]);
+    }
+    this.B = B;
+    this.meshes = this.links.map((l) => l[0]);
+
+    // The rifle falls as loose debris.
+    rig.rifle.updateMatrixWorld(true);
+    rig.rifle.matrixWorld.decompose(_p, _q, _s);
+    const rb = new CANNON.Body({
+      mass: 4, material,
+      shape: new CANNON.Box(new CANNON.Vec3(0.04, 0.05, 0.45)),
+      position: new CANNON.Vec3(_p.x + _a.set(0, 0, 0.19).applyQuaternion(_q).x, _p.y + _a.y, _p.z + _a.z),
+      quaternion: new CANNON.Quaternion(_q.x, _q.y, _q.z, _q.w),
+      collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.GROUND | GROUP.RAGDOLL,
+      linearDamping: 0.1, angularDamping: 0.4, allowSleep: true, sleepSpeedLimit: 0.25, sleepTimeLimit: 0.8,
+    });
+    rb.velocity.set(velocity.x * 0.8 + (Math.random() - 0.5), 1.5, velocity.z * 0.8 + (Math.random() - 0.5));
+    rb.angularVelocity.set(Math.random() * 4, Math.random() * 4, Math.random() * 4);
+    scene.attach(rig.rifle);
+    world.addBody(rb);
+    this.bodies.push(rb);
+    // Rifle geometry is offset (barrel forward), so sync via an anchor at its centre.
+    this.links.push([rig.rifle, rb, new THREE.Vector3(0, 0, -0.19)]);
+    this.meshes.push(rig.rifle.children[0], rig.rifle.children[1]);
+
+    // Joints. Positions come from the rig's pivots, axis from joint toward child.
+    const J = (a, b, pivotObj, childName, angle, twist) => {
+      pivotObj.getWorldPosition(_a);
+      rig.parts[childName].getWorldPosition(_b);
+      const axis = _b.clone().sub(_a).normalize();
+      const wp = new CANNON.Vec3(_a.x, _a.y, _a.z), wa = new CANNON.Vec3(axis.x, axis.y, axis.z);
+      const c = new CANNON.ConeTwistConstraint(B[a], B[b], {
+        pivotA: B[a].pointToLocalFrame(wp), pivotB: B[b].pointToLocalFrame(wp),
+        axisA: B[a].vectorToLocalFrame(wa), axisB: B[b].vectorToLocalFrame(wa),
+        angle, twistAngle: twist, collideConnected: false,
+      });
+      world.addConstraint(c);
+      this.constraints.push(c);
+    };
+    J('torso', 'head', rig.neck, 'head', 0.6, 0.6);
+    J('torso', 'uArmL', rig.L.sh, 'uArmL', 1.6, 0.8);
+    J('torso', 'uArmR', rig.R.sh, 'uArmR', 1.6, 0.8);
+    J('uArmL', 'fArmL', rig.L.el, 'fArmL', 1.2, 0.3);
+    J('uArmR', 'fArmR', rig.R.el, 'fArmR', 1.2, 0.3);
+    J('torso', 'thighL', rig.LL.hp, 'thighL', 1.0, 0.4);
+    J('torso', 'thighR', rig.RL.hp, 'thighR', 1.0, 0.4);
+    J('thighL', 'shinL', rig.LL.kn, 'shinL', 1.1, 0.2);
+    J('thighR', 'shinR', rig.RL.kn, 'shinR', 1.1, 0.2);
+
+    // Leftover rig pieces (helmet etc are children of parts, so they came along).
+    scene.remove(rig.root);
+  }
+
+  applyImpulseAt(body, impulse, worldPoint) {
+    body.wakeUp();
+    const rel = new CANNON.Vec3(worldPoint.x - body.position.x, worldPoint.y - body.position.y, worldPoint.z - body.position.z);
+    body.applyImpulse(new CANNON.Vec3(impulse.x, impulse.y, impulse.z), rel);
+  }
+
+  explode(center, power) {
+    for (const b of this.bodies) {
+      if (this.frozen) return;
+      b.wakeUp();
+      const d = new THREE.Vector3(b.position.x - center.x, b.position.y - center.y, b.position.z - center.z);
+      const dist = Math.max(0.6, d.length());
+      d.normalize(); d.y += 0.9; d.normalize();
+      const f = (power / (dist * 0.6 + 0.6)) * b.mass * (0.7 + Math.random() * 0.6);
+      b.applyImpulse(new CANNON.Vec3(d.x * f, d.y * f, d.z * f),
+        new CANNON.Vec3((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2));
+    }
+  }
+
+  update(dt) {
+    this.age += dt;
+    if (this.frozen) return;
+    for (const [mesh, b, off] of this.links) {
+      mesh.position.set(b.position.x, b.position.y, b.position.z);
+      mesh.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+      if (off) mesh.position.add(off.clone().applyQuaternion(mesh.quaternion));
+    }
+    let moving = false;
+    for (const b of this.bodies) if (b.sleepState !== CANNON.Body.SLEEPING && b.velocity.lengthSquared() > 0.04) { moving = true; break; }
+    this.stillTime = moving ? 0 : this.stillTime + dt;
+    // Freeze settled corpses: drop their physics to keep the simulation cheap.
+    if ((this.stillTime > 1.5 && this.age > 2.5) || this.age > 14) this.freeze();
+  }
+
+  freeze() {
+    if (this.frozen) return;
+    this.frozen = true;
+    for (const c of this.constraints) this.world.removeConstraint(c);
+    for (const b of this.bodies) this.world.removeBody(b);
+    for (const m of this.meshes) if (m.userData) m.userData.body = null;
+  }
+
+  dispose() {
+    this.freeze();
+    for (const [mesh] of this.links) this.scene.remove(mesh);
+  }
+}
