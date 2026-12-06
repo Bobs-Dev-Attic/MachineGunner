@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.11.0
+- Mini map in the top-right corner: terrain, nests, the direction you are looking, and every attacker in red. Men close to a nest, tanks and approaching jeeps pulse; new arrivals ping. Hidden snipers appear only when they give themselves away. Tap it (or press M) to enlarge; it can be turned off in Options.
+
 ## 0.10.3
 - Jeeps take damage where you hit them. Shoot the bonnet and the engine starts smoking, coughs and loses power, then dies in black smoke; the jeep rolls to a stop and may catch fire.
 - Shoot the back (or the jerrycan on the tailgate) and the fuel tank leaks, may catch light, and finally explodes: a fireball, a small blast wave that kills men close by, burning petrol and a column of smoke.

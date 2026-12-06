@@ -10,7 +10,7 @@ export const DEFAULTS = {
   // Controls and sound
   sens: 1, invert: false, volume: 1,
   // Graphics
-  quality: 'high', clouds: true, glare: true,
+  quality: 'high', clouds: true, glare: true, minimap: true,
 };
 
 export function loadOptions() {

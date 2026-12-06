@@ -8,6 +8,7 @@ import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
 import { loadOptions, saveOptions } from './options.js';
 import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, appVersion, installedSigner } from './updater.js';
 import changelogText from '../CHANGELOG.md?raw';
+import { Minimap } from './minimap.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -106,11 +107,19 @@ function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch
 
 const audio = new Audio();
 const game = new Game(renderer, audio, hud);
+// Mini map: tap it to switch between small and large.
+const minimap = new Minimap($('minimap'));
+$('minimap').addEventListener('pointerdown', (e) => {
+  e.stopPropagation(); e.preventDefault();
+  $('minimap').classList.toggle('mm-big');
+  minimap.resize();
+});
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   game.resize(w, h);
+  minimap.resize();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -141,6 +150,7 @@ function start(missionIdx = lastMission, arcade = lastArcade) {
   if (missionIdx == null) game.setMode(null, battleOpts(lastArcade));
   else game.setMode(missionIdx);
   game.reset();
+  minimap.reset();
   running = true; paused = false;
   for (const id of ['menu', 'over', 'pause', 'campaign', 'won', 'changelog', 'options']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
@@ -179,6 +189,7 @@ function applyOptions() {
   audio.setVolume(settings.volume);
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
+  $('minimap').classList.toggle('off', !settings.minimap);
   const pr = settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2);
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
   $('sens').value = settings.sens; $('invert').checked = settings.invert;
@@ -188,7 +199,7 @@ function applyOptions() {
 function syncOptionsForm() {
   $('o-map').value = settings.map; $('o-weather').value = settings.weather; $('o-tod').value = settings.tod; $('o-fog').value = settings.fog;
   $('o-dogs').checked = settings.dogs; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
-  $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare;
+  $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-minimap').checked = settings.minimap;
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
 }
 /** Show the chosen battlefield and conditions behind the menu. */
@@ -205,7 +216,7 @@ function setOpt(key, value) {
 }
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
-bind('o-dogs', 'dogs', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked');
+bind('o-dogs', 'dogs', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-minimap', 'minimap', 'checked');
 bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => { settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions(); });
@@ -423,6 +434,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') game.cycleStation(1);
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') game.firing = false; });
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && running) { $('minimap').classList.toggle('mm-big'); minimap.resize(); }
+});
 
 // ---------------------------------------------------------------- loop
 let last = performance.now();
@@ -434,6 +448,7 @@ function frame(now) {
   if (running && !paused) {
     game.update(dt);
     hud.tick(dt);
+    if (settings.minimap) minimap.update(game, dt);
   } else if (!running) {
     // Slow pan behind the menu.
     menuT += dt;

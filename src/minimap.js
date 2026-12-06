@@ -1,0 +1,195 @@
+import { heightAt, waterLevel, craters, streams, MAP } from './terrain.js';
+import { WIRE_LINES } from './environment.js';
+
+// Mini map in the corner of the HUD: the field from above with the enemy side at the top.
+// The ground, water, craters, wire and trees are drawn once per map; every frame (at ~20 fps)
+// the nests, your arc of view and the attackers go on top. Attackers close to a nest pulse,
+// fresh arrivals ping, vehicles and dogs get their own marks. Snipers only show when they give
+// themselves away (a shot or a scope glint).
+
+const X0 = -76, X1 = 76, Z0 = -140, Z1 = 10; // world rectangle shown
+const GROUND = {
+  fields: [86, 104, 62], desert: [164, 140, 96], forest: [196, 204, 208], town: [112, 108, 96], hill: [92, 96, 64],
+};
+
+export class Minimap {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.bg = document.createElement('canvas');
+    this.bgKey = null;
+    this.acc = 0; this.t = 0;
+    this.seen = new WeakSet();
+    this.pings = [];
+    this.resize();
+  }
+
+  resize() {
+    const r = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(32, Math.round((r.width || 128) * dpr)), h = Math.max(32, Math.round((r.height || 128) * dpr));
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.bgKey = null; }
+  }
+
+  // World (x, z) to canvas pixels.
+  px(x) { return (x - X0) / (X1 - X0) * this.canvas.width; }
+  pz(z) { return (z - Z0) / (Z1 - Z0) * this.canvas.height; }
+
+  /** Pre-render the static ground for the current map. */
+  buildBackground(g) {
+    const W = this.canvas.width, H = this.canvas.height;
+    this.bg.width = W; this.bg.height = H;
+    const c = this.bg.getContext('2d');
+    const img = c.createImageData(W, H);
+    const base = GROUND[MAP.id] || GROUND.fields;
+    const ice = !!(MAP.water && MAP.water.ice);
+    for (let j = 0; j < H; j++) {
+      const z = Z0 + (j + 0.5) / H * (Z1 - Z0);
+      for (let i = 0; i < W; i++) {
+        const x = X0 + (i + 0.5) / W * (X1 - X0);
+        const h = heightAt(x, z);
+        // Hill shading: lighter on high ground and on slopes facing the top-left.
+        const sl = heightAt(x - 1, z - 1) - h;
+        let k = 0.72 + h * 0.035 + sl * 0.22;
+        let r = base[0] * k, gg = base[1] * k, b = base[2] * k;
+        if (waterLevel(x, z) > h) { r = ice ? 170 : 52; gg = ice ? 196 : 92; b = ice ? 210 : 112; }
+        const o = (j * W + i) * 4;
+        img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+    const s = W / (X1 - X0);
+    // Shell holes.
+    c.strokeStyle = 'rgba(30,24,18,.55)'; c.lineWidth = Math.max(1, s * 0.5);
+    for (const cr of craters) {
+      if (cr.pond) continue;
+      c.beginPath(); c.arc(this.px(cr.x), this.pz(cr.z), cr.r * s * 0.6, 0, Math.PI * 2); c.stroke();
+    }
+    // Wire.
+    c.strokeStyle = 'rgba(40,36,30,.7)'; c.setLineDash([s * 1.5, s * 1.2]); c.lineWidth = Math.max(1, s * 0.4);
+    for (const wz of WIRE_LINES) { c.beginPath(); c.moveTo(0, this.pz(wz)); c.lineTo(W, this.pz(wz)); c.stroke(); }
+    c.setLineDash([]);
+    // Trees.
+    c.fillStyle = MAP.id === 'forest' ? 'rgba(40,64,44,.75)' : 'rgba(34,54,28,.7)';
+    for (const t of g.env.trees) {
+      if (!t.alive) continue;
+      c.beginPath(); c.arc(this.px(t.pos.x), this.pz(t.pos.z), Math.max(1.2, s * 1.1), 0, Math.PI * 2); c.fill();
+    }
+    // Frame.
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.strokeRect(1, 1, W - 2, H - 2);
+  }
+
+  /** Called every frame; redraws ~20 times a second. */
+  update(g, dt) {
+    this.t += dt;
+    this.acc += dt;
+    if (this.acc < 0.05) return;
+    const step = this.acc; this.acc = 0;
+    const key = MAP.id + ':' + craters.length + ':' + streams.length;
+    if (this.bgKey !== key || this.bgEnv !== g.env) { this.resize(); this.buildBackground(g); this.bgKey = key; this.bgEnv = g.env; }
+    const c = this.ctx, W = this.canvas.width, s = W / (X1 - X0), t = this.t;
+    c.drawImage(this.bg, 0, 0);
+    // Darken the map at night, a little.
+    const night = g.weather.cur.night || 0;
+    if (night > 0.05) { c.fillStyle = `rgba(4,8,20,${(night * 0.35).toFixed(2)})`; c.fillRect(0, 0, W, this.canvas.height); }
+
+    // Your field of view.
+    const st = g.station, a = st.facing + g.yaw;
+    const fov = Math.atan(Math.tan(g.camera.fov * Math.PI / 360) * g.camera.aspect); // half the horizontal view
+    const ox = this.px(st.pos.x), oz = this.pz(st.pos.z), R = W * 0.9;
+    const grad = c.createRadialGradient(ox, oz, 0, ox, oz, R);
+    grad.addColorStop(0, 'rgba(255,236,170,.45)'); grad.addColorStop(1, 'rgba(255,236,170,.04)');
+    c.fillStyle = grad;
+    c.beginPath(); c.moveTo(ox, oz);
+    // Map angle: forward is (-sin a, -cos a) in world; canvas x = world x, canvas y = world z.
+    for (let i = 0; i <= 12; i++) {
+      const b = a - fov + (2 * fov * i) / 12;
+      c.lineTo(ox - Math.sin(b) * R, oz - Math.cos(b) * R);
+    }
+    c.closePath(); c.fill();
+
+    // Nests.
+    for (const n of g.stations) {
+      const x = this.px(n.pos.x), y = this.pz(n.pos.z), r = Math.max(3, s * 2.2);
+      c.fillStyle = n.overrun ? '#7a2a22' : n === g.station ? '#ffd36a' : n.crew.alive ? '#cfe6a8' : '#8a8a80';
+      c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1.5;
+      c.beginPath(); c.rect(x - r, y - r, r * 2, r * 2); c.fill(); c.stroke();
+    }
+
+    // Attackers.
+    const near = (p) => {
+      let d = Infinity;
+      for (const n of g.stations) if (!n.overrun) d = Math.min(d, Math.hypot(p.x - n.pos.x, p.z - n.pos.z));
+      return d;
+    };
+    const blink = 0.5 + 0.5 * Math.sin(t * 9);
+    const dot = (p, r, col, threat) => {
+      const x = this.px(p.x), y = this.pz(p.z);
+      if (threat) {
+        c.strokeStyle = `rgba(255,70,50,${(0.35 + blink * 0.6).toFixed(2)})`; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(x, y, r + 2.5 + blink * 2, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = col;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    };
+    const ping = (obj, p) => { if (!this.seen.has(obj)) { this.seen.add(obj); this.pings.push({ x: p.x, z: p.z, t: 0, ref: obj }); } };
+    const r0 = Math.max(W / 85, s * 0.95);
+    for (const e of g.enemies) {
+      if (!e.alive || e.vehicle) continue;
+      if (e.team && e.team.kind === 'sniper' && !(e.team.revealT > 0)) continue; // still hidden
+      if (e.isMedic) { dot(e.pos, r0 * 0.85, 'rgba(240,240,240,.8)', false); continue; }
+      const d = near(e.pos);
+      const down = e.state === 'down' || e.state === 'writhe' || e.crippled;
+      const col = down ? 'rgba(170,80,70,.7)' : e.team ? '#ff9a3a' : e.officer ? '#ffe04a' : '#ff4a3a';
+      dot(e.pos, e.team ? r0 * 1.25 : r0, col, !down && d < 30);
+      if (!down) ping(e, e.pos);
+    }
+    for (const d of g.dogs) {
+      if (!d.alive) continue;
+      dot(d.pos, r0 * 0.8, '#ffb070', near(d.pos) < 30);
+      ping(d, d.pos);
+    }
+    for (const v of g.vehicles) {
+      if (!v.alive || v.wreck) {
+        if (v.wreck) { c.fillStyle = 'rgba(30,26,22,.8)'; const x = this.px(v.pos.x), y = this.pz(v.pos.z); c.fillRect(x - 2, y - 2, 4, 4); }
+        continue;
+      }
+      const x = this.px(v.pos.x), y = this.pz(v.pos.z);
+      const tank = v.kind === 'tank';
+      const L = (tank ? 5.4 : 3.4) * s * 0.6 + 2, Wd = (tank ? 3.2 : 1.6) * s * 0.6 + 1.5;
+      c.save(); c.translate(x, y); c.rotate(-v.heading);
+      c.fillStyle = v.burning || v.engineDead ? '#8a6a5a' : tank ? '#ff3a2a' : '#ff6a3a';
+      c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 1.2;
+      c.fillRect(-Wd / 2, -L / 2, Wd, L); c.strokeRect(-Wd / 2, -L / 2, Wd, L);
+      if (tank) { c.fillStyle = '#2a0a06'; c.fillRect(-0.6, 0, 1.2, L * 0.75); } // gun
+      c.restore();
+      if (!v.burning && !v.engineDead && (tank || near(v.pos) < 45)) {
+        c.strokeStyle = `rgba(255,60,40,${(0.3 + blink * 0.6).toFixed(2)})`; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(x, y, L * 0.7 + 2 + blink * 2, 0, Math.PI * 2); c.stroke();
+      }
+      ping(v, v.pos);
+    }
+    for (const pl of g.planes) {
+      if (!pl.alive) continue;
+      const x = this.px(pl.pos.x), y = this.pz(pl.pos.z);
+      if (y < -8 || y > this.canvas.height + 8) continue;
+      const k = Math.max(4, s * 3), ang = Math.atan2(pl.vel.x, pl.vel.z);
+      c.save(); c.translate(x, y); c.rotate(-ang);
+      c.fillStyle = `rgba(255,80,60,${(0.6 + blink * 0.4).toFixed(2)})`;
+      c.beginPath(); c.moveTo(0, k); c.lineTo(-k * 0.8, -k * 0.6); c.lineTo(0, -k * 0.2); c.lineTo(k * 0.8, -k * 0.6); c.closePath(); c.fill();
+      c.restore();
+    }
+    // Pings: an expanding ring where something new has appeared.
+    for (const p of this.pings) {
+      p.t += step;
+      const k = p.t / 1.2;
+      c.strokeStyle = `rgba(255,90,60,${(0.8 * (1 - k)).toFixed(2)})`; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(this.px(p.x), this.pz(p.z), 3 + k * 14, 0, Math.PI * 2); c.stroke();
+    }
+    this.pings = this.pings.filter((p) => p.t < 1.2);
+  }
+
+  /** Forget what has been seen (new battle). */
+  reset() { this.seen = new WeakSet(); this.pings = []; this.bgKey = null; }
+}
+
