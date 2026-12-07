@@ -244,6 +244,10 @@ the sounds are made with WebAudio.
 - **Water**: a brook winds across the fields, a frozen creek through the forest, a canal
   through the town, and rain fills shell holes. Men and dogs wade slowly; rounds and shells
   throw up water; you can hear the stream.
+- **Rain on the ground**: drops splash around you and ring the streams and puddles. As the
+  field soaks, puddles collect in the bottoms of shell holes (widening as the water rises)
+  and in hollows near the line; they mirror the sky at a low angle, catch the sun, and dry up
+  again after the rain. Sand drinks most of it; frozen ground holds none.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
@@ -355,6 +359,7 @@ also deletes saved progress.
 | `src/updater.js` | Version and build number, update check, signing-key check, download and install via `AppUpdaterPlugin.java` |
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
+| `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
 | `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |
 | `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |

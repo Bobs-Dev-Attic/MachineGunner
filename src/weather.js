@@ -277,6 +277,8 @@ export class Weather {
       _c.copy(horizon).multiplyScalar(1.05);
       g.water.update(g.time, { sky: _c, sunDir: this.lightDir, sunCol: _c2.copy(env.sun.color).multiplyScalar(n > 0.5 ? 0.35 * ss.moonVis : ss.sunVis + 0.15), rain: c.rain, dark: n });
     }
+    // Splashes and puddles: sand drinks the rain, and frozen ground holds none.
+    if (g.rainfx) g.rainfx.update(dt, c.rain, MAP.id === 'desert' ? this.wet * 0.35 : MAP.id === 'forest' ? 0 : this.wet, n, horizon, this.flash, this.lightDir, _c2);
     // Snow lies on the ground: brighten the terrain (less so in the dark).
     g.terrain.material.emissive.copy(SNOW_GLOW).multiplyScalar(Math.min(1, c.snow) * lerp(1, 0.18, n) * (MAP.id === 'forest' ? 0.4 : 1));
     // Mud: soaked ground goes dark and slick.
