@@ -11,7 +11,7 @@ import { WIRE_LINES } from './environment.js';
 
 const X0 = -80, X1 = 80, Z0 = -140, Z1 = 20; // world rectangle shown
 const GROUND = {
-  fields: [86, 104, 62], desert: [164, 140, 96], forest: [196, 204, 208], town: [112, 108, 96], hill: [92, 96, 64], bluffs: [96, 110, 66],
+  fields: [86, 104, 62], desert: [164, 140, 96], forest: [196, 204, 208], town: [112, 108, 96], hill: [92, 96, 64], bluffs: [96, 110, 66], canal: [88, 106, 60],
 };
 
 export class Minimap {

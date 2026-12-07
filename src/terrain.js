@@ -73,8 +73,21 @@ export const MAPS = {
     bluff: -13, sea: { level: -13.3, z: 44 }, bunkers: true,
     water: { streams: [], ponds: 0.3 },
   },
+  canal: {
+    name: 'Caen Canal', seed: 1916, craters: 10, amp: 0.55, dunes: 0,
+    palette: [0x5f7238, 0x6d6a3c, 0x4a3f2a],
+    trees: { n: 80, kind: 'broadleaf', field: 0.22, fallen: 0.2 }, hedgehogs: 0, houses: 'farm', rocks: 0,
+    wrecks: [],
+    weather: ['clear', 'fog', 'clear', 'wind'],
+    // A deep, straight ship canal across the front, crossed by one bridge (see `bridge`): men
+    // wade the canal slowly or rush the bridge. Gliders lie on our bank (environment.js).
+    water: { streams: [{ z: -40, a1: 0, k1: 0, a2: 0, k2: 0, ph: 0, w: 5, d: 2.4, flow: 0.12, canal: true }], ponds: 0.1 },
+    bridge: { x: 0, z: -40, half: 3.2, len: 9 }, gliders: true,
+  },
 };
 export let MAP = MAPS.fields;
+/** True on the bridge deck's footprint, where the canal's trough and water give way to the deck. */
+export function onBridge(x, z) { const B = MAP.bridge; return !!B && Math.abs(x - B.x) < B.half && Math.abs(z - B.z) < B.len; }
 export const craters = [];
 /** Streams on the current map (see MAPS[...].water). */
 export let streams = [];
@@ -108,8 +121,9 @@ export function setMap(id) {
 setMap('fields');
 
 // Height function shared by visuals, physics and AI.
-export function heightAt(x, z) {
+export function heightAt(x, z, ground = false) {
   let h = baseHeight(x, z);
+  if (!ground && onBridge(x, z)) return h + 0.35; // the deck (the mesh and the physics keep the canal under it)
   // Stream channels: a smooth trough whose bottom lies `d` below the banks.
   for (let i = 0; i < streams.length; i++) {
     const s = streams[i], t = streamDist(s, x, z) / (s.w * 1.4);
@@ -123,6 +137,7 @@ export function heightAt(x, z) {
  * Streams run 45% of their depth below the banks; flooded craters fill to 45%.
  */
 export function waterLevel(x, z) {
+  if (onBridge(x, z)) return -Infinity;
   for (let i = 0; i < streams.length; i++) {
     const s = streams[i];
     if (streamDist(s, x, z) < s.w * 0.86) return baseHeight(x, streamZ(s, x)) - s.d * 0.45;
@@ -190,8 +205,8 @@ export function createTerrain(scene, world, groundMaterial) {
     for (let j = 0; j < nz; j++) {
       const x0 = minX + i * es, x1 = x0 + es, z0 = minZ + j * es, z1 = z0 + es;
       const p = [
-        [x0, heightAt(x0, z0), z0], [x1, heightAt(x1, z0), z0],
-        [x1, heightAt(x1, z1), z1], [x0, heightAt(x0, z1), z1],
+        [x0, heightAt(x0, z0, true), z0], [x1, heightAt(x1, z0, true), z0],
+        [x1, heightAt(x1, z1, true), z1], [x0, heightAt(x0, z1, true), z1],
       ];
       for (const tri of [[0, 3, 1], [1, 3, 2]]) {
         let cx = 0, cz = 0, cy = 0;
@@ -228,7 +243,7 @@ export function createTerrain(scene, world, groundMaterial) {
   for (let i = 0; i < pnx; i++) {
     const row = [];
     // Heightfield local Y maps to world -Z after the -90deg X rotation.
-    for (let j = 0; j < pnz; j++) row.push(heightAt(pMinX + i * pes, pMaxZ - j * pes));
+    for (let j = 0; j < pnz; j++) row.push(heightAt(pMinX + i * pes, pMaxZ - j * pes, true));
     data.push(row);
   }
   const hf = new CANNON.Heightfield(data, { elementSize: pes });

@@ -8,7 +8,7 @@
 // enemy numbers that override the usual per-wave ramp, see Game.difficulty), and per wave a
 // `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care;
 // 'sea' brings the same by landing craft). `naval` (mission or wave): destroyers offshore fire
-// salvos on enemies and tanks out in the field.
+// salvos on enemies and tanks out in the field. `airborne`: our side wears British airborne kit.
 
 export const CAMPAIGNS = {
   main: { title: 'CAMPAIGN' },
@@ -16,6 +16,11 @@ export const CAMPAIGNS = {
     title: 'OMAHA BEACH', place: 'Normandy · 6–8 June 1944',
     intro: 'D-Day. The first waves were pinned on the sand below the bluffs for hours; by mid-morning small groups had climbed between the strongpoints. Now they have to hold the crest, and the villages and hedgerows beyond it, against the counterattacks, with the navy behind them.',
     epilogue: 'By 8 June the beachhead was secure. Omaha had joined up with the British at Gold, the Rangers on Pointe du Hoc had been relieved, and the fight moved inland into the hedgerows.',
+  },
+  pegasus: {
+    title: 'PEGASUS BRIDGE', place: 'Normandy · 6–12 June 1944',
+    intro: 'Just after midnight on 6 June 1944, gliders brought a company of airborne infantry down beside the bridges over the Caen Canal and the Orne. The canal bridge was taken in ten minutes. Now it has to be held until relief comes up from the beaches, and then the high ground beyond it.',
+    epilogue: 'The bridges held. The canal bridge was renamed Pegasus Bridge after the winged horse on the airborne forces\' badge, and the ridge east of the Orne was held until the advance in August.',
   },
   bulge: {
     title: 'BATTLE OF THE BULGE', place: 'Ardennes · 16–26 December 1944',
@@ -94,6 +99,51 @@ export const MISSIONS = [
       { w: 'fog', tod: 'dawn', supply: 'sea', note: '7 June: a landing craft gets in under the cliff with food, ammunition and reinforcements.' },
       { w: 'clear', night: true, note: 'Night, 7 June: another night on the point.' },
       { w: 'clear', tod: 'dawn', note: '8 June: the relief force is coming along the coast road. Hold on.' },
+    ],
+  },
+
+  // ---- Pegasus Bridge
+  {
+    id: 'hamandjam', camp: 'pegasus', map: 'canal', title: 'Ham and Jam', place: 'Caen Canal · 6 June 1944', level: 1,
+    airborne: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, mortars: 0, snipers: 0, mgnests: 0 },
+    brief: '00:16. Three gliders come down in the dark yards from the bridge, and ten minutes later it is yours: "Ham and Jam". Fewer than ninety men hold both ends. They will come down the road from the village and over the canal. Hold until the paratroopers get in from the drop zone.',
+    waves: [
+      { w: 'clear', night: true, note: '00:30, 6 June: the bridge is taken. The garrison falls back and comes again.' },
+      { w: 'clear', night: true, note: '01:30: armour feeling down the road toward the bridge.', mods: { tanks: 1 } },
+      { w: 'fog', night: true, note: '03:00: the paratroopers are in from the drop zone. One more attack before dawn.' },
+    ],
+  },
+  {
+    id: 'leport', camp: 'pegasus', map: 'town', title: 'Le Port', place: 'Bénouville · 6 June 1944', level: 2,
+    airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0, snipers: 2 },
+    brief: 'At dawn a parachute battalion holds the villages west of the bridge. Panzer grenadiers attack from the south; snipers work from the church tower and the rooftops. Hold the houses until the troops from the beaches get through.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: 'Dawn, 6 June: the fleet opens up on the coast behind you. Grenadiers in the streets.' },
+      { w: 'clear', note: 'Morning: a sniper in the church tower.', mods: { snipers: 3 } },
+      { w: 'wind', note: 'Late morning: half-tracks and assault guns from the south.', mods: { tanks: 2 } },
+      { w: 'clear', note: 'Midday: the hardest attack of the morning. Hold until the commandos come.', mods: { mortars: 2 } },
+    ],
+  },
+  {
+    id: 'piper', camp: 'pegasus', map: 'canal', title: 'The Piper', place: 'Caen Canal · 6 June 1944', level: 3,
+    airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0 },
+    brief: 'Daylight, and the bridge is in full view. Snipers and mortars on the far bank range on everyone who crosses it, and the enemy wants it back before the seaborne troops arrive. Somewhere down the road from the beaches the commandos are coming, with a piper at their head.',
+    waves: [
+      { w: 'clear', note: 'Morning: snipers and mortars range on the bridge from the far bank.', mods: { mortars: 2, snipers: 2 } },
+      { w: 'clear', note: 'An aircraft comes down the canal to bomb the bridge.', mods: { planeGap: 18 } },
+      { w: 'wind', note: 'Early afternoon: one more attack. Listen: bagpipes on the road from the coast.', mods: { tanks: 1 } },
+    ],
+  },
+  {
+    id: 'orneridge', camp: 'pegasus', map: 'hill', title: 'The Orne Ridge', place: 'Bréville–Le Mesnil · 7–12 June 1944', level: 4,
+    airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0 },
+    brief: 'The bridges are held; the high ground east of the Orne must be too. Paratroopers and commandos dig in along the wooded ridge between Bréville and Le Mesnil, and for a week the enemy throws everything at it.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '7 June: the first attacks on the ridge.' },
+      { w: 'rain', note: '8 June: mortars and shellfire all day, then infantry.', mods: { mortars: 3 } },
+      { w: 'clear', night: true, note: '10 June: a night attack out of Bréville.' },
+      { w: 'fog', tod: 'dawn', note: '11 June: tanks come with the infantry.', mods: { tanks: 2 } },
+      { w: 'clear', tod: 'dusk', note: '12 June: the last great attack. Tonight the gap at Bréville is closed.', mods: { tanks: 3 } },
     ],
   },
 

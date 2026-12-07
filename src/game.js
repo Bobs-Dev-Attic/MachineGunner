@@ -169,6 +169,8 @@ export class Game {
     }
     // Winter kit for a winter battle (and on the snowbound forest map).
     LOOK.winter = !!(this.mission && this.mission.winter) || (!this.mission && (this.endless.map || 'fields') === 'forest');
+    // British airborne kit on our side for an airborne battle (and on the canal map).
+    LOOK.airborne = !!(this.mission && this.mission.airborne) || (!this.mission && this.endless.map === 'canal');
   }
 
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
@@ -494,6 +496,7 @@ export class Game {
     let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
+      useBridge: !!MAP.bridge && Math.random() < 0.7, bridgeLane: (Math.random() - 0.5) * 3.4,
       pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
       weapon, pers,
       hp: THREE.MathUtils.clamp((officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5) * Math.pow(pers.build, 1.2) * pers.tough, 45, 280) * D.hp,
@@ -1609,8 +1612,15 @@ export class Game {
       tgt = _v2.set(laneX - e.pos.x, 0, e.target.pos.z - 3 - e.pos.z);
       // Flanking along our line after a nest falls: go straight at the next one.
       if (Math.abs(e.pos.z - e.target.pos.z) < 8 || storming) tgt.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+      // Across a canal with a bridge most rush the bridge rather than swim: make for its far
+      // end, then straight over.
+      const B = MAP.bridge;
+      if (B && e.useBridge && e.pos.z < B.z + B.len) {
+        if (e.pos.z < B.z - B.len - 1) tgt.set(B.x + e.bridgeLane - e.pos.x, 0, B.z - B.len - 0.5 - e.pos.z);
+        else tgt.set((B.x + e.bridgeLane - e.pos.x) * 0.6, 0, 1);
+      }
       tgt.normalize();
-      if (pose === 'run' || pose === 'creep') { tgt.x += e.zig * 0.5; tgt.normalize(); }
+      if ((pose === 'run' || pose === 'creep') && !(e.useBridge && MAP.bridge && Math.abs(e.pos.z - MAP.bridge.z) < MAP.bridge.len + 1)) { tgt.x += e.zig * 0.5; tgt.normalize(); }
     }
     // Slow down on uphill slopes.
     const ahead = heightAt(e.pos.x + tgt.x, e.pos.z + tgt.z) - heightAt(e.pos.x, e.pos.z);

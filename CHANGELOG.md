@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.18.0
+- New historical campaign: Pegasus Bridge, four missions in Normandy from 6 to 12 June 1944. Ham and Jam (holding the canal bridge in the night after the gliders land), Le Port (the villages west of the bridge at dawn, with snipers in the church tower), The Piper (holding the bridge in daylight until the commandos arrive) and The Orne Ridge (a week on the high ground at Bréville and Le Mesnil). Dated orders for every wave, and an epilogue. Opens from its own button on the home page.
+- New map, Caen Canal: a deep canal across the front with one lifting bridge (deck, girders, lifting frame and counterweight), Horsa gliders in invasion stripes on our bank and a cafe at the far end. Most attackers make for the bridge and rush across it; the rest wade the canal slowly. The bridge's girders stop bullets. Also playable in endless mode.
+- British airborne kit: in these missions (and on the canal map) our men wear camouflaged Denison smocks, rimless para helmets with or without nets, or the maroon beret.
+
 ## 0.17.0
 - New historical campaign: Omaha Beach, four missions in Normandy from 6 to 8 June 1944. Easy Red: The Crest, Colleville, The Hedgerows (Formigny) and Pointe du Hoc, with dated orders for every wave and an epilogue. Opens from its own button on the home page.
 - New map, Omaha Bluffs: the line holds the crest of the bluff. Behind it the ground drops to the beach, with obstacles, burning landing craft, and ships and barrage balloons offshore. Captured concrete bunkers stand on the crest. Also playable in endless mode.

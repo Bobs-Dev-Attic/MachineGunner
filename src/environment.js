@@ -295,6 +295,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   if (MAP.sea) addSeaFront(root, rng, wrecks, hullMat);
+  if (MAP.bridge) addBridge(root, props, addStaticBox);
+  if (MAP.gliders) addGliders(root, rng, props, addStaticBox);
   if (MAP.bunkers) {
     // Captured concrete strongpoints on the crest either side of the line.
     const conc = lam(0x8d8a80), dark = lam(0x1d1c1a);
@@ -377,5 +379,55 @@ function addSeaFront(root, rng, wrecks, hullMat) {
       b.position.set(x + 6, by, z); root.add(b);
       root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, level + 6, z), new THREE.Vector3(x + 6, by - 2, z)]), cable));
     }
+  }
+}
+
+/**
+ * The canal bridge: a steel deck with girder sides, and on our bank the tall frame and
+ * counterweight that lift it. Its girders stop bullets; the deck carries men and wrecks.
+ */
+function addBridge(root, props, addStaticBox) {
+  const B = MAP.bridge, steel = lam(0x6c7468), dark = lam(0x3f4540), y0 = heightAt(B.x, B.z);
+  const g = new THREE.Group(); g.position.set(B.x, y0, B.z); root.add(g);
+  const add = (w, h, d, x, y, z, mat = steel, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); props.push(m); return m; };
+  add(B.half * 2, 0.3, B.len * 2, 0, -0.15, 0, dark);                             // deck
+  for (const sx of [-1, 1]) {
+    const x = sx * (B.half + 0.15);
+    add(0.3, 1.2, B.len * 2, x, 0.45, 0);                                          // girder side
+    add(0.25, 2.6, 0.5, x, -1.4, B.len - 1.2, dark); add(0.25, 2.6, 0.5, x, -1.4, -B.len + 1.2, dark); // piers on the banks
+    for (let k = -3; k <= 3; k++) { const st = add(0.12, 1.4, 0.12, x, 1.4, k * B.len / 3.5); st.rotation.x = k % 2 ? 0.5 : -0.5; } // truss
+    add(0.2, 0.2, B.len * 2, x, 2.1, 0);                                           // top chord
+    // The lifting frame on our end: an upright, an arm reaching back, the counterweight above.
+    add(0.5, 6.5, 0.5, x, 3.2, B.len + 0.6);
+    add(0.4, 0.4, 7, x, 5.6, B.len - 1.6, steel, -0.35);
+  }
+  add(B.half * 2 + 1, 2.4, 2.2, 0, 7.2, B.len + 1.4, dark);                        // counterweight
+  add(B.half * 2 + 0.6, 0.3, 0.3, 0, 2.1, -B.len + 0.2); add(B.half * 2 + 0.6, 0.3, 0.3, 0, 5.8, B.len + 0.6);
+  addStaticBox({ x: B.x, y: y0 - 0.15, z: B.z }, { x: B.half, y: 0.15, z: B.len });
+  for (const sx of [-1, 1]) addStaticBox({ x: B.x + sx * (B.half + 0.15), y: y0 + 0.45, z: B.z }, { x: 0.15, y: 0.6, z: B.len });
+  // The cafe at the far end of the bridge.
+  const cafe = new THREE.Group(); cafe.position.set(B.x + 13, heightAt(B.x + 13, B.z - 17), B.z - 17); root.add(cafe);
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 6), lam(0xd3c7a8)); walls.position.y = 2.4; cafe.add(walls); props.push(walls);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.6, 6.6), lam(0x4a3e36)); roof.position.y = 5.6; cafe.add(roof);
+  for (const wx of [-2.4, 0, 2.4]) { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.1), lam(0x2b2a28)); w.position.set(wx, 3.2, 3.02); cafe.add(w); }
+  addStaticBox({ x: cafe.position.x, y: cafe.position.y + 2.4, z: cafe.position.z }, { x: 4, y: 2.5, z: 3 });
+}
+
+/** Horsa gliders where they came down in the night, close by the bridge on our bank. */
+function addGliders(root, rng, props, addStaticBox) {
+  const body = lam(0x3b3e30), white = lam(0xd9d6cc), black = lam(0x1c1c1a);
+  for (const [x, z, ry, broken] of [[-24, -20, 0.35, 0], [33, -14, -0.5, 1], [-60, -9, 1.3, 0]]) {
+    const g = new THREE.Group();
+    const add = (w, h, d, px, py, pz, mat = body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(px, py, pz); g.add(m); props.push(m); return m; };
+    add(2.4, 2.4, 13, 0, 1.2, 0);                                  // fuselage
+    add(2, 2, 2.4, 0, 1.15, -7.6).rotation.x = 0.15;               // nose, buried a little
+    add(24, 0.25, 2.8, 0, 2.55, -1.5);                             // high wing
+    for (const k of [-1, 1]) { add(1.2, 0.27, 2.82, k * 5, 2.56, -1.5, white); add(1.2, 0.27, 2.82, k * 6.2, 2.56, -1.5, black); } // invasion stripes
+    for (const k of [0, 1, 2]) add(2.45, 2.45, 0.55, 0, 1.2, 2.6 + k * 1.1, k % 2 ? black : white);
+    if (!broken) { add(1.4, 1.4, 4, 0, 1.6, 8); add(0.2, 2.4, 1.6, 0, 3, 9.4); add(6, 0.2, 1.4, 0, 2.2, 9.4); }
+    else { const t = add(1.4, 1.4, 4, 1.8, 0.7, 9.5); t.rotation.y = 0.7; }   // tail broken off
+    g.position.set(x, heightAt(x, z) - 0.2, z); g.rotation.set(0, ry, (rng() - 0.5) * 0.08);
+    root.add(g);
+    addStaticBox({ x, y: g.position.y + 1.2, z }, { x: 1.2, y: 1.2, z: 6.5 }, new THREE.Quaternion().setFromEuler(g.rotation));
   }
 }

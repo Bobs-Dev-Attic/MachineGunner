@@ -171,6 +171,12 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+- **Pegasus Bridge**: a historical campaign of four missions, Normandy, 6-12 June 1944: Ham
+  and Jam, Le Port, The Piper and The Orne Ridge. Your side wears British airborne kit
+  (camouflage smocks, rimless para helmets, maroon berets). It has its own map, **Caen
+  Canal**: a deep canal across the front, crossed by one lifting bridge, with Horsa gliders
+  on our bank and a cafe at the far end of the bridge. Most attackers rush the bridge; the
+  rest wade the canal slowly.
 - **Omaha Beach**: a historical campaign of four missions, Normandy, 6-8 June 1944: Easy
   Red: The Crest, Colleville, The Hedgerows (Formigny) and Pointe du Hoc. It has its own map,
   **Omaha Bluffs**: the line is on the crest, and behind it the bluff drops to a beach of
@@ -184,7 +190,7 @@ the sounds are made with WebAudio.
   each wave. The first mission starts with an opening barrage along the line; at Bastogne
   artillery is rationed (no extra strike between waves) until supplies are dropped by
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
-  **Endless** mode uses the map (Omaha Bluffs included), weather, time of day and fog set on
+  **Endless** mode uses the map (Omaha Bluffs and Caen Canal included), weather, time of day and fog set on
   the **Options** page.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
@@ -320,9 +326,9 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/campaign.js` | Campaigns (main, Omaha Beach and Battle of the Bulge), their missions and saved progress |
+| `src/campaign.js` | Campaigns (main, Pegasus Bridge, Omaha Beach and Battle of the Bulge), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

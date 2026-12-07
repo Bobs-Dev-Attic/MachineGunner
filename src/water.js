@@ -85,7 +85,7 @@ export function createWater(scene) {
     for (let x = -140; x <= 140; x += 2) xs.push(x);
     const pos = [], uv = [], idx = [];
     for (const x of xs) {
-      const zc = streamZ(s, x), y = heightAt(x, zc) + s.d * 0.55 + 0.02;
+      const zc = streamZ(s, x), y = heightAt(x, zc, true) + s.d * 0.55 + 0.02;
       for (const a of across) { pos.push(x, y, zc + a * W); uv.push(x / 10, Math.abs(a)); }
     }
     const n = across.length;

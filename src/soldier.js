@@ -34,7 +34,7 @@ const canisterGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.24, 7);
 
 /** Kit for the season: in a winter battle many attackers wear white snow smocks and helmet
  *  covers, and our men bundle up in greatcoats, scarves and knitted caps. */
-export const LOOK = { winter: false };
+export const LOOK = { winter: false, airborne: false };
 const SMOCKS = [0xd8dad4, 0xcfd1c9, 0xe2e2dc, 0xc9cbc2];
 
 /** Roll how a man looks. Veterans run older and scruffier; recruits younger and cleaner. */
@@ -77,7 +77,19 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
 const ALLY_TUNICS = [0x5f6236, 0x66673b, 0x585b33, 0x6b6640, 0x545a38, 0x63603a];
 const ALLY_TROUSERS = [0x55573a, 0x5c5a3e, 0x4f5236, 0x615c44];
 const ALLY_HELMETS = [0x4b5130, 0x545a36, 0x474b2e, 0x51533a];
+const DENISON = [0x8b7d58, 0x847654, 0x93855e, 0x7e7350];
+const CAMO = [0x5a5a35, 0x6b4c31, 0x4f5530, 0x704f36];
 function allyKit(r, winter = false) {
+  if (LOOK.airborne) {
+    // British airborne: a camouflaged Denison smock, a rimless para helmet or the maroon beret.
+    return {
+      tunic: pick(DENISON), trousers: pick([0x6c6247, 0x66603f, 0x726849]), helmetColor: pick([0x4e4f36, 0x55553a, 0x494a33]),
+      headgear: pick(['para', 'para', 'para', 'para', 'paranet', 'paranet', 'beret', 'beret']),
+      camo: true, rolled: false, greatcoat: false, scarf: r() < 0.2, jerkin: false,
+      webbing: r() < 0.9, pouches: 1, pack: pick(['pack', 'pack', 'bedroll', 'none']),
+      canister: r() < 0.2, webColor: pick([0x8f845e, 0x9a8f68, 0xa39a74]),
+    };
+  }
   if (winter) {
     return {
       tunic: pick(ALLY_TUNICS), trousers: pick(ALLY_TROUSERS), helmetColor: pick(ALLY_HELMETS),
@@ -168,6 +180,15 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   const torso = part('torso', GEO.torso, tunic, spine, 0.3);
   // Bulk: a broad chest and shoulders, or a narrow, wiry frame.
   torso.scale.set(build, 1, 0.75 + build * 0.25);
+  if (look.camo) {
+    // Brush-stroke camouflage on the smock, front and back.
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(box(0.06 + Math.random() * 0.1, 0.03 + Math.random() * 0.05, 0.004), MC(CAMO[i % CAMO.length]));
+      m.position.set((Math.random() - 0.5) * 0.34, (Math.random() - 0.5) * 0.5, (i % 2 ? 1 : -1) * 0.122);
+      m.rotation.z = (Math.random() - 0.5) * 0.8;
+      torso.add(m);
+    }
+  }
 
   const neck = new THREE.Group(); neck.position.y = 0.6; spine.add(neck);
   const head = part('head', GEO.head, skinMat, neck, 0.13);
@@ -178,6 +199,20 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     // Knitted cap pulled down over the ears.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.05, -0.04);
     hAdd(box(0.215, 0.09, 0.23), MC(pick([0x3f3a30, 0x4a4436, 0x585244])), 0, 0.105, 0);
+  } else if (ally && hg === 'beret') {
+    // The maroon beret, pulled down over the right ear.
+    hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
+    const b = hAdd(box(0.235, 0.05, 0.25), MC(0x6e1e2a), -0.012, 0.125, 0.0); b.rotation.z = 0.2;
+    hAdd(box(0.04, 0.04, 0.012), MC(0xb9a15a), 0.06, 0.12, 0.125);            // cap badge
+  } else if (ally && (hg === 'para' || hg === 'paranet')) {
+    // Rimless para helmet: a deep bowl, no brim, a chin strap.
+    const hm = MC(look.helmetColor);
+    const helmet = hAdd(helmetGeo, hm, 0, 0.035, 0); helmet.scale.set(1.16, 1, 1.16); // big enough to cover the head's corners
+    if (hg === 'paranet') {
+      const strap = MC(0x3a3a2c);
+      for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const b = hAdd(box(0.32, 0.012, 0.012), strap, 0, 0.12, 0); b.rotation.y = a; }
+    }
+    hAdd(box(0.012, 0.11, 0.02), MAT.boot, -0.105, -0.03, 0.02); hAdd(box(0.012, 0.11, 0.02), MAT.boot, 0.105, -0.03, 0.02);
   } else if (ally && hg !== 'cap') {
     const hm = MC(look.helmetColor);
     const helmet = hAdd(helmetGeo, hm, 0, 0.04, 0); helmet.scale.set(1.1, 0.6, 1.1);
