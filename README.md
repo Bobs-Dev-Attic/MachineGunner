@@ -264,6 +264,10 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Flares over the battlefield**: a burning flare hangs in a soft halo of light that shows
+  through fog and smoke, and the night haze turns pale under it. Parachute flares swing
+  under a canopy, so the light rocks to and fro across the field. Men caught in the open
+  when a flare bursts mostly throw themselves flat.
 - **Blasts light up the night**: every explosion throws a hard flash of light over the ground,
   sandbags and men round it, then dies to a flickering red glow; at night it reaches far, and shells
   landing out in the dark glow on the clouds and horizon. Fires left behind keep lighting the ground.

@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.35.0
+- Flares light up the battlefield more. Each burning flare now hangs in a wide halo of light in the night air, seen from far off and through fog and smoke; it is white while the flare burns well and turns orange as it dies.
+- While flares burn, the night haze and horizon turn a pale grey and the whole field brightens a little, so the land far out no longer sinks into black.
+- Parachute flares hang under a visible canopy and swing, so their light and colour rock gently across the ground.
+- Caught in the light: when a flare bursts, most enemies on their feet beneath it throw themselves flat (the bravest keep coming), which costs them time.
+
 ## 0.34.0
 - Explosions light up the ground at night. Each blast throws a hard white-orange flash across the ground, the sandbags and anyone nearby, then sinks to a flickering red glow as the fireball burns out. By day the flash is modest; at night it is far stronger and reaches much further, so a shell landing out in the dark lights up the field for a moment. Several blasts can be lit at once.
 - Shellfire too far away to light anything still shows: at night the clouds, the horizon and the haze glow red for a moment.

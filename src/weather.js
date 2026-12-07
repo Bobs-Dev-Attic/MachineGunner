@@ -37,6 +37,17 @@ const DAY_SUN = new THREE.Color(0xffe2b8), MOON = new THREE.Color(0x8a9ccc);
 const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0), BOOM_SKY = new THREE.Color(0x7a3a1a);
 const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
 const MUD_DARK = new THREE.Color(0x000000);
+const FLARE_SKY = new THREE.Color(0x4c4e4a);   // the haze under burning flares
+
+/** A soft round glow: the halo of light round a burning flare in the night air. */
+function haloTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.08, 'rgba(255,255,255,0.8)');
+  gr.addColorStop(0.25, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 const RAIN_N = 1600, SNOW_N = 2600, DUST_N = 1400, BOX = 34, TOP = 22;
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const lerp = THREE.MathUtils.lerp;
@@ -97,12 +108,27 @@ export class Weather {
     // Illumination flares: a fixed pool of lights (a constant light count avoids shader rebuilds).
     this.flares = [];
     const flareGeo = new THREE.IcosahedronGeometry(0.35, 1);
+    const halo = haloTexture();
+    // A parachute: a shallow cloth dome with its shroud lines gathered to the flare below.
+    const chuteGeo = new THREE.SphereGeometry(1.1, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    const chuteMat = new THREE.MeshLambertMaterial({ color: 0xb8b2a0, side: THREE.DoubleSide });
+    const lineGeo = new THREE.BufferGeometry();
+    const lp = [];
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; lp.push(0, -1.6, 0, Math.cos(a) * 1.0, 0.44, Math.sin(a) * 1.0); }
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x5a5850 });
     for (let i = 0; i < 3; i++) {
       const light = new THREE.PointLight(0xfff0d0, 0, 230, 1);
       const mesh = new THREE.Mesh(flareGeo, new THREE.MeshBasicMaterial({ color: 0xfff6dc, fog: false }));
       mesh.visible = false;
-      scene.add(light, mesh);
-      this.flares.push({ light, mesh, active: false, t: 0, bright: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3() });
+      // The glow in the air round it, seen from far off and through fog and smoke.
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xfff0d0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      glow.visible = false; glow.renderOrder = 5;
+      const chute = new THREE.Group();
+      chute.add(new THREE.Mesh(chuteGeo, chuteMat), new THREE.LineSegments(lineGeo, lineMat));
+      chute.visible = false;
+      scene.add(light, mesh, glow, chute);
+      this.flares.push({ light, mesh, glow, chute, active: false, t: 0, bright: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3() });
     }
     this.flareStock = 0; this.autoFlareT = 20;
     this.lightningT = 10; this.flashT = 0; this.flash = 0;
@@ -168,7 +194,7 @@ export class Weather {
   launchFlare(from, to, byPlayer = false, kind = 'para') {
     const f = this.flares.find((x) => !x.active) || this.flares.reduce((a, b) => (a.bright < b.bright ? a : b));
     if (byPlayer) { if (this.flareStock <= 0 || this.cur.night < 0.5) return false; this.flareStock--; }
-    f.active = true; f.t = 0; f.kind = kind; f.bright = 0; f.sparkAcc = 0; f.ground = 0;
+    f.active = true; f.t = 0; f.kind = kind; f.bright = 0; f.sparkAcc = 0; f.ground = 0; f.caught = false; f.swing = Math.random() * 6;
     f.from.copy(from); f.pos.copy(from); f.mesh.visible = true;
     f.drift = (Math.random() - 0.5) * 0.8;
     if (kind === 'para') {
@@ -241,6 +267,12 @@ export class Weather {
     const horizon = this.skyState.horizon;
     horizon.copy(c.skyC).lerp(c.goldSky, gold * 0.75).lerp(NIGHT_FOG, n);
     if (this.flash) horizon.lerp(FLASH, this.flash * 0.5);
+    // Burning flares light the haze: the night fog turns a pale grey round the field.
+    let flareLit = 0;
+    for (const f of this.flares) if (f.active) flareLit += f.bright * (f.kind === 'para' ? 1 : 0.6);
+    flareLit = Math.min(1.3, flareLit) * n;
+    this.flareLit = flareLit;
+    if (flareLit > 0.002) horizon.lerp(FLARE_SKY, Math.min(0.45, flareLit * 0.36));
     // Shellfire out in the dark glows on the sky and the haze.
     const boom = g.booms ? g.booms.sky : 0;
     if (boom > 0.002) horizon.lerp(BOOM_SKY, boom * 0.22);
@@ -248,7 +280,7 @@ export class Weather {
     g.scene.fog.color.copy(horizon);
     g.scene.fog.near = c.near; g.scene.fog.far = c.far;
     const env = g.env;
-    env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2 + boom * 0.35;
+    env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2 + boom * 0.35 + flareLit * 0.22;
     env.hemi.color.copy(DAY_HEMI).lerp(c.goldSky, gold * 0.4).lerp(NIGHT_HEMI, n);
     env.hemi.groundColor.copy(DAY_GROUND).lerp(NIGHT_GROUND, n);
     env.sun.intensity = c.sun * lerp(1, 0.22, n) * (1 - c.gold * 0.15);
@@ -354,7 +386,7 @@ export class Weather {
     // arcs over and falls. Both burn bright, then dim, redden and fizzle out.
     let anyFlare = 0;
     for (const f of this.flares) {
-      if (!f.active) { f.light.intensity = 0; f.bright = 0; continue; }
+      if (!f.active) { f.light.intensity = 0; f.bright = 0; f.glow.visible = false; f.chute.visible = false; continue; }
       f.t += dt;
       if (f.kind === 'para') {
         if (f.t < 1.6) {
@@ -384,6 +416,14 @@ export class Weather {
       f.light.color.setRGB(1, 0.94 - u * 0.36, 0.82 - u * 0.62);
       f.mesh.material.color.setRGB(1, 0.96 - u * 0.4, 0.86 - u * 0.66);
       f.mesh.scale.setScalar((f.kind === 'para' ? 1 : 0.7) * (0.35 + b * 0.75) * (0.85 + Math.random() * 0.35));
+      // It catches: anyone out in the open caught in the light throws himself flat.
+      if (!f.caught && b > 0.5) { f.caught = true; if (g.flareCaught) g.flareCaught(f.pos, f.kind === 'para' ? 55 : 38); }
+      // The halo in the air: wide and soft, warmer as it burns down; stronger the darker the night.
+      const hk = b * (0.35 + c.night * 0.65);
+      f.glow.visible = hk > 0.01;
+      f.glow.material.color.copy(f.light.color);
+      f.glow.material.opacity = Math.min(1, hk * 0.85);
+      f.glow.scale.setScalar((f.kind === 'para' ? 16 : 10) * (0.55 + b * 0.6));
       if (b > 0.02) {
         // Smoke trail, and sparks dropping off as it burns down.
         if (Math.random() < dt * (f.kind === 'para' ? 8 : 14)) g.particles.smoke.spawn(f.pos, { x: 0, y: 0.4, z: 0 }, f.kind === 'para' ? 0.25 : 0.16, 0x9c9890, f.kind === 'para' ? 3 : 1.8);
@@ -397,7 +437,20 @@ export class Weather {
         g.particles.smoke.spawn(f.pos, { x: 0, y: 0.3, z: 0 }, 0.3, 0x8a8680, 3);
         f.active = false; f.mesh.visible = false; f.light.intensity = 0; f.bright = 0;
       }
-      f.mesh.position.copy(f.pos); f.light.position.copy(f.pos);
+      f.mesh.position.copy(f.pos); f.light.position.copy(f.pos); f.glow.position.copy(f.pos);
+      // A parachute flare hangs under its canopy and swings: the light, and every shadow it
+      // throws on the field, rocks gently to and fro.
+      const chuteOn = f.active && f.kind === 'para' && f.t > 1.6;
+      f.chute.visible = chuteOn;
+      if (chuteOn) {
+        const sw = Math.sin(f.t * 1.7 + f.swing) * 0.22, sw2 = Math.sin(f.t * 1.1 + f.swing * 2) * 0.12;
+        f.chute.position.set(f.pos.x, f.pos.y + 1.6, f.pos.z);
+        f.chute.rotation.set(sw2, 0, sw);
+        // The flare swings below the canopy: offset the light and the flare themselves.
+        _v.set(Math.sin(sw) * 1.6, 0, -Math.sin(sw2) * 1.6);
+        f.mesh.position.add(_v); f.light.position.add(_v); f.glow.position.add(_v);
+        f.chute.scale.setScalar(Math.min(1, (f.t - 1.6) / 0.5));
+      }
     }
     // At night our line keeps the field lit: Very stars over one section after another, now and
     // then a parachute flare, so the dark never lasts long.

@@ -323,7 +323,7 @@ export class Game {
     this.mortars = [];
     for (const t of this.teams) t.dispose();
     this.teams = [];
-    for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; f.bright = 0; }
+    for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.glow.visible = false; f.chute.visible = false; f.light.intensity = 0; f.bright = 0; }
     this.won = false; this.missionWave = 0; this.diff = null;
     if (this.mode === 'campaign') {
       const w0 = this.mission.waves[0];
@@ -732,6 +732,21 @@ export class Game {
       const a = Math.random() * Math.PI * 2;
       const p = new THREE.Vector3(t.target.pos.x + Math.cos(a) * err, 0, t.target.pos.z + Math.sin(a) * err);
       this.shells.push({ pos: p, t: 5.5 + Math.random(), r: 4.5, p: 8, whistle: true });
+    }
+  }
+
+  /** A flare has caught over `pos`: men on their feet in its light within `r` m hit the dirt
+   *  (the bolder ones keep coming). */
+  flareCaught(pos, r) {
+    for (const e of this.enemies) {
+      if (!e.alive || e.team || e.vehicle || e.isMedic) continue;
+      if (!(e.state === 'advance' || e.state === 'aim' || e.state === 'kneel' || e.state === 'crouch')) continue;
+      const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z);
+      if (d > r) continue;
+      const courage = e.pers ? e.pers.courage : 0.5;
+      if (Math.random() < (0.9 - courage * 0.45) * (1 - d / r * 0.4)) {
+        e.state = 'fall'; e.stateT = 0.3 + Math.random() * 0.4;
+      }
     }
   }
 
