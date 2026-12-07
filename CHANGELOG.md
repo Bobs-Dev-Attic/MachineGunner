@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.38.0
+- Star shells. At night the guns far behind our line fire an illuminating star shell over the field every 30-60 s, aimed where the enemy is. You hear the gun, then a dull crack high overhead: a puff of smoke, and a big flare comes down slowly on its parachute, carried by the wind, burning for about half a minute.
+- A star shell lights far more of the field than a flare: the whole battlefield brightens, your crews can see much further, and men caught in the open beneath it throw themselves flat. Up above, the clouds are lit pale from below, the sky lifts a little, and the stars fade out in the glare.
+- One more flare can burn at once (four), and a star shell is never cut short by a Very light.
+
 ## 0.37.0
 - Searchlights. At night two big lamps on sandbagged posts, one on each flank of our line, switch on and sweep their beams slowly back and forth across the field, each reaching nearer and further in turn. The beam is a shaft of light in the night air, faint on a clear night and strong in fog, rain and snow, with a bright pool where it meets the ground. Look back at a lamp and its lens glares.
 - Caught in the beam: when the light falls on an enemy the crew hold it on him for a few seconds. All our crews can see him at any range, he is dazzled (his aim is halved), and he often throws himself flat.

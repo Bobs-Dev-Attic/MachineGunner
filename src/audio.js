@@ -322,6 +322,13 @@ export class Audio {
     this._noise(0.3, { freq: 900, type: 'bandpass', q: 1, gain: 0.25, decay: 0.25 });
     this._noise(1.4, { freq: 3000, type: 'bandpass', q: 2, gain: 0.08, attack: 0.1, decay: 1.3, delay: 0.1 });
   }
+  /** A star shell bursting high overhead: a dull crack, then the flare hissing as it catches. */
+  shellBurst(dist = 100) {
+    const v = Math.max(0.1, 0.5 - dist / 500), delay = dist / 340;
+    this._noise(0.5, { freq: 420, gain: v, decay: 0.45, delay });
+    this._tone(70, 0.4, { gain: v * 0.4, slide: -25, delay });
+    this._noise(2.2, { freq: 2600, type: 'bandpass', q: 1.5, gain: v * 0.18, attack: 0.3, decay: 2, delay: delay + 0.2 });
+  }
   /** Mortar firing: a hollow thump. */
   mortarThump(dist, pan) {
     const v = Math.max(0.08, 0.6 - dist / 220);

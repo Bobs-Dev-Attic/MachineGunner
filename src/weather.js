@@ -37,7 +37,8 @@ const DAY_SUN = new THREE.Color(0xffe2b8), MOON = new THREE.Color(0x8a9ccc);
 const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0), BOOM_SKY = new THREE.Color(0x7a3a1a);
 const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
 const MUD_DARK = new THREE.Color(0x000000);
-const FLARE_SKY = new THREE.Color(0x4c4e4a);   // the haze under burning flares
+const FLARE_SKY = new THREE.Color(0x4c4e4a);
+const SHELL_CLOUD = new THREE.Color(0xc8c6bc), SHELL_ZENITH = new THREE.Color(0x23262c);   // the haze under burning flares
 
 /** A soft round glow: the halo of light round a burning flare in the night air. */
 function haloTexture() {
@@ -117,7 +118,7 @@ export class Weather {
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; lp.push(0, -1.6, 0, Math.cos(a) * 1.0, 0.44, Math.sin(a) * 1.0); }
     lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
     const lineMat = new THREE.LineBasicMaterial({ color: 0x5a5850 });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const light = new THREE.PointLight(0xfff0d0, 0, 230, 1);
       const mesh = new THREE.Mesh(flareGeo, new THREE.MeshBasicMaterial({ color: 0xfff6dc, fog: false }));
       mesh.visible = false;
@@ -130,7 +131,7 @@ export class Weather {
       scene.add(light, mesh, glow, chute);
       this.flares.push({ light, mesh, glow, chute, active: false, t: 0, bright: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3() });
     }
-    this.flareStock = 0; this.autoFlareT = 20;
+    this.flareStock = 0; this.autoFlareT = 20; this.shellT = 12;
     this.lightningT = 10; this.flashT = 0; this.flash = 0;
     this.rainSnd = null; this.windSnd = null;
   }
@@ -162,7 +163,7 @@ export class Weather {
       this.wet = Math.min(1, p.rain * 0.7);
     }
     this.flareStock = night ? 3 : 0;
-    this.autoFlareT = 4;
+    this.autoFlareT = 4; this.shellT = 10 + Math.random() * 10;
     for (const f of this.flares) if (!night && f.active) f.burnT = Math.min(f.burnT, f.t + 1);
   }
 
@@ -183,7 +184,7 @@ export class Weather {
   get visibility() {
     // Each burning flare lights its part of the field; together they can turn night half to day.
     let lit = 0;
-    for (const f of this.flares) if (f.active) lit += f.bright * (f.kind === 'para' ? 1 : 0.75);
+    for (const f of this.flares) if (f.active) lit += f.bright * (f.kind === 'shell' ? 1.4 : f.kind === 'para' ? 1 : 0.75);
     const nightK = lerp(0.32, 0.85, Math.min(1, lit));
     return this.cur.vis * lerp(1, nightK, this.cur.night);
   }
@@ -192,12 +193,24 @@ export class Weather {
    *  under a parachute for a long time. 'star': a Very-pistol star that arcs over a section of
    *  the field, burning as it climbs and falls, and fizzles out before it lands. */
   launchFlare(from, to, byPlayer = false, kind = 'para') {
-    const f = this.flares.find((x) => !x.active) || this.flares.reduce((a, b) => (a.bright < b.bright ? a : b));
+    // A free flare, or the dimmest (a star shell is not cut short for a Very light).
+    const f = this.flares.find((x) => !x.active) || this.flares.reduce((a, b) => ((a.kind === 'shell') - (b.kind === 'shell') || a.bright - b.bright) < 0 ? a : b);
     if (byPlayer) { if (this.flareStock <= 0 || this.cur.night < 0.5) return false; this.flareStock--; }
     f.active = true; f.t = 0; f.kind = kind; f.bright = 0; f.sparkAcc = 0; f.ground = 0; f.caught = false; f.swing = Math.random() * 6;
     f.from.copy(from); f.pos.copy(from); f.mesh.visible = true;
     f.drift = (Math.random() - 0.5) * 0.8;
-    if (kind === 'para') {
+    if (kind === 'shell') {
+      // A star shell from the guns far behind our line: unseen in flight, it bursts high over
+      // the field and lets out a big flare on a parachute that lights everything for half a minute.
+      const D = Math.hypot(to.x - from.x, to.z - from.z);
+      f.t = -(1.5 + D / 260);   // time of flight
+      f.pos.set(to.x, 95 + Math.random() * 25, to.z); f.mesh.visible = false;
+      f.burnT = 30 + Math.random() * 8; f.peak = 210;
+      f.light.distance = 420;
+      f.burst = false;
+      this.game.audio.cannon(Math.max(180, D), 0);
+      return true;
+    } else if (kind === 'para') {
       f.to.set(to.x, 50 + Math.random() * 10, to.z);
       f.burnT = 1.6 + 20 + Math.random() * 4; f.peak = 100;
       f.light.distance = 230;
@@ -217,7 +230,7 @@ export class Weather {
 
   /** Light from one flare, 0..1: catches, burns bright, then dims, reddens and sputters out. */
   flareCurve(f) {
-    const start = f.kind === 'para' ? 1.6 : 0.35, len = f.burnT - start;
+    const start = f.kind === 'para' ? 1.6 : f.kind === 'shell' ? 0.25 : 0.35, len = f.burnT - start;
     if (f.t < start) return 0;
     const u = (f.t - start) / len; // 0..1 through the burn
     let k = Math.min(1, (f.t - start) / 0.35);
@@ -268,8 +281,13 @@ export class Weather {
     horizon.copy(c.skyC).lerp(c.goldSky, gold * 0.75).lerp(NIGHT_FOG, n);
     if (this.flash) horizon.lerp(FLASH, this.flash * 0.5);
     // Burning flares light the haze: the night fog turns a pale grey round the field.
-    let flareLit = 0;
-    for (const f of this.flares) if (f.active) flareLit += f.bright * (f.kind === 'para' ? 1 : 0.6);
+    let flareLit = 0, shellLit = 0;
+    for (const f of this.flares) if (f.active) {
+      flareLit += f.bright * (f.kind === 'shell' ? 1.3 : f.kind === 'para' ? 1 : 0.6);
+      if (f.kind === 'shell') shellLit += f.bright;
+    }
+    shellLit = Math.min(1, shellLit) * n;
+    this.shellLit = shellLit;
     flareLit = Math.min(1.3, flareLit) * n;
     this.flareLit = flareLit;
     if (flareLit > 0.002) horizon.lerp(FLARE_SKY, Math.min(0.45, flareLit * 0.36));
@@ -299,11 +317,14 @@ export class Weather {
     ss.sunVis = clearSky * (1 - n);
     ss.glow = (0.35 + clearSky * 0.65) * (1 - n) * (1 + c.gold * 0.5);
     ss.moonVis = n * (1 - overcast * 0.75) * Math.max(0.15, c.vis);
-    ss.stars = n * Math.max(0, (c.vis - 0.4) / 0.6);
+    // A star shell's glare washes out the stars.
+    ss.stars = n * Math.max(0, (c.vis - 0.4) / 0.6) * (1 - shellLit * 0.85);
     ss.cover = c.cover; ss.night = n;
     ss.cloudCol.copy(DAY_CLOUD).lerp(RAIN_CLOUD, Math.min(1, c.rain * 0.8 + c.snow * 0.25)).lerp(c.goldSky, gold * 0.5).lerp(NIGHT_CLOUD, n);
     if (this.flash) ss.cloudCol.lerp(FLASH, this.flash);
     if (boom > 0.002) ss.cloudCol.lerp(BOOM_SKY, boom * 0.28);
+    // Lit from below by a star shell, the clouds show pale against the sky.
+    if (shellLit > 0.002) { ss.cloudCol.lerp(SHELL_CLOUD, shellLit * 0.75); ss.zenith.lerp(SHELL_ZENITH, shellLit * 0.35); }
     ss.cloudVis = Math.max(0, Math.min(1, (c.far - 70) / 110));
     ss.mist = c.mist;
     ss.mistCol.copy(horizon).lerp(_c.setRGB(0.9, 0.9, 0.88), 0.25 * (1 - n));
@@ -388,7 +409,20 @@ export class Weather {
     for (const f of this.flares) {
       if (!f.active) { f.light.intensity = 0; f.bright = 0; f.glow.visible = false; f.chute.visible = false; continue; }
       f.t += dt;
-      if (f.kind === 'para') {
+      if (f.kind === 'shell') {
+        if (f.t < 0) { f.light.intensity = 0; f.bright = 0; f.glow.visible = false; f.chute.visible = false; continue; }
+        if (!f.burst) {
+          // The burst: a crack high overhead, a dirty puff of smoke, the flare and its chute thrown out.
+          f.burst = true; f.mesh.visible = true;
+          for (let i = 0; i < 6; i++) g.particles.smoke.spawn(f.pos, { x: (Math.random() - 0.5) * 3, y: (Math.random() - 0.5) * 2, z: (Math.random() - 0.5) * 3 }, 1.4 + Math.random(), 0x5a5652, 6);
+          for (let i = 0; i < 10; i++) g.particles.fire.spawn(f.pos, { x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 6, z: (Math.random() - 0.5) * 8 }, 0.08, 0xffd890, 0.5);
+          if (g.audio.shellBurst) g.audio.shellBurst(f.pos.distanceTo(g.playerPos));
+        }
+        // Hangs under its big chute, sinking slowly, carried by the wind.
+        f.pos.y -= 2.6 * dt;
+        f.pos.x += (g.wind.x * 1.1 + Math.sin(f.t * 0.7) * f.drift) * dt;
+        f.pos.z += g.wind.z * 1.1 * dt;
+      } else if (f.kind === 'para') {
         if (f.t < 1.6) {
           const u = f.t / 1.6;
           f.pos.lerpVectors(f.from, f.to, u); f.pos.y = lerp(f.from.y, f.to.y, Math.sin(u * Math.PI / 2));
@@ -415,18 +449,19 @@ export class Weather {
       const u = Math.min(1, Math.max(0, (f.t / f.burnT - 0.6) / 0.4));
       f.light.color.setRGB(1, 0.94 - u * 0.36, 0.82 - u * 0.62);
       f.mesh.material.color.setRGB(1, 0.96 - u * 0.4, 0.86 - u * 0.66);
-      f.mesh.scale.setScalar((f.kind === 'para' ? 1 : 0.7) * (0.35 + b * 0.75) * (0.85 + Math.random() * 0.35));
+      f.mesh.scale.setScalar((f.kind === 'shell' ? 1.6 : f.kind === 'para' ? 1 : 0.7) * (0.35 + b * 0.75) * (0.85 + Math.random() * 0.35));
       // It catches: anyone out in the open caught in the light throws himself flat.
-      if (!f.caught && b > 0.5) { f.caught = true; if (g.flareCaught) g.flareCaught(f.pos, f.kind === 'para' ? 55 : 38); }
+      if (!f.caught && b > 0.5) { f.caught = true; if (g.flareCaught) g.flareCaught(f.pos, f.kind === 'shell' ? 80 : f.kind === 'para' ? 55 : 38); }
       // The halo in the air: wide and soft, warmer as it burns down; stronger the darker the night.
       const hk = b * (0.35 + c.night * 0.65);
       f.glow.visible = hk > 0.01;
       f.glow.material.color.copy(f.light.color);
       f.glow.material.opacity = Math.min(1, hk * 0.85);
-      f.glow.scale.setScalar((f.kind === 'para' ? 16 : 10) * (0.55 + b * 0.6));
+      f.glow.scale.setScalar((f.kind === 'shell' ? 30 : f.kind === 'para' ? 16 : 10) * (0.55 + b * 0.6));
       if (b > 0.02) {
         // Smoke trail, and sparks dropping off as it burns down.
-        if (Math.random() < dt * (f.kind === 'para' ? 8 : 14)) g.particles.smoke.spawn(f.pos, { x: 0, y: 0.4, z: 0 }, f.kind === 'para' ? 0.25 : 0.16, 0x9c9890, f.kind === 'para' ? 3 : 1.8);
+        const big = f.kind !== 'star';
+        if (Math.random() < dt * (big ? 8 : 14)) g.particles.smoke.spawn(f.pos, { x: 0, y: 0.4, z: 0 }, f.kind === 'shell' ? 0.45 : big ? 0.25 : 0.16, 0x9c9890, f.kind === 'shell' ? 4 : big ? 3 : 1.8);
         f.sparkAcc += dt * (4 + u * 26);
         while (f.sparkAcc >= 1) { f.sparkAcc--; g.particles.fire.spawn(f.pos, { x: (Math.random() - 0.5) * 2, y: -1 - Math.random() * 3, z: (Math.random() - 0.5) * 2 }, 0.05, u > 0.5 ? 0xff9a40 : 0xffe0a0, 0.4 + Math.random() * 0.5); }
         anyFlare++;
@@ -440,16 +475,17 @@ export class Weather {
       f.mesh.position.copy(f.pos); f.light.position.copy(f.pos); f.glow.position.copy(f.pos);
       // A parachute flare hangs under its canopy and swings: the light, and every shadow it
       // throws on the field, rocks gently to and fro.
-      const chuteOn = f.active && f.kind === 'para' && f.t > 1.6;
+      const shell = f.kind === 'shell', t0 = shell ? 0 : 1.6, S = shell ? 2 : 1;
+      const chuteOn = f.active && f.kind !== 'star' && f.t > t0;
       f.chute.visible = chuteOn;
       if (chuteOn) {
-        const sw = Math.sin(f.t * 1.7 + f.swing) * 0.22, sw2 = Math.sin(f.t * 1.1 + f.swing * 2) * 0.12;
-        f.chute.position.set(f.pos.x, f.pos.y + 1.6, f.pos.z);
+        const sw = Math.sin(f.t * (shell ? 1.1 : 1.7) + f.swing) * 0.22, sw2 = Math.sin(f.t * 1.1 + f.swing * 2) * 0.12;
+        f.chute.position.set(f.pos.x, f.pos.y + 1.6 * S, f.pos.z);
         f.chute.rotation.set(sw2, 0, sw);
         // The flare swings below the canopy: offset the light and the flare themselves.
-        _v.set(Math.sin(sw) * 1.6, 0, -Math.sin(sw2) * 1.6);
+        _v.set(Math.sin(sw) * 1.6 * S, 0, -Math.sin(sw2) * 1.6 * S);
         f.mesh.position.add(_v); f.light.position.add(_v); f.glow.position.add(_v);
-        f.chute.scale.setScalar(Math.min(1, (f.t - 1.6) / 0.5));
+        f.chute.scale.setScalar(S * Math.min(1, (f.t - t0) / 0.5));
       }
     }
     // At night our line keeps the field lit: Very stars over one section after another, now and
@@ -466,6 +502,21 @@ export class Weather {
         const st = g.stations[(Math.random() * 3) | 0];
         const src = from && from.alive ? _v2.set(from.pos.x, from.pos.y + 1.2, from.pos.z) : st.aimPos;
         this.launchFlare(src, tgt, false, Math.random() < 0.28 ? 'para' : 'star');
+      }
+    }
+
+    // Star shells: every half minute or so the guns behind us put one up over the field.
+    if (c.night > 0.6 && !g.inBreak && !g.over) {
+      this.shellT -= dt;
+      if (this.shellT <= 0) {
+        this.shellT = 28 + Math.random() * 30;
+        if (!this.flares.some((f) => f.active && f.kind === 'shell')) {
+          const alive = g.enemies.filter((e) => e.alive);
+          const e = alive.length ? alive[(Math.random() * alive.length) | 0] : null;
+          const tx = e ? e.pos.x + (Math.random() - 0.5) * 30 : (Math.random() - 0.5) * 90;
+          const tz = e ? e.pos.z - 10 - Math.random() * 20 : -50 - Math.random() * 60;
+          this.launchFlare(_v2.set(tx * 0.3, 0, 260), _v.set(tx, 0, tz), false, 'shell');
+        }
       }
     }
 

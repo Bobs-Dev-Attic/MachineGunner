@@ -264,6 +264,10 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Star shells**: every half minute or so at night the guns behind our line put a star shell
+  over the field. It bursts high with a crack and a puff of smoke, and a big flare drifts down on its
+  parachute for half a minute, lighting the whole field, washing out the stars and turning the
+  clouds pale from below.
 - **Searchlights**: at night two lamps on the flanks of our line sweep their beams across the
   field, shafts of light that stand out in fog, rain and snow. A man caught in a beam is held in
   it for a few seconds: every crew can see him, he is dazzled (his aim suffers) and he often throws
