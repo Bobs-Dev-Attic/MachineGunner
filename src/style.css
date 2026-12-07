@@ -142,6 +142,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .big.alt { background: #3a3a2a; box-shadow: 0 4px 0 #1a1a10; }
 .small-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 1px; margin: 0; }
 /* Mission select */
+.big.hist { background: #4a5560; box-shadow: 0 4px 0 #1e252b; font-size: 0.8em; }
+#campaign-intro { max-width: min(720px, 92vw); margin: -6px auto 10px; font-size: 12px; line-height: 1.4; color: #cbbf9c; text-align: center; }
+#won-stats .epilogue { max-width: 520px; margin: 8px auto 0; font-size: 12px; line-height: 1.45; color: #cbbf9c; }
 #missions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 94vw; overflow-y: auto; max-height: 62vh; }
 .mission { width: 170px; min-height: 120px; text-align: left; padding: 10px 12px; background: rgba(20,18,12,.75); border: 1px solid rgba(232,215,168,.45);
   color: #e8d7a8; font: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }

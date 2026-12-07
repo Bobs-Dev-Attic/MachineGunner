@@ -1,6 +1,21 @@
 // Campaign: a run of missions on different maps. Each mission sets the map, how hard the
 // enemy starts (`level` = the endless-mode wave it begins at) and the weather and time of day
 // (`tod`: dawn, dusk; `night`) of every wave.
+//
+// Historical campaigns (`camp`) are separate runs with their own unlocks. Their missions can also
+// set: `winter` (snow smocks and winter kit), `barrage` (an opening bombardment of our line),
+// `artyRation` (no new artillery each wave: it comes only with a supply drop), `mods` (fixed
+// enemy numbers that override the usual per-wave ramp, see Game.difficulty), and per wave a
+// `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care).
+
+export const CAMPAIGNS = {
+  main: { title: 'CAMPAIGN' },
+  bulge: {
+    title: 'BATTLE OF THE BULGE', place: 'Ardennes · 16–26 December 1944',
+    intro: 'Before dawn on 16 December 1944 a surprise offensive breaks over the thinly held, snowbound Ardennes. Hold the line from the first barrage to the relief of Bastogne.',
+    epilogue: 'On 26 December an armored column broke through from the south and Bastogne was relieved. The offensive had stalled short of the Meuse; by late January 1945 the bulge was gone.',
+  },
+};
 
 export const MISSIONS = [
   {
@@ -28,23 +43,107 @@ export const MISSIONS = [
     brief: 'A shell-torn hilltop everyone wants. Everything they have will come up that slope.',
     waves: [{ w: 'clear', tod: 'dawn' }, { w: 'wind' }, { w: 'rain' }, { w: 'storm', night: true }, { w: 'fog' }, { w: 'clear', tod: 'dusk' }],
   },
+
+  // ---- Battle of the Bulge
+  {
+    id: 'losheim', camp: 'bulge', map: 'forest', title: 'The Losheim Gap', place: '16 December 1944', level: 2,
+    winter: true, barrage: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0 },
+    brief: '05:30. The quietest sector of the front erupts: a barrage along eighty miles of the Ardennes, then infantry out of the fog and the snow-laden pines. Your division is new to the line. Hold.',
+    waves: [
+      { w: 'fog', tod: 'dawn', note: '05:30, 16 December: the barrage lifts. Infantry in the fog.' },
+      { w: 'snow', note: 'Morning: they are feeling for gaps between the companies.' },
+      { w: 'snow', tod: 'dusk', note: 'Afternoon: a last push before dark, with mortars.', mods: { mortars: 2 } },
+    ],
+  },
+  {
+    id: 'lanzerath', camp: 'bulge', map: 'hill', title: 'Lanzerath Ridge', place: '16 December 1944', level: 3,
+    winter: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: Infinity, smg: 0.5, rush: 0.5, mgnests: 1 },
+    brief: 'An eighteen-man reconnaissance platoon dug in on a ridge above a village on the road the armoured spearhead needs. Paratroopers come up the open, snowy slope again and again. Hold until dark: every hour you hold costs the offensive.',
+    waves: [
+      { w: 'snow', tod: 'dawn', note: 'Morning: a column of paratroopers comes marching up the road below.' },
+      { w: 'clear', note: 'Midday: they come straight up the open slope.' },
+      { w: 'snow', tod: 'dusk', note: 'Afternoon: a third attack, from the flanks as well.' },
+      { w: 'snow', night: true, note: 'Dusk: they work round in the dark. Make them pay for the ridge.' },
+    ],
+  },
+  {
+    id: 'twinvillages', camp: 'bulge', map: 'town', title: 'The Twin Villages', place: 'Krinkelt-Rocherath · 17–18 December 1944', level: 4,
+    winter: true, mods: { tanks: 2, dogPacks: 0 },
+    brief: 'Two villages astride the road to Elsenborn Ridge. Tanks and panzer grenadiers push into the streets in fog and darkness. Stop the infantry, call the guns down on the armour, and buy time for the line behind you to form.',
+    waves: [
+      { w: 'fog', note: '17 December: armour in the fog.' },
+      { w: 'snow', night: true, note: 'Night: tanks in the streets, grenadiers among the houses.', mods: { tanks: 3 } },
+      { w: 'fog', tod: 'dawn', note: '18 December, dawn: they come again.' },
+      { w: 'snow', tod: 'dusk', note: 'Dusk: one more attack, then you pull back to the ridge.' },
+    ],
+  },
+  {
+    id: 'stvith', camp: 'bulge', map: 'fields', title: 'St. Vith', place: '17–21 December 1944', level: 5,
+    winter: true, mods: { mortars: 3, mgnests: 2, dogPacks: 0 },
+    brief: 'A road junction the offensive cannot do without. An armoured division holds a horseshoe of snowy hills east of the town for five days against assault guns, mortars and wave after wave of infantry.',
+    waves: [
+      { w: 'snow', note: '17 December: the first attacks hit the horseshoe.' },
+      { w: 'fog', tod: 'dawn', note: '19 December: probing in the morning mist.' },
+      { w: 'snow', night: true, note: '20 December: a night assault with flares and armour.', mods: { tanks: 2 } },
+      { w: 'blizzard', note: '21 December: the heaviest attack yet comes out of a blizzard.', mods: { tanks: 3 } },
+      { w: 'clear', tod: 'dusk', note: 'Dusk, 21 December: hold while the division is ordered back.' },
+    ],
+  },
+  {
+    id: 'bastogne', camp: 'bulge', map: 'forest', title: 'Bastogne: The Perimeter', place: '19–23 December 1944', level: 5,
+    winter: true, artyRation: true, mods: { planeGap: Infinity, dogPacks: 1 },
+    brief: 'Encircled. Airborne troops and tankers hold a ring of foxholes in the woods around the town, short of ammunition, winter clothing and medics. Artillery is rationed. On the 22nd the enemy demands surrender; the answer is one word.',
+    waves: [
+      { w: 'fog', note: '20 December: the ring closes around Bastogne.' },
+      { w: 'snow', night: true, note: '21 December: attacks probe the perimeter at night.' },
+      { w: 'blizzard', note: '22 December: a surrender demand comes in under a white flag. The reply: "Nuts!"' },
+      { w: 'clear', supply: true, note: '23 December: the skies clear. Supplies come down by parachute.', mods: { tanks: 2 } },
+    ],
+  },
+  {
+    id: 'christmas', camp: 'bulge', map: 'fields', title: 'Christmas Day', place: 'Bastogne · 24–26 December 1944', level: 6,
+    winter: true, artyRation: true, mods: { tanks: 3, planeGap: 22, dogPacks: 0 },
+    brief: 'Christmas Eve: bombers hit the town. Before dawn on Christmas Day tanks and grenadiers come over the open snow on the west side of the perimeter. Hold until the relief column breaks through.',
+    waves: [
+      { w: 'snow', night: true, note: '24 December: bombers over Bastogne.', mods: { tanks: 0, planeGap: 12 } },
+      { w: 'clear', tod: 'dawn', note: '25 December, before dawn: tanks over the snow.' },
+      { w: 'clear', supply: true, note: 'Christmas Day: more supplies fall from a clear sky. They keep coming.' },
+      { w: 'snow', tod: 'dusk', note: '26 December: the armored relief column is close. Hold on.' },
+    ],
+  },
 ];
+
+/** Missions of one campaign, with their index in MISSIONS. */
+export const missionsOf = (camp) => MISSIONS.map((m, idx) => ({ m, idx })).filter((x) => (x.m.camp || 'main') === camp);
 
 const KEY = 'mg_campaign';
 
 export function loadProgress() {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (p && typeof p.unlocked === 'number') return { unlocked: p.unlocked, best: p.best || {} };
+    if (p && typeof p.unlocked === 'number') return { unlocked: p.unlocked, best: p.best || {}, camps: p.camps || {} };
   } catch { /* corrupt save */ }
-  return { unlocked: 1, best: {} };
+  return { unlocked: 1, best: {}, camps: {} };
 }
 
-/** Record a completed mission; unlocks the next. Returns the updated progress. */
+/** How many missions of `camp` are open (the main campaign keeps its old save field). */
+export function unlockedIn(p, camp) { return camp === 'main' ? p.unlocked : p.camps[camp] || 1; }
+
+/** The mission after `idx` in the same campaign, or -1 at its end. */
+export function nextMission(idx) {
+  const list = missionsOf(MISSIONS[idx].camp || 'main');
+  const i = list.findIndex((x) => x.idx === idx);
+  return i >= 0 && i + 1 < list.length ? list[i + 1].idx : -1;
+}
+
+/** Record a completed mission; unlocks the next in its campaign. Returns the updated progress. */
 export function completeMission(idx, score) {
   const p = loadProgress();
-  const m = MISSIONS[idx];
-  p.unlocked = Math.max(p.unlocked, Math.min(MISSIONS.length, idx + 2));
+  const m = MISSIONS[idx], camp = m.camp || 'main';
+  const list = missionsOf(camp), pos = list.findIndex((x) => x.idx === idx);
+  const open = Math.min(list.length, pos + 2);
+  if (camp === 'main') p.unlocked = Math.max(p.unlocked, open);
+  else p.camps[camp] = Math.max(p.camps[camp] || 1, open);
   p.best[m.id] = Math.max(p.best[m.id] || 0, score);
   localStorage.setItem(KEY, JSON.stringify(p));
   return p;

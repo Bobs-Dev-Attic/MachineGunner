@@ -32,6 +32,11 @@ const capTopGeo = new THREE.CylinderGeometry(0.135, 0.11, 0.06, 8);
 const bedrollGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.38, 7);
 const canisterGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.24, 7);
 
+/** Kit for the season: in a winter battle many attackers wear white snow smocks and helmet
+ *  covers, and our men bundle up in greatcoats, scarves and knitted caps. */
+export const LOOK = { winter: false };
+const SMOCKS = [0xd8dad4, 0xcfd1c9, 0xe2e2dc, 0xc9cbc2];
+
 /** Roll how a man looks. Veterans run older and scruffier; recruits younger and cleaner. */
 export function rollLook({ ally = false, officer = false, archetype = 'regular' } = {}) {
   const old = archetype === 'veteran' ? 0.6 : archetype === 'recruit' ? 0 : 0.2;
@@ -45,7 +50,14 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
     moustache: r() < (officer ? 0.45 : 0.18 + old * 0.3),
     beard: archetype === 'recruit' ? r() < 0.05 : r() < 0.18 + old * 0.4,
     scar: r() < 0.08 + old * 0.2, glasses: r() < (archetype === 'marksman' ? 0.05 : 0.07),
-    ...(ally ? allyKit(r) : {
+    ...(ally ? allyKit(r, LOOK.winter) : LOOK.winter && !officer && r() < 0.6 ? {
+      // Snow smock over the uniform, a white cover on the helmet.
+      tunic: pick(SMOCKS), trousers: r() < 0.45 ? pick(SMOCKS) : pick(TROUSERS),
+      headgear: r() < 0.8 ? 'cover' : 'helmet', coverColor: pick(SMOCKS),
+      rolled: false, greatcoat: false, scarf: r() < 0.15,
+      webbing: r() < 0.7, pouches: 1 + ((r() * 3) | 0),
+      pack: pick(['pack', 'bread', 'none']), canister: r() < 0.5, helmetColor: 0x3e4441,
+    } : {
       tunic: officer ? pick([0x6d6a60, 0x666557, 0x726e62]) : pick(TUNICS),
       trousers: pick(TROUSERS),
       headgear: officer ? pick(['helmet', 'peaked', 'peaked', 'cap']) : pick(['helmet', 'helmet', 'helmet', 'helmet', 'cover', 'foliage', 'net', 'cap']),
@@ -65,7 +77,16 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
 const ALLY_TUNICS = [0x5f6236, 0x66673b, 0x585b33, 0x6b6640, 0x545a38, 0x63603a];
 const ALLY_TROUSERS = [0x55573a, 0x5c5a3e, 0x4f5236, 0x615c44];
 const ALLY_HELMETS = [0x4b5130, 0x545a36, 0x474b2e, 0x51533a];
-function allyKit(r) {
+function allyKit(r, winter = false) {
+  if (winter) {
+    return {
+      tunic: pick(ALLY_TUNICS), trousers: pick(ALLY_TROUSERS), helmetColor: pick(ALLY_HELMETS),
+      headgear: pick(['helmet', 'helmet', 'helmet', 'net', 'wool', 'wool', 'wool']),
+      rolled: false, greatcoat: r() < 0.5, scarf: r() < 0.5, jerkin: r() < 0.1,
+      webbing: r() < 0.85, pouches: 1, pack: pick(['pack', 'bedroll', 'bedroll', 'none']),
+      canister: r() < 0.3, webColor: pick([0x8f845e, 0x7d7452, 0x9a8f68]),
+    };
+  }
   return {
     tunic: pick(ALLY_TUNICS), trousers: pick(ALLY_TROUSERS), helmetColor: pick(ALLY_HELMETS),
     headgear: pick(['helmet', 'helmet', 'helmet', 'helmet', 'net', 'net', 'scrim', 'scrim', 'wool', 'cap']),
@@ -183,7 +204,7 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
       hAdd(box(0.16, 0.012, 0.08), MAT.boot, 0, 0.1, 0.13);                      // leather peak
     }
   } else {
-    const hm = hg === 'cover' ? MC(pick([0x6b6a4e, 0x5e6047, 0x726a55])) : MAT.helmet;
+    const hm = hg === 'cover' ? MC(look.coverColor || pick([0x6b6a4e, 0x5e6047, 0x726a55])) : MAT.helmet;
     hAdd(hg === 'cover' ? helmetCoverGeo : helmetGeo, hm, 0, 0.04, 0).scale.set(1.13, 1, 1.13); // wide enough that the head's corners stay inside
     hAdd(rimGeo, hm, 0, 0.035, 0);
     if (hg === 'net' || hg === 'foliage') {

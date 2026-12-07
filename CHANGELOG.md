@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.16.0
+- New historical campaign: Battle of the Bulge, six missions in the Ardennes from 16 to 26 December 1944. The Losheim Gap, Lanzerath Ridge, The Twin Villages, St. Vith, Bastogne: The Perimeter and Christmas Day, each with its own map, weather, time of day and strength, unlocked in turn. Opens from its own button on the home page.
+- Dated orders open each wave ("05:30, 16 December: the barrage lifts...").
+- Winter war: snow on every map, and most attackers wear white snow smocks over their uniforms.
+- The Losheim Gap opens with a barrage along the whole line, then infantry out of the fog, with no armour or air support yet.
+- Bastogne: the town is surrounded and artillery is rationed, so no extra strike is earned between waves, until the skies clear and supplies come down by parachute (artillery, flares, medical kit).
+- An epilogue on the relief of Bastogne ends the campaign.
+
 ## 0.15.1
 - Difficulty ramps every wave, now that the line has a rifle squad, wider-traversing guns and replacements. More men per wave (13 at wave 1, about 90 by wave 10), more on the field at once, arriving faster; from wave 5 whole sections of 3-6 men rush together.
 - Attackers get tougher, quicker and better shots wave by wave; more grenadiers and flamethrowers.

@@ -171,6 +171,13 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+- **Battle of the Bulge**: a historical campaign of six missions in the Ardennes,
+  16-26 December 1944, unlocked in turn: The Losheim Gap, Lanzerath Ridge, The Twin
+  Villages (Krinkelt-Rocherath), St. Vith, Bastogne: The Perimeter and Christmas Day.
+  Every map is under snow and the attackers wear white winter smocks. Dated orders open
+  each wave. The first mission starts with an opening barrage along the line; at Bastogne
+  artillery is rationed (no extra strike between waves) until supplies are dropped by
+  parachute. The campaign ends with an epilogue on the relief of Bastogne.
   **Endless** mode uses the map, weather, time of day and fog set on the **Options** page.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
@@ -306,7 +313,7 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/campaign.js` | Campaign missions and saved progress |
+| `src/campaign.js` | Campaigns (main and Battle of the Bulge), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |

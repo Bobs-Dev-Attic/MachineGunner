@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars, TRAITS } from './stations.js';
-import { MISSIONS, loadProgress, completeMission } from './campaign.js';
+import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, unlockedIn, nextMission } from './campaign.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
 import { loadOptions, saveOptions } from './options.js';
@@ -92,10 +92,11 @@ const hud = {
   },
   missionComplete(g) {
     const prog = completeMission(g.missionIdx, g.score);
-    const last = g.missionIdx >= MISSIONS.length - 1;
+    const nx = nextMission(g.missionIdx), last = nx < 0;
+    const camp = CAMPAIGNS[g.mission.camp || 'main'];
     $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place}<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
       `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>` +
-      (last ? 'The campaign is won. Every mission is open in endless mode too.' : `Unlocked: <b>${MISSIONS[g.missionIdx + 1].title}</b>`);
+      (last ? (camp.epilogue ? `<p class="epilogue">${camp.epilogue}</p>` : 'The campaign is won. Every mission is open in endless mode too.') : `Unlocked: <b>${MISSIONS[nx].title}</b>`);
     $('next-btn').classList.toggle('hidden', last);
     void prog;
     setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
@@ -238,17 +239,22 @@ $('help-btn').addEventListener('click', () => $('help').classList.toggle('hidden
 applyOptions();
 previewBattle();
 
-function showMissions() {
-  const prog = loadProgress();
+let shownCamp = 'main';
+function showMissions(camp = shownCamp) {
+  shownCamp = camp;
+  const prog = loadProgress(), open = unlockedIn(prog, camp), C = CAMPAIGNS[camp];
+  $('campaign-title').textContent = C.title;
+  $('campaign-intro').textContent = C.intro ? `${C.place}. ${C.intro}` : '';
+  $('campaign-intro').classList.toggle('hidden', !C.intro);
   const box = $('missions');
   box.innerHTML = '';
-  MISSIONS.forEach((m, i) => {
+  missionsOf(camp).forEach(({ m, idx }, i) => {
     const b = document.createElement('button');
-    const locked = i >= prog.unlocked, best = prog.best[m.id];
+    const locked = i >= open, best = prog.best[m.id];
     b.className = 'mission' + (locked ? ' locked' : '') + (best ? ' done' : '');
     b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief}</p>` +
       `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
-    if (!locked) b.addEventListener('click', () => start(i));
+    if (!locked) b.addEventListener('click', () => start(idx));
     box.appendChild(b);
   });
   for (const id of ['menu', 'over', 'won']) $(id).classList.add('hidden');
@@ -262,11 +268,12 @@ function toMenu() {
   game.weather.mute();
   $('best').textContent = bestText();
 }
-$('campaign-btn').addEventListener('click', showMissions);
+$('campaign-btn').addEventListener('click', () => showMissions('main'));
+$('bulge-btn').addEventListener('click', () => showMissions('bulge'));
 $('campaign-back').addEventListener('click', toMenu);
-$('next-btn').addEventListener('click', () => start(lastMission + 1));
-$('won-menu-btn').addEventListener('click', showMissions);
-$('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu() : showMissions()));
+$('next-btn').addEventListener('click', () => start(nextMission(lastMission)));
+$('won-menu-btn').addEventListener('click', () => showMissions(MISSIONS[lastMission].camp || 'main'));
+$('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu() : showMissions(MISSIONS[lastMission].camp || 'main')));
 
 // ---------------------------------------------------------------- updates
 const upd = { rel: null, busy: false, downloaded: false };

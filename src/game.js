@@ -4,7 +4,7 @@ import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, cr
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES } from './environment.js';
-import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
@@ -167,6 +167,8 @@ export class Game {
       this.mode = 'campaign'; this.missionIdx = missionIdx; this.mission = MISSIONS[missionIdx];
       this.loadMap(this.mission.map);
     }
+    // Winter kit for a winter battle (and on the snowbound forest map).
+    LOOK.winter = !!(this.mission && this.mission.winter) || (!this.mission && (this.endless.map || 'fields') === 'forest');
   }
 
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
@@ -179,7 +181,6 @@ export class Game {
   /** An arcade toggle that is on (always false outside arcade mode). */
   cheat(name) { return this.mode === 'arcade' && !!this.opts.arcade[name]; }
 
-  /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
   /** How hard wave `w` hits. Everything ramps a little every wave; our line has guns, a rifle
    *  squad, replacements and artillery to answer it. */
   difficulty(w) {
@@ -197,6 +198,7 @@ export class Game {
       flamer: Math.min(0.3, 0.06 + (w - 2) * 0.04),
       rush: w >= 5 ? Math.min(0.55, (w - 4) * 0.09) : 0,       // chance a spawn is a whole section together
       smoke: Math.min(0.85, 0.4 + w * 0.04),
+      smg: 0.32,                                               // share of submachine gunners
       jeeps: Math.min(1 + Math.floor((w - 2) / 2), 4),
       tanks: w >= 4 ? Math.min(1 + Math.floor((w - 4) / 3), 3) : 0,
       mortars: w >= 3 ? Math.min(1 + Math.floor((w - 3) / 2), 4) : 0,
@@ -208,6 +210,7 @@ export class Game {
     };
   }
 
+  /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
   randomTod(w) {
     // A night once fallen usually holds for a second wave.
     if (this.weather.tod === 'night' && !this.nightHeld && Math.random() < 0.75) { this.nightHeld = true; return 'night'; }
@@ -391,6 +394,9 @@ export class Game {
     if (this.mode === 'campaign') this.missionWave++;
     this.inBreak = false;
     const D = this.diff = this.difficulty(this.wave);
+    // A historical mission fixes what the enemy brought that day.
+    const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
+    if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
     this.toSpawn = D.men;
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.round(this.toSpawn * 1.35);
@@ -404,11 +410,14 @@ export class Game {
     for (let i = 0; i < D.mgnests; i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 18 + Math.random() * 8 });
     // Attack dogs from wave 3, more packs as the war goes on.
     if (this.opts.dogs) for (let i = 0; i < D.dogPacks; i++) this.vq.push({ kind: 'dogs', t: 6 + i * 16 + Math.random() * 14 });
-    this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
+    this.planeT = this.wave >= 3 && D.planeGap < 1e6 ? Math.min(14 + Math.random() * 20, D.planeGap) : Infinity;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
     this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
-    if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
+    if (spec.note) this.notify(spec.note, 'info');
+    else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
+    if (spec.supply) this.supplyDrop();
+    if (this.mode === 'campaign' && this.missionWave === 1 && this.mission.barrage) this.openingBarrage();
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
     if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
     // What's coming, so the player can see the war getting harder.
@@ -420,6 +429,33 @@ export class Game {
     this.audio.whistleBlow();
   }
 
+  /** Supplies by parachute: shells for the guns, flares and medical kit. */
+  supplyDrop() {
+    this.arty += 3; this.weather.flareStock += 3;
+    this.health = Math.min(100, this.health + 30);
+    for (const st of this.stations) if (st.crew.alive) st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 40);
+    this.hud.banner('SUPPLY DROP', 2.4);
+    this.notify('Supplies dropped: 3 artillery strikes, flares and medical kit', 'good');
+    // Parachuted bundles drifting down behind the line.
+    for (let i = 0; i < 8; i++) {
+      const x = (Math.random() - 0.5) * 90, z = 8 + Math.random() * 25;
+      this.particles.haze.spawn({ x, y: 30 + Math.random() * 15, z }, { x: 0, y: -2.5, z: 0 }, 0.6, 0xe8e2d0, 8);
+    }
+  }
+
+  /** The opening bombardment: shells walk along our line before the infantry comes. */
+  openingBarrage() {
+    this.hud.banner('BARRAGE!', 2.4);
+    this.audio.whistle();
+    for (let i = 0; i < 22; i++) {
+      const st = this.stations[(Math.random() * 3) | 0];
+      const near = Math.random() < 0.35;
+      const x = st.pos.x + (Math.random() - 0.5) * (near ? 10 : 50), z = st.pos.z + (near ? -3 - Math.random() * 6 : -8 - Math.random() * 30 + (Math.random() < 0.3 ? 18 : 0));
+      this.shells.push({ pos: new THREE.Vector3(x, 0, z), t: 0.6 + i * 0.5 + Math.random() * 0.4, r: 4.5, p: 9, whistle: true });
+    }
+    this.spawnTimer = 9; // the infantry waits for the guns to lift
+  }
+
   spawnEnemy(force = {}) {
     const special = force.weapon || force.medic || force.ride;
     const D = this.diff || this.difficulty(Math.max(1, this.wave));
@@ -429,7 +465,7 @@ export class Game {
     let weapon = 'rifle';
     const r = Math.random();
     if (!grenadier && !officer && this.wave >= 2 && r < D.flamer) weapon = 'flamer';
-    else if (!grenadier && r > 0.68) weapon = 'smg';
+    else if (!grenadier && r > 1 - D.smg) weapon = 'smg';
     if (force.weapon) weapon = force.weapon;
     if (force.medic) weapon = 'none';
     if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
@@ -1878,7 +1914,8 @@ export class Game {
     this.teams = this.teams.filter((t) => t.kind === 'mg' && !t.withdrawn);
     while (this.teams.length > 2) this.teams.shift().dispose();
     this.health = Math.min(100, this.health + 25);
-    this.arty++;
+    if (!(this.mode === 'campaign' && this.mission.artyRation)) this.arty++;
+    else if (this.arty <= 0) this.notify('Artillery rationed: no rounds to spare', 'warn');
     this.score += 500 * this.wave;
     this.hud.banner(`WAVE ${this.wave} REPELLED`, 3);
     // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
