@@ -11,6 +11,7 @@ import { Tracks } from './tracks.js';
 import { Blood } from './blood.js';
 import { WallMarks } from './marks.js';
 import { Casings } from './casings.js';
+import { BoomLights } from './boomlight.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -152,9 +153,8 @@ export class Game {
     }
     this.gibs = []; // severed limbs trailing blood
     this.fovPunch = 0;
-    // Explosion flash light
-    this.boomLight = new THREE.PointLight(0xff9a40, 0, 40, 2);
-    this.scene.add(this.boomLight);
+    // Light from blasts (and the fires they leave) on the ground round them, strongest at night.
+    this.booms = new BoomLights(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -182,7 +182,7 @@ export class Game {
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear();
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
@@ -1151,8 +1151,7 @@ export class Game {
     const pd = pos.distanceTo(this.playerPos);
     this.audio.explosion(pd, this.panOf(pos));
     this.shake = Math.min(1.2, this.shake + Math.max(0, 1.5 - pd / 40));
-    this.boomLight.position.set(pos.x, pos.y + 2, pos.z);
-    this.boomLight.intensity = 60;
+    this.booms.flash(pos, THREE.MathUtils.clamp(radius / 5.5, 0.7, 1.4));
     if (source && source.alive) this.gib(this.killEnemy(source, { explosion: { center: pos, power }, burning: incendiary }), pos, 0.9);
     // Shockwave: corpses already on the ground get thrown again (a few at most, to keep physics cheap).
     let woken = 0;
@@ -2423,7 +2422,7 @@ export class Game {
       this.explode(new THREE.Vector3(x, heightAt(x, z), z), 5.5, 10);
     }
 
-    this.boomLight.intensity *= Math.pow(0.02, dt);
+    this.booms.update(dt);
 
     // Physics
     this.world.step(1 / 60, dt, 4);

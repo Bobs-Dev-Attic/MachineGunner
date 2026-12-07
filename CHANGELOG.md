@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.34.0
+- Explosions light up the ground at night. Each blast throws a hard white-orange flash across the ground, the sandbags and anyone nearby, then sinks to a flickering red glow as the fireball burns out. By day the flash is modest; at night it is far stronger and reaches much further, so a shell landing out in the dark lights up the field for a moment. Several blasts can be lit at once.
+- Shellfire too far away to light anything still shows: at night the clouds, the horizon and the haze glow red for a moment.
+- The fires that blasts and wrecks leave behind light the ground round them at night (the two nearest you). On Low quality only one blast light is used, and the fires are not lit.
+
 ## 0.33.0
 - Tracers glow at night. Every tracer now carries a soft streak of light along its path and a glowing head: ours burn orange-red, the enemy's green. At night they stand out as bright lines across the dark field and the fog no longer swallows them; at dawn and dusk they glow less, and by day only faintly. The streak keeps about the same width on screen near or far, so a round cracking past stays a thin line.
 - Ricochets. About a third of the tracers that hit the ground or a wall skip off it and go spinning up into the sky, from your gun and the other nests'.

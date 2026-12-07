@@ -264,6 +264,9 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Blasts light up the night**: every explosion throws a hard flash of light over the ground,
+  sandbags and men round it, then dies to a flickering red glow; at night it reaches far, and shells
+  landing out in the dark glow on the clouds and horizon. Fires left behind keep lighting the ground.
 - **Glowing tracers**: at night tracers burn as bright streaks with a glowing head, ours
   orange-red and the enemy's green, and the darkness and fog don't swallow them; some of
   ours ricochet off the ground and walls and go spinning up into the sky. Faint by day.
@@ -398,6 +401,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/boomlight.js` | Light from explosions and the fires they leave, and their glow on the night sky |
 | `src/tracerglow.js` | The glow of tracers at night: a streak along the path and a glowing head |
 | `src/casings.js` | Spent casings and belt links that bounce, settle and pile up round the guns |
 | `src/marks.js` | Bullet holes, torn sandbags and scorch marks on walls, rocks, wrecks and sandbags |

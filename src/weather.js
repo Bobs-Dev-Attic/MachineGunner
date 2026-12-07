@@ -34,7 +34,7 @@ const NIGHT_SKY = new THREE.Color(0x0c111c), NIGHT_FOG = new THREE.Color(0x12172
 const DAY_HEMI = new THREE.Color(0xd8dccf), NIGHT_HEMI = new THREE.Color(0x6a7cae);
 const DAY_GROUND = new THREE.Color(0x4a4433), NIGHT_GROUND = new THREE.Color(0x15140f);
 const DAY_SUN = new THREE.Color(0xffe2b8), MOON = new THREE.Color(0x8a9ccc);
-const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0);
+const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0), BOOM_SKY = new THREE.Color(0x7a3a1a);
 const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
 const MUD_DARK = new THREE.Color(0x000000);
 const RAIN_N = 1600, SNOW_N = 2600, DUST_N = 1400, BOX = 34, TOP = 22;
@@ -241,11 +241,14 @@ export class Weather {
     const horizon = this.skyState.horizon;
     horizon.copy(c.skyC).lerp(c.goldSky, gold * 0.75).lerp(NIGHT_FOG, n);
     if (this.flash) horizon.lerp(FLASH, this.flash * 0.5);
+    // Shellfire out in the dark glows on the sky and the haze.
+    const boom = g.booms ? g.booms.sky : 0;
+    if (boom > 0.002) horizon.lerp(BOOM_SKY, boom * 0.22);
     g.scene.background.copy(horizon);
     g.scene.fog.color.copy(horizon);
     g.scene.fog.near = c.near; g.scene.fog.far = c.far;
     const env = g.env;
-    env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2;
+    env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2 + boom * 0.35;
     env.hemi.color.copy(DAY_HEMI).lerp(c.goldSky, gold * 0.4).lerp(NIGHT_HEMI, n);
     env.hemi.groundColor.copy(DAY_GROUND).lerp(NIGHT_GROUND, n);
     env.sun.intensity = c.sun * lerp(1, 0.22, n) * (1 - c.gold * 0.15);
@@ -268,6 +271,7 @@ export class Weather {
     ss.cover = c.cover; ss.night = n;
     ss.cloudCol.copy(DAY_CLOUD).lerp(RAIN_CLOUD, Math.min(1, c.rain * 0.8 + c.snow * 0.25)).lerp(c.goldSky, gold * 0.5).lerp(NIGHT_CLOUD, n);
     if (this.flash) ss.cloudCol.lerp(FLASH, this.flash);
+    if (boom > 0.002) ss.cloudCol.lerp(BOOM_SKY, boom * 0.28);
     ss.cloudVis = Math.max(0, Math.min(1, (c.far - 70) / 110));
     ss.mist = c.mist;
     ss.mistCol.copy(horizon).lerp(_c.setRGB(0.9, 0.9, 0.88), 0.25 * (1 - n));

@@ -699,7 +699,7 @@ export class Tank extends GroundVehicle {
     this.recoil = 1;
     const d = this.pos.distanceTo(g.playerPos);
     g.audio.cannon(d, g.panOf(this.pos));
-    g.boomLight.position.copy(_v); g.boomLight.intensity = 30;
+    g.booms.flash(_v, 0.8, true);
     // Bracketing fire: the first rounds land wide, then walk onto the nest.
     if (this.shotTarget !== this.target) { this.shotTarget = this.target; this.shots = 0; }
     const err = Math.max(0.9, 16 * Math.pow(0.55, this.shots++)) * (0.6 + Math.random() * 0.6);

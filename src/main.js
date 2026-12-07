@@ -251,6 +251,8 @@ function applyOptions() {
   game.dof.shimmerEnabled = settings.quality !== 'low';
   // The other nests' flash lights cost a little on every surface: High quality only.
   for (const l of game.nestLights) l.visible = settings.quality !== 'low';
+  // So do the extra blast and fire lights: on Low a single blast light is left.
+  for (const l of game.booms.lights) l.visible = settings.quality !== 'low';
   $('minimap').classList.toggle('off', !settings.minimap);
   const pr = settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2);
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
