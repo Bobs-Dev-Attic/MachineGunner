@@ -141,7 +141,7 @@ export function buildGun() {
 
   /** Cover open amount 0..1 (eased toward `target`), and the barrel's after-firing smoke.
    *  `smoke` (0..1+) is how much the barrel has been worked lately; `emit(pos, k)` spawns a wisp. */
-  let coverOpen = 0, wispAcc = 0;
+  let coverOpen = 0, wispAcc = 0, plumeAcc = 0, plumeT = Math.random() * 10;
   const _wp = new THREE.Vector3();
   const tick = (dt, coverTarget, smoke, emit) => {
     const k = coverTarget > coverOpen ? 9 : 14; // pops up, snaps shut
@@ -158,8 +158,22 @@ export function buildGun() {
     }
   };
 
+  /** After a long burst the whole barrel smokes: a column rolls up off the jacket and the
+   *  muzzle, curling as it rises. `load` (0..1.6) is how hard the barrel has been worked;
+   *  `emit(pos, k, sx, sz)` spawns a puff with a sideways drift for the curl. */
+  const plume = (dt, load, emit) => {
+    if (load < 0.03) { plumeAcc = 0; return; }
+    plumeT += dt;
+    plumeAcc += dt * load * 26;
+    while (plumeAcc >= 1) {
+      plumeAcc--;
+      (Math.random() < 0.3 ? muzzle : vents[(Math.random() * vents.length) | 0]).getWorldPosition(_wp);
+      emit(_wp, Math.min(1.6, load), Math.sin(plumeT * 2.3) * 0.08, Math.cos(plumeT * 1.7) * 0.08);
+    }
+  };
+
   return {
-    group: g, muzzle, ejector, flash, light, jacket, vents, bolt, ammoBox, cover, tick,
+    group: g, muzzle, ejector, flash, light, jacket, vents, bolt, ammoBox, cover, tick, plume,
     heatMat: jacketMat, updateBelt, showFlash, BELT_ROUNDS,
   };
 }

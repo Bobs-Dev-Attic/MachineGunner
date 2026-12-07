@@ -307,6 +307,13 @@ export class Station {
     const rl = this.reloading > 0 && this.reloadT0 ? 1 - this.reloading / this.reloadT0 : 1;
     if (g.group.visible) g.tick(dt, this.reloading > 0 && rl > 0.04 && rl < 0.86 ? 1 : 0,
       this.burst > 0 ? 0 : Math.min(1, this.afterSmoke * 0.8 + this.heat * 0.3), (p, k, m) => game.particles.wisp(p, k, m));
+    // A long burst leaves the barrel smoking; the plume drifts off downwind.
+    const busy = this.burst > 0;
+    if (!busy) this.burstLen = 0;
+    this.plumeLoad = Math.max(0, (this.plumeLoad || 0) - (busy ? 0 : dt * 0.1 * (1 - this.heat * 0.5)));
+    const wet = game.weather.cur.rain;
+    if (g.group.visible) g.plume(dt, this.plumeLoad * (busy ? 0.3 : 1) + (wet > 0.2 && this.heat > 0.35 ? this.heat * 0.4 : 0),
+      (p, k, sx, sz) => game.particles.barrelSmoke(p, k, sx, sz, wet));
     if (!c.alive || this.isPlayer) {
       if (c.alive) this.animateLoader(dt);
       else { this.pitch += (-0.3 - this.pitch) * dt * 2; this.pitchObj.rotation.x = this.pitch; } // gun sags on its mount
@@ -431,6 +438,8 @@ export class Station {
     this.ammo--; this.shot++;
     this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
     this.afterSmoke = Math.min(1.4, (this.afterSmoke || 0) + 0.03);
+    this.burstLen = (this.burstLen || 0) + 1;
+    if (this.burstLen > 15) this.plumeLoad = Math.min(1.6, (this.plumeLoad || 0) + 0.018 * (1 + this.heat));
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; game.radio.nest(this, 'hot'); }
     g.showFlash();
     this.yawObj.updateMatrixWorld(true);

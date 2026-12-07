@@ -264,6 +264,9 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Barrel smoke**: after a long burst the hot barrel smokes: a column curls up off the
+  jacket and the muzzle and drifts away downwind, thicker the longer the burst, thinning as
+  the barrel cools; in rain it steams. The other nests' guns smoke the same way.
 - **Spent brass**: every round throws a casing out of the gun that tumbles, bounces with a
   tinkle and stays where it lands; belt links drop under the gun. Over a fight the brass heaps
   up in the pit beside each gun, the other nests' too, and slides out sideways as the pile

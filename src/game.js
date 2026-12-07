@@ -331,7 +331,7 @@ export class Game {
     this.rec = { z: 0, vz: 0, x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, bolt: 0 };
     this.drift = new THREE.Vector2();   // wandering aim while holding the trigger
     this.beltFeed = 0; this.beltSway = new THREE.Vector2(); this.beltSwayV = new THREE.Vector2(); this.lastYaw = 0;
-    this.heatSmokeAcc = 0; this.afterSmoke = 0;
+    this.heatSmokeAcc = 0; this.afterSmoke = 0; this.burstLen = 0; this.plumeLoad = 0;
     this.flameGlow = 0; this.horizonT = 3; this.screenT = 20;
     // Permanent fires on the wrecks; everything else burns out.
     this.fires = this.env.wrecks.map((p) => ({ pos: p.clone(), life: Infinity, scale: 1.4, plume: true, acc: 0, pacc: 0 }));
@@ -841,6 +841,8 @@ export class Game {
     this.pitch = THREE.MathUtils.clamp(this.pitch + this.drift.y, PITCH_MIN, PITCH_MAX);
     this.beltFeed = Math.min(this.beltFeed + 1, 3);
     this.afterSmoke = Math.min(1.6, this.afterSmoke + 0.035);
+    // A long burst loads the barrel with heat it gives off as smoke for a while after.
+    if (++this.burstLen > 15) this.plumeLoad = Math.min(1.6, this.plumeLoad + 0.018 * (1 + this.heat));
 
     const g = this.gun;
     g.showFlash();
@@ -2224,6 +2226,13 @@ export class Game {
     this.afterSmoke = Math.max(0, this.afterSmoke - dt * 0.09);
     g.tick(dt, this.reloading > 0 && rf > 0.04 && rf < 0.86 ? 1 : 0, firingNow ? 0 : Math.min(1, this.afterSmoke + this.heat * 0.3),
       (p, k, m) => this.particles.wisp(p, k, m));
+    // After a long burst: a plume rolling off the barrel and drifting away downwind, thinning
+    // as it cools (still trailing a little while the gun keeps firing).
+    if (!firingNow) this.burstLen = 0;
+    this.plumeLoad = Math.max(0, this.plumeLoad - (firingNow ? 0 : dt * 0.1 * (1 - this.heat * 0.5)));
+    const wet = this.weather.cur.rain;
+    g.plume(dt, this.plumeLoad * (firingNow ? 0.3 : 1) + (wet > 0.2 && this.heat > 0.35 ? this.heat * 0.4 : 0),
+      (p, k, sx, sz) => this.particles.barrelSmoke(p, k, sx, sz, wet));
     // Hot barrel smokes, heavily when overheated, and keeps smoking as it cools.
     if (this.heat > 0.22) {
       this.heatSmokeAcc += dt * (this.heat - 0.2) * (this.overheated ? 70 : 32);

@@ -145,6 +145,9 @@ export class Particles {
     // Long-lived, faint smoke for screens and lingering battle haze.
     this.haze = new Pool(scene, ico, new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.22, depthWrite: false }), 320,
       { gravity: 0.05, drag: 0.6, grow: 1.6, bounce: -1, wind, windFactor: 0.8 });
+    // The plume off a barrel worked hard: lit, rising slowly and carried off downwind.
+    this.barrelPool = new Pool(scene, ico, new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.3, depthWrite: false }), 520,
+      { gravity: 0.16, drag: 0.75, grow: 3.4, bounce: -1, wind, windFactor: 0.85 });
     // Thin, unlit curls from a barrel that has just stopped firing; they hang about the gun.
     this.wisps = new Pool(scene, ico, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false }), 220,
       { gravity: 0.35, drag: 1.6, grow: 1.8, bounce: -1, wind, windFactor: 0.3 });
@@ -200,6 +203,14 @@ export class Particles {
   wisp(pos, k, muzzle) {
     this.wisps.spawn(pos, { x: rnd(0.06), y: 0.18 + k * 0.2 + Math.random() * 0.08, z: rnd(0.06) },
       (muzzle ? 0.014 : 0.011) + k * 0.012, Math.random() < 0.5 ? 0xdedbd4 : 0xc9c5bd, 1.0 + Math.random() * 0.8, 2);
+  }
+  /** Smoke rolling off a hot barrel after a long burst; `sx`, `sz` set the curl of the column.
+   *  In rain it is steam: whiter and fuller. */
+  barrelSmoke(pos, k, sx, sz, wet) {
+    const steam = wet > 0.2;
+    this.barrelPool.spawn(pos, { x: sx + rnd(0.05), y: 0.22 + k * 0.28 + Math.random() * 0.1, z: sz + rnd(0.05) },
+      (0.016 + k * 0.018) * (steam ? 1.35 : 1), steam ? (Math.random() < 0.5 ? 0xf1f1ee : 0xe2e3e0) : (Math.random() < 0.5 ? 0xcfcbc3 : 0xb3aea5),
+      (2.2 + k * 2.2 + Math.random()) * (steam ? 0.8 : 1), 1.5);
   }
   heatSmoke(pos, heat) {
     const c = heat > 0.85 ? 0x6b6661 : 0xc8c4bb;
@@ -274,6 +285,6 @@ export class Particles {
   }
   update(dt) {
     this.shrapnel.update(dt); this.shock.update(dt);
-    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.wisps.update(dt); this.fire.update(dt); this.flame.update(dt);
+    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.wisps.update(dt); this.barrelPool.update(dt); this.fire.update(dt); this.flame.update(dt);
   }
 }
