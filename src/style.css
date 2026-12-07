@@ -32,7 +32,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .bar.heat.over { animation: blink .25s infinite; }
 @keyframes blink { 50% { border-color: #ff3a2a; } }
 #center-stats { display: flex; gap: 18px; font-size: 15px; font-weight: bold; text-shadow: 0 1px 3px #000; letter-spacing: 1px; }
-#pause-btn { width: 40px; height: 40px; border-radius: 6px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .3); font-weight: bold; }
+#pause-btn { min-width: 40px; height: 40px; padding: 0 8px; white-space: nowrap; border-radius: 6px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .3); font-weight: bold; }
 
 #minimap { position: absolute; top: calc(58px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right));
   width: 124px; height: 124px; border-radius: 6px; background: rgba(0, 0, 0, .4); box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
@@ -203,3 +203,18 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #glare i { position: absolute; left: 0; top: 0; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,240,200,.0) 35%, rgba(255,220,170,.5) 62%, rgba(190,220,255,.25) 70%, rgba(255,255,255,0) 74%); }
 #glare i:nth-child(odd) { background: radial-gradient(circle, rgba(255,230,190,.55) 0%, rgba(255,200,150,.2) 45%, rgba(255,255,255,0) 70%); }
+
+#pause-btn small { font-size: 10px; letter-spacing: 1px; opacity: .8; }
+@media (max-height: 500px) { #pause-btn small { display: none; } }
+#arcade .sub-intro { max-width: min(720px, 92vw); margin: -6px auto 10px; font-size: 12px; color: #cbbf9c; text-align: center; }
+.arc-pick { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; max-width: 96vw; max-height: 68vh; }
+.arc-pick section { display: flex; flex-direction: column; gap: 8px; }
+.arc-pick section:first-child { width: 230px; }
+.arc-pick label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.arc-pick h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: 2px; color: #e8d7a8; }
+#arc-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 58vh; width: min(420px, 88vw); padding-right: 4px; }
+#arc-list h4 { margin: 8px 0 2px; font-size: 11px; letter-spacing: 1px; color: #cbbf9c; }
+#arc-list button { text-align: left; padding: 6px 10px; background: rgba(20,18,12,.75); border: 1px solid rgba(232,215,168,.35); border-radius: 6px; font-size: 13px; }
+#arc-list button small { display: block; opacity: .7; font-size: 11px; }
+#arcade-go { margin-top: 6px; }
+@media (pointer: coarse) { #pause-btn { min-width: 48px; height: 46px; font-size: 16px; border-color: rgba(232, 215, 168, .7); } }

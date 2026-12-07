@@ -23,6 +23,8 @@ import { ReliefRunner } from './relief.js';
 import { Rifleman, squadSize } from './squad.js';
 
 /** Arcade toggles (options page); they only apply in arcade mode. */
+/** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
+const ARCADE_ARTY = 5;
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
 
 const FIRE_RATE = 14;        // rounds per second
@@ -176,10 +178,13 @@ export class Game {
 
   /** Start a campaign mission (index into MISSIONS) or endless mode (null). */
   setMode(missionIdx, endlessOpts) {
+    // Arcade rules can go with an open battlefield or with a historical battle.
+    this.arcadeOn = !!(endlessOpts && endlessOpts.arcade);
     if (missionIdx == null) {
       this.mission = null; this.missionIdx = -1;
       if (endlessOpts) this.endless = { ...this.endless, ...endlessOpts };
       this.mode = this.endless.arcade ? 'arcade' : 'endless';
+      this.arcadeOn = this.mode === 'arcade';
       const map = this.endless.map || 'fields';
       FLORA.mix = null; FLORA.season = map === 'forest' ? 'winter' : 'summer'; FLORA.snow = map === 'forest';
       this.loadMap(map);
@@ -208,13 +213,13 @@ export class Game {
 
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
   get waveLabel() {
-    if (this.mode === 'campaign') return `WAVE ${Math.max(1, this.missionWave)}/${this.mission.waves.length}`;
+    if (this.mode === 'campaign') return `${this.arcadeOn ? 'ARCADE · ' : ''}WAVE ${Math.max(1, this.missionWave)}/${this.mission.waves.length}`;
     if (this.mode === 'arcade') return `ARCADE · WAVE ${Math.max(1, this.wave)}`;
     return `WAVE ${Math.max(1, this.wave)}`;
   }
 
   /** An arcade toggle that is on (always false outside arcade mode). */
-  cheat(name) { return this.mode === 'arcade' && !!this.opts.arcade[name]; }
+  cheat(name) { return !!this.arcadeOn && !!this.opts.arcade[name]; }
 
   /** How hard wave `w` hits. Everything ramps a little every wave; our line has guns, a rifle
    *  squad, replacements and artillery to answer it. */
@@ -317,7 +322,7 @@ export class Game {
     // Riflemen already in position along the line.
     if (this.opts.squad !== false) for (let i = 0; i < squadSize(this.wave + 1); i++) this.squad.push(new Rifleman(this));
     this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
-    this.arty = 1; this.ambientTimer = 8;
+    this.arty = this.cheat('infArty') ? ARCADE_ARTY : 1; this.ambientTimer = 8;
     this.time = 0; this.over = false; this.reloadTime = RELOAD_TIME;
     this.firing = false; this.zoom = false; this.zoomT = 0;
     // Gun recoil springs: z kick, muzzle climb (x), yaw (y) and roll (z).
@@ -420,12 +425,14 @@ export class Game {
     c.z = Math.min(c.z, -22); // never on our own trench
     this.audio.whistle();
     const tanks = this.vehicles.filter((v) => v.alive && v.kind === 'tank' && v.pos.z < -20);
-    for (let i = 0; i < 8; i++) {
+    // Arcade batteries fire a heavier barrage.
+    const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
+    for (let i = 0; i < rounds; i++) {
       // Bias shells toward actual enemy positions, and onto any tank.
       const tgt = tanks.length && Math.random() < 0.55 ? tanks[(Math.random() * tanks.length) | 0].pos
         : Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos : c;
       const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 12, 0, Math.min(-18, tgt.z + (Math.random() - 0.5) * 12));
-      this.shells.push({ pos: p, t: 1.3 + i * 0.35 + Math.random() * 0.2, friendly: true });
+      this.shells.push({ pos: p, t: 1.3 + i * gap + Math.random() * 0.2, friendly: true });
     }
     this.hud.banner('ARTILLERY INBOUND', 1.5);
   }
@@ -1352,7 +1359,7 @@ export class Game {
   gameOver() {
     this.over = true;
     this.firing = false;
-    const key = this.mode === 'arcade' ? 'mg_best_arcade' : 'mg_best';
+    const key = this.arcadeOn ? 'mg_best_arcade' : 'mg_best';
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
     localStorage.setItem(key, best);
     this.hud.gameOver(this, best);
@@ -2127,7 +2134,7 @@ export class Game {
     }
 
     // Arcade: the battery and the flares never run dry, and wounds heal while it is quiet.
-    if (this.cheat('infArty') && this.arty <= 0 && (this.artyCool += dt) > 8) { this.arty = 1; this.artyCool = 0; }
+    if (this.cheat('infArty') && this.arty < ARCADE_ARTY && (this.artyCool += dt) > 4) { this.arty++; this.artyCool = 0; }
     if (this.cheat('infFlares')) this.weather.flareStock = Math.max(this.weather.flareStock, this.weather.cur.night > 0.5 ? 3 : 0);
     if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
     if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }

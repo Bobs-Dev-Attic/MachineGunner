@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.28.0
+- Arcade opens a setup screen: pick the battlefield (map, weather, time of day) for endless arcade waves, or fight any historical battle with arcade rules. Every battle is open; arcade wins keep their own best score and don't count toward campaign progress.
+- More artillery in arcade: the battery starts with 5 strikes, adds one every 4 s (up to 5), and each strike drops 16 shells instead of 8.
+- Pausing is easier to find: the pause button is bigger on phones and labelled on larger screens, Esc pauses as well as P, and a phone's back button pauses the battle instead of closing the game (back again resumes). The pause screen shows the battle and score, and adds RESTART next to QUIT TO MENU.
+
 ## 0.27.0
 - Bullet holes. Rounds that hit walls, buildings, rocks and wrecks leave a dark hole with a ring of chipped plaster, stone or bare metal round it and a few cracks. Rounds into sandbags tear the sacking, on enemy MG nests' bags and on your own parapet when the enemy's fire comes in.
 - Scorch marks. A shell bursting near a wall or a nest blackens the face toward it with soot, peppered with fragment pocks and glowing for a moment after the burst.

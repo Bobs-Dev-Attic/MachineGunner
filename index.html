@@ -21,7 +21,7 @@
       <div class="stat"><label>HEALTH</label><div class="bar"><div id="hp"></div></div>
         <label class="sub">SANDBAGS</label><div class="bar thin"><div id="cover"></div></div></div>
       <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span id="score">0</span></div>
-      <button id="pause-btn" aria-label="Pause">II</button>
+      <button id="pause-btn" aria-label="Pause">II <small>PAUSE</small></button>
     </div>
     <div id="stations">
       <button class="st" data-i="0"><b>LEFT<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i></button>
@@ -60,7 +60,8 @@
       <li><b>Tap a nest</b> at the top to run to another gun &middot; the crews there fight on without you</li>
       <li>Tanks shrug off bullets: hit the <b>driver's visor</b> or call artillery &middot; at night fire <b>FLARES</b> to see</li>
       <li><b>Dogs</b> go over the sandbags at you: shoot them off &middot; <b>rain</b> turns the field to mud that slows them and bogs jeeps</li>
-      <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, G flare, 1/2/3 or Q/E switch nests</li>
+      <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, P or Esc pause</li>
+      <li><b>II</b> (top right) pauses: resume, restart or quit to the menu &middot; on a phone the back button pauses too</li>
     </ul>
     <div class="menu-row">
       <button id="campaign-btn" class="big">CAMPAIGN</button>
@@ -109,7 +110,7 @@
         <label class="chk"><input type="checkbox" data-arcade="infAmmo" /> Endless ammo</label>
         <label class="chk"><input type="checkbox" data-arcade="noHeat" /> No overheating</label>
         <label class="chk"><input type="checkbox" data-arcade="fastReload" /> Quick belt change</label>
-        <label class="chk"><input type="checkbox" data-arcade="infArty" /> Artillery every 8 s</label>
+        <label class="chk"><input type="checkbox" data-arcade="infArty" /> Artillery: 5 strikes, one more every 4 s, heavier barrages</label>
         <label class="chk"><input type="checkbox" data-arcade="infFlares" /> Unlimited flares</label>
         <label class="chk"><input type="checkbox" data-arcade="regen" /> Health regenerates</label>
       </section>
@@ -139,6 +140,27 @@
     <button id="campaign-back" class="ghost">BACK</button>
   </div>
 
+  <div id="arcade" class="screen hidden">
+    <h1>ARCADE</h1>
+    <p class="sub-intro">Endless ammo, a battery that keeps firing, and the other arcade rules from OPTIONS. Pick a battlefield, or fight one of the historical battles.</p>
+    <div class="arc-pick">
+      <section>
+        <h3>BATTLEFIELD</h3>
+        <label>Map <select id="a-map"></select></label>
+        <label>Weather <select id="a-weather"></select></label>
+        <label>Time of day <select id="a-tod">
+          <option value="random">Changing</option><option value="day">Day</option><option value="dawn">Dawn</option>
+          <option value="dusk">Dusk</option><option value="night">Night</option></select></label>
+        <button id="arcade-go" class="big arcade">FIGHT</button>
+      </section>
+      <section>
+        <h3>HISTORICAL BATTLE</h3>
+        <div id="arc-list"></div>
+      </section>
+    </div>
+    <button id="arcade-back" class="ghost">BACK</button>
+  </div>
+
   <div id="battles" class="screen hidden">
     <h1>HISTORICAL CAMPAIGNS</h1>
     <p class="sub-intro">Real battles where a line had to be held, in the order they were fought.</p>
@@ -159,8 +181,13 @@
     <h1>PAUSED</h1>
     <label class="slider">Aim sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
     <label class="slider">Invert vertical <input id="invert" type="checkbox" /></label>
+    <p id="pause-what" class="brief"></p>
     <button id="resume-btn" class="big">RESUME</button>
-    <button id="quit-btn" class="ghost">QUIT TO MENU</button>
+    <div class="menu-row">
+      <button id="restart-btn" class="ghost">RESTART</button>
+      <button id="quit-btn" class="ghost">QUIT TO MENU</button>
+    </div>
+    <p class="brief">Pause any time: the II button, P or Esc, or your phone's back button.</p>
   </div>
 
   <div id="over" class="screen hidden">

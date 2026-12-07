@@ -225,9 +225,14 @@ the sounds are made with WebAudio.
 - **Trees** follow the campaign and season: oak, maple, poplar, birch, pine, fir, cypress,
   olive, umbrella pine, acacia and palm, each grown with its own limbs and crown. Broadleaf
   trees are bare in winter and turn in autumn; trees sway, shudder when hit and drop leaves.
-- **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
-  overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
-  regenerates. Each can be switched off on the Options page. Arcade keeps its own best score.
+- **Arcade** mode: the gun's limits taken off: endless ammo, no overheating, quick belt
+  changes, a battery that starts with 5 strikes, adds one every 4 s and fires heavier
+  barrages (16 shells), unlimited flares and health that regenerates. Pick a battlefield
+  (map, weather, time of day) for endless waves, or fight any historical battle under arcade
+  rules, all open from the start (wins there don't count toward campaign progress). Each
+  rule can be switched off on the Options page. Arcade keeps its own best score.
+- **Pause**: the II button at the top right, P or Esc, or a phone's back button pauses the
+  battle; from there resume, restart or quit to the menu.
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
   toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur).
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
@@ -307,7 +312,7 @@ the sounds are made with WebAudio.
   flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
-R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, M mini map size, P pause.
+R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, M mini map size, P or Esc pause.
 
 ## Development
 ```bash

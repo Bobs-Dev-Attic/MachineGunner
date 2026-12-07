@@ -106,6 +106,15 @@ const hud = {
     requestAnimationFrame(() => requestAnimationFrame(() => { d.classList.remove('on'); d.style.opacity = 0; }));
   },
   missionComplete(g) {
+    if (g.arcadeOn) {
+      const best = Math.max(g.score, +(localStorage.getItem('mg_best_arcade') || 0));
+      localStorage.setItem('mg_best_arcade', best);
+      $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place} &middot; arcade<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
+        `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Arcade best: <b>${best.toLocaleString()}</b>`;
+      $('next-btn').classList.add('hidden');
+      setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
+      return;
+    }
     const prog = completeMission(g.missionIdx, g.score);
     const nx = nextMission(g.missionIdx), last = nx < 0;
     const camp = CAMPAIGNS[g.mission.camp || 'main'];
@@ -164,15 +173,17 @@ function battleOpts(arcade) {
 }
 function start(missionIdx = lastMission, arcade = lastArcade) {
   audio.init();
-  lastMission = missionIdx; lastArcade = missionIdx == null && arcade;
+  lastMission = missionIdx; lastArcade = arcade;
   applyOptions();
   if (missionIdx == null) game.setMode(null, battleOpts(lastArcade));
-  else game.setMode(missionIdx);
+  else game.setMode(missionIdx, { arcade: lastArcade });
   game.reset();
   minimap.reset();
   running = true; paused = false;
-  for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
+  // A history entry for the phone's back button to pop: it pauses instead of closing the game.
+  if (!history.state || !history.state.inGame) history.pushState({ inGame: true }, '');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
 }
@@ -187,18 +198,45 @@ function pause(p) {
   paused = p;
   game.firing = false;
   if (p) game.weather.mute();
+  if (p) $('pause-what').textContent = (game.mode === 'campaign' ? `${game.mission.title} · ` : '') + game.waveLabel + ` · score ${game.score.toLocaleString()}`;
   $('pause').classList.toggle('hidden', !p);
   $('hud').classList.toggle('hidden', p);
   if (!p && !isTouch) canvas.requestPointerLock?.();
 }
 $('start-btn').addEventListener('click', () => start(null, false));
-$('arcade-btn').addEventListener('click', () => start(null, true));
+$('arcade-btn').addEventListener('click', () => showArcade());
+
+// ---------------------------------------------------------------- arcade setup
+/** Arcade: an open battlefield of your choosing, or any historical battle, all unlocked. */
+function showArcade() {
+  $('a-map').value = settings.map; $('a-weather').value = settings.weather; $('a-tod').value = settings.tod;
+  const box = $('arc-list');
+  if (!box.childElementCount) {
+    for (const [id, C] of Object.entries(CAMPAIGNS)) {
+      if (id === 'main') continue;
+      const h = document.createElement('h4'); h.textContent = `${C.title} · ${C.place}`; box.appendChild(h);
+      for (const { m, idx } of missionsOf(id)) {
+        const b = document.createElement('button');
+        b.innerHTML = `<b>${m.title}</b><small>${m.place} · ${m.waves.length} waves</small>`;
+        b.addEventListener('click', () => start(idx, true));
+        box.appendChild(b);
+      }
+    }
+  }
+  for (const id of ['menu', 'over', 'won']) $(id).classList.add('hidden');
+  $('arcade').classList.remove('hidden');
+}
+for (const [id, key] of [['a-map', 'map'], ['a-weather', 'weather'], ['a-tod', 'tod']]) $(id).addEventListener('input', (e) => setOpt(key, e.target.value));
+$('arcade-go').addEventListener('click', () => start(null, true));
+$('arcade-back').addEventListener('click', () => toMenu());
 
 // ---------------------------------------------------------------- options page
 const wxName = (k) => (k === 'clear' ? 'Clear' : WEATHER_NAMES[k][0] + WEATHER_NAMES[k].slice(1).toLowerCase());
-for (const [id, m] of Object.entries(MAPS)) $('o-map').add(new Option(m.name, id));
-$('o-weather').add(new Option('Changing', 'random'));
-for (const k of WEATHER_KINDS) $('o-weather').add(new Option(wxName(k), k));
+for (const sel of ['o-map', 'a-map']) for (const [id, m] of Object.entries(MAPS)) $(sel).add(new Option(m.name, id));
+for (const sel of ['o-weather', 'a-weather']) {
+  $(sel).add(new Option('Changing', 'random'));
+  for (const k of WEATHER_KINDS) $(sel).add(new Option(wxName(k), k));
+}
 const TOD_NAMES = { random: 'changing light', day: 'day', dawn: 'dawn', dusk: 'dusk', night: 'night' };
 
 /** Push the options into the game, renderer and sound. */
@@ -271,7 +309,7 @@ function showMissions(camp = shownCamp) {
     b.className = 'mission' + (locked ? ' locked' : '') + (best ? ' done' : '');
     b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief}</p>` +
       `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
-    if (!locked) b.addEventListener('click', () => start(idx));
+    if (!locked) b.addEventListener('click', () => start(idx, false));
     box.appendChild(b);
   });
   for (const id of ['menu', 'over', 'won', 'battles']) $(id).classList.add('hidden');
@@ -296,7 +334,7 @@ function showBattles() {
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   running = false; paused = false; releasePointer();
-  for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options']) $(id).classList.add('hidden');
+  for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
   game.weather.mute();
   $('best').textContent = bestText();
@@ -305,9 +343,9 @@ $('campaign-btn').addEventListener('click', () => showMissions('main'));
 $('hist-btn').addEventListener('click', showBattles);
 $('battles-back').addEventListener('click', toMenu);
 $('campaign-back').addEventListener('click', () => (shownCamp === 'main' ? toMenu() : showBattles()));
-$('next-btn').addEventListener('click', () => start(nextMission(lastMission)));
-$('won-menu-btn').addEventListener('click', () => showMissions(MISSIONS[lastMission].camp || 'main'));
-$('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu() : showMissions(MISSIONS[lastMission].camp || 'main')));
+$('next-btn').addEventListener('click', () => start(nextMission(lastMission), false));
+$('won-menu-btn').addEventListener('click', () => (lastArcade ? showArcade() : showMissions(MISSIONS[lastMission].camp || 'main')));
+$('over-menu-btn').addEventListener('click', () => (lastArcade ? showArcade() : lastMission == null ? toMenu() : showMissions(MISSIONS[lastMission].camp || 'main')));
 
 // ---------------------------------------------------------------- updates
 const upd = { rel: null, busy: false, downloaded: false };
@@ -397,6 +435,17 @@ $('retry-btn').addEventListener('click', () => start());
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
 $('quit-btn').addEventListener('click', () => { game.reset(); game.weather.update(0); toMenu(); });
+$('restart-btn').addEventListener('click', () => start());
+// The phone's back button (and the browser's): pause a battle, resume a paused one, and step
+// back out of the other screens; QUIT TO MENU on the pause screen leaves the battle.
+window.addEventListener('popstate', () => {
+  if (running && !game.over) {
+    pause(!paused);
+    history.pushState({ inGame: true }, '');
+  } else if (!$('menu').classList.contains('hidden')) {
+    // On the main menu the back button leaves the app as usual.
+  } else toMenu();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
 // ---------------------------------------------------------------- touch input
@@ -472,7 +521,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') game.callArtillery();
   if (e.code === 'KeyG') game.fireFlare();
   if (e.code === 'Space') game.firing = true;
-  if (e.code === 'KeyP') pause(!paused);
+  if (e.code === 'KeyP' || (e.code === 'Escape' && document.pointerLockElement !== canvas)) pause(!paused);
   if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') game.switchStation(+e.code.slice(5) - 1);
   if (e.code === 'KeyQ') game.cycleStation(-1);
   if (e.code === 'KeyE') game.cycleStation(1);
