@@ -264,6 +264,10 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Burning buildings**: a shell bursting at a house may set it alight (incendiaries nearly always
+  do), and on a night battle a house or two out on the field is already burning. The whole shell
+  of the house goes up in flames, sparks and a column of smoke, lighting the ground and the walls
+  round it at night, and after a couple of minutes it burns down to a glowing ruin.
 - **Star shells**: every half minute or so at night the guns behind our line put a star shell
   over the field. It bursts high with a crack and a puff of smoke, and a big flare drifts down on its
   parachute for half a minute, lighting the whole field, washing out the stars and turning the
@@ -416,6 +420,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |
 | `src/boomlight.js` | Light from explosions, burning vehicles and wrecks, and fires; the blasts' glow on the night sky |
 | `src/tracerglow.js` | The glow of tracers at night: a streak along the path and a glowing head |

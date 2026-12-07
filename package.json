@@ -1,6 +1,6 @@
 {
   "name": "machine-gunner",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "Low-poly WWII machine gunner defense FPS with ragdoll physics, for Android (Capacitor) and the web.",
   "scripts": {
     "dev": "vite --host",

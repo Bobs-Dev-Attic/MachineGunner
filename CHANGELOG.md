@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.39.0
+- Burning buildings. A shell bursting in or beside a house can set it alight (about one in three; an incendiary nearly always does), and on a night battle a house or two out on the field is already burning when it begins. The fire catches over a few seconds, then the whole house is ablaze: flames leaping inside the walls and out over them, sparks and embers whirling up on the wind, and a thick column of smoke. After two or three minutes (a little sooner in rain) it dies down to a glowing, smoking ruin and then goes dark; a burnt-out house won't catch again.
+- At night a burning house lights up the ground, its own walls, the houses beside it and anyone nearby in a wide, flickering orange glow. The two biggest and nearest blazes are lit (one on Low quality).
+- Radio messages now appear in the lower centre of the screen, out of the way of the stations and the feed.
+
 ## 0.38.0
 - Star shells. At night the guns far behind our line fire an illuminating star shell over the field every 30-60 s, aimed where the enemy is. You hear the gun, then a dull crack high overhead: a puff of smoke, and a big flare comes down slowly on its parachute, carried by the wind, burning for about half a minute.
 - A star shell lights far more of the field than a flare: the whole battlefield brightens, your crews can see much further, and men caught in the open beneath it throw themselves flat. Up above, the clouds are lit pale from below, the sky lifts a little, and the stars fade out in the glare.

@@ -473,6 +473,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       list: [[-48, -40], [-62, -62], [-46, -88], [-64, -112], [-44, -138], [48, -36], [64, -58], [46, -84], [62, -110], [44, -140], [-14, -150], [18, -160]],
     },
   }[MAP.houses] || null;
+  const houses = [];   // where the buildings stand (they can be set on fire)
   if (style) {
     for (const [hx, hz] of style.list) {
       const y = heightAt(hx, hz);
@@ -497,6 +498,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       g.position.set(hx, y, hz);
       g.rotation.y = rng() * Math.PI;
       root.add(g);
+      houses.push({ x: hx, y, z: hz, L, W, h: Math.max(...g.children.map((c) => c.geometry.parameters.height || 0)) - 0.3, rot: g.rotation.y });
       g.updateMatrixWorld(true);
       g.children.forEach((c) => {
         props.push(c);
@@ -553,7 +555,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   return {
-    root, bodies, props, wrecks, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
+    root, bodies, props, wrecks, houses, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
     update(t, wind = 1) {
       for (const m of smokes) {
         m.position.x = m.userData.base.x + Math.sin(t * 0.3 + m.userData.k * 0.7) * 0.8;
