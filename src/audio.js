@@ -301,6 +301,17 @@ export class Audio {
       },
     };
   }
+  /** A radio call: squelch, a second of muffled voice through static, and the click off. */
+  radio() {
+    if (!this.ctx) return;
+    this._noise(0.06, { freq: 2400, type: 'bandpass', q: 0.8, gain: 0.22, decay: 0.05 });
+    this._noise(1.1, { freq: 1800, type: 'bandpass', q: 0.6, gain: 0.05, attack: 0.03, decay: 1.05, delay: 0.05 });
+    // Clipped syllables, pitched like a man shouting into a handset.
+    const n = 3 + ((Math.random() * 3) | 0), base = 135 + Math.random() * 40;
+    for (let i = 0; i < n; i++)
+      this._voice(base * (0.9 + Math.random() * 0.25), 0.1 + Math.random() * 0.1, { gain: 0.07, slide: -15, formant: 900 + Math.random() * 600, delay: 0.1 + i * 0.17 });
+    this._noise(0.05, { freq: 3000, type: 'bandpass', q: 1, gain: 0.18, decay: 0.04, delay: 0.2 + n * 0.17 });
+  }
   // ---- weather, flares, mortars
   thunder(delay = 2) {
     this._noise(3.5, { freq: 110, gain: 0.9, attack: 0.25, decay: 3.2, delay });

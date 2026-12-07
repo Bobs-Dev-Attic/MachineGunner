@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.21.0
+- Trees of the place and season. Every tree is grown on its own, with its own trunk, limbs and crown: spreading oaks, maples, tall poplars, white birches, Scots and umbrella pines, snow-laden firs, dark cypresses, grey olives, flat-topped acacias and date palms. Each campaign has its own mix (birch and pine in Russia, olive and cypress in Italy and Sicily, palms and acacias in the desert, oak and poplar in Normandy). Broadleaf trees stand bare in winter and turn red and gold in autumn missions.
+- Trees move: each sways at its own pace, gusts roll across the field, a hit tree shudders, and rounds through the crown bring down leaves. Trees already felled lie as bare deadwood.
+- Bigger waves: about half as many men again in every wave and more on the field at once (up to 46). From wave 2 groups of men rush together, from a section of four up to a platoon of twelve later on.
+- Field radio: the observation post calls out enemy positions by clock bearing and range from your gun ("Platoon strength, 12 men, moving up at eleven o'clock, 140 yards"): tanks, armoured cars, mortars, machine guns, snipers, dogs and men round the flank. The other guns call in when they change belts, run dry, are pinned down, have wounded, or have the enemy at their wire. Calls come with a burst of static in a radio panel on the left.
+- Spare belts: each gun has three spare belts, topped up between waves. A gun that runs dry falls silent ("OUT OF AMMO" on its card) until an ammunition runner gets through, 11-18 s later.
+
 ## 0.20.0
 - HISTORICAL: one button on the home page opens a list of every historical campaign, with how many missions each has and how many you have won.
 - Seven new campaigns of four missions each: France 1940-44 (Stonne, Calais, Dunkirk, Hill 317), North Africa (Tobruk, Bir Hakeim, Thala, El Guettar), Middle East 1941 (Habbaniya, Fallujah, Merdjayoun, Mezze), Russia (Brest Fortress, Pulkovo Heights, Volokolamsk, Kursk), El Alamein (Ruweisat Ridge, Alam Halfa, Outpost Snipe, Tel el Aqqaqir), Sicily (Ponte Grande, Gela, Biazzo Ridge, Primosole Bridge) and Italy (Salerno, Monte Castellone, Anzio, Castle Hill). Dated orders for every wave and an epilogue for each.

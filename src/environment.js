@@ -7,34 +7,261 @@ const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true 
 
 export const WIRE_LINES = [-28, -55];
 
-// ---- shared tree pieces (each tree: a trunk bullets can hit + one merged foliage mesh)
+// ---- shared tree trunk (each tree: a trunk bullets can hit + its own merged crown mesh)
 const TREE = (() => {
   const trunk = new THREE.CylinderGeometry(0.15, 0.3, 1, 5); trunk.translate(0, 0.5, 0);
-  const crown = new THREE.IcosahedronGeometry(1.6, 0);
-  // Pine: three stacked cones in one geometry.
-  const cones = [];
-  for (let i = 0; i < 3; i++) {
-    const c = new THREE.ConeGeometry(1.9 - i * 0.5, 2.6 - i * 0.4, 6);
-    c.translate(0, 1.2 + i * 1.35, 0);
-    cones.push(c);
-  }
-  const pine = mergeGeometries(cones);
-  // Snow caps on the pine boughs.
-  const caps = [];
-  for (let i = 0; i < 3; i++) { const c = new THREE.ConeGeometry(1.35 - i * 0.38, 0.9, 6); c.translate(0, 2.2 + i * 1.35, 0); caps.push(c); }
-  // Snowy pine: boughs and caps in one mesh, coloured per vertex (one draw call per tree).
-  const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-  const pineSnow = mergeGeometries([...cones.map((c) => paint(c.clone(), 0x2c3d2a)), ...caps.map((c) => paint(c, 0xe6eaec))]);
-  // Palm: a fan of drooping fronds.
-  const fronds = [];
-  for (let i = 0; i < 7; i++) {
-    const f = new THREE.BoxGeometry(0.35, 0.05, 2.4);
-    f.translate(0, 0, 1.2); f.rotateX(0.45); f.rotateY((i / 7) * Math.PI * 2);
-    fronds.push(f);
-  }
-  const palm = mergeGeometries(fronds);
-  return { trunk, crown, pine, pineSnow, palm };
+  return { trunk };
 })();
+
+// ---- tree species. Every tree is grown from the map's seed: its own trunk, branches and crown,
+// merged into one vertex-coloured mesh (plus the trunk, which bullets hit).
+// Which species grow where is set per campaign (and map) through FLORA before the map is built.
+export const FLORA = { mix: null, season: 'summer', snow: false };
+const MAP_FLORA = {
+  fields: { oak: 4, maple: 2, poplar: 2 }, desert: { palm: 6, acacia: 3 }, forest: { fir: 7, pine: 2, birch: 1 },
+  town: { maple: 3, oak: 2, poplar: 2 }, bluffs: { oak: 3, maple: 2, poplar: 1 }, canal: { poplar: 3, oak: 2, maple: 2 },
+  hill: { oak: 2, maple: 1 }, ruins: { birch: 2, maple: 1 }, cassino: { cypress: 2, olive: 2, oak: 1 },
+};
+/** Species mix for a campaign on a map (null: the map's own). */
+export function floraFor(camp, map) {
+  const dry = map === 'desert';
+  switch (camp) {
+    case 'russia': case 'stalingrad': return map === 'forest' ? { fir: 4, birch: 3, pine: 2 } : { birch: 4, pine: 2, fir: 1, maple: 1 };
+    case 'bulge': return { fir: 5, oak: 2, birch: 1 };
+    case 'italy': return { olive: 3, cypress: 3, stonepine: 2, poplar: 2, oak: 1 };
+    case 'sicily': return { olive: 4, stonepine: 2, cypress: 1, palm: 1 };
+    case 'africa': case 'alamein': return dry ? { palm: 3, acacia: 4 } : { olive: 3, acacia: 2, cypress: 1 };
+    case 'mideast': return dry ? { palm: 4, acacia: 2, olive: 1 } : { olive: 3, palm: 2, poplar: 2, cypress: 1 };
+    default: return null;
+  }
+}
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+/** Season from a mission's date line ("19–23 November 1942"). */
+export function seasonOf(text) {
+  const s = (text || '').toLowerCase();
+  const m = MONTHS.findIndex((n) => s.includes(n));
+  if (m < 0) return 'summer';
+  return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
+}
+const DECIDUOUS = { oak: 1, maple: 1, poplar: 1, birch: 1 };
+const LEAF = {
+  oak: { summer: [0x3d4f26, 0x4a5e2c, 0x35461f], autumn: [0x7a6a2a, 0x8a5a24, 0x6b5a26], spring: [0x55722e, 0x62803a] },
+  maple: { summer: [0x4c6a2e, 0x587636, 0x42602a], autumn: [0xc0521f, 0xd98a2a, 0xb03a1e, 0xd2a032], spring: [0x6a8a36, 0x5e7e30] },
+  poplar: { summer: [0x4f6b2f, 0x5a7534], autumn: [0xc9a63a, 0xb8962e], spring: [0x6c8c3c] },
+  birch: { summer: [0x6f8f3a, 0x7d9a44, 0x648432], autumn: [0xd8b83a, 0xe0c24a, 0xc49a2c], spring: [0x86a84a, 0x7a9c40] },
+  pine: [0x2c3d2a, 0x34472c, 0x2a3a26], fir: [0x26372a, 0x2c3d2a, 0x22322a], cypress: [0x23331f, 0x2a3b24],
+  olive: [0x7b8a5c, 0x6f7d52, 0x86936a], stonepine: [0x3a4f2a, 0x42572e], acacia: [0x6b7438, 0x76803e], palm: [0x56692c, 0x627532, 0x4c5e28],
+};
+export const BARK = { oak: 0x3f3122, maple: 0x4a3a2a, poplar: 0x5a5040, birch: 0xd8d4c8, pine: 0x7a4e30, fir: 0x3a2c20, cypress: 0x4a3a2a,
+  olive: 0x5e574a, stonepine: 0x6a4a32, acacia: 0x5a4632, palm: 0x6b5536, stump: 0x2c241b };
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1);
+const _c = new THREE.Color();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+/** Flat-shaded, uv-free, non-indexed and coloured, so every part merges into one mesh. */
+function prep(g, hex, rng, jit = 0.08) {
+  if (g.index) g = g.toNonIndexed();
+  g.deleteAttribute('uv');
+  _c.setHex(hex); if (jit) _c.offsetHSL((rng() - 0.5) * jit * 0.3, 0, (rng() - 0.5) * jit);
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([_c.r, _c.g, _c.b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+const pick = (arr, rng) => arr[(rng() * arr.length) | 0];
+/** A tilted direction: `tilt` from vertical, `az` round the trunk. */
+const dirOf = (tilt, az) => V(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az));
+
+/**
+ * Grows one tree of `sp`, `h` metres tall. Returns the crown geometry (branches, leaves, bark
+ * details; null for a bare stump), the hittable trunk's height and girth, and the leaf colour.
+ */
+export function growTree(sp, h, rng, { leaves = true, snow = false, season = 'summer' } = {}) {
+  const parts = [];
+  const bark = BARK[sp] || BARK.oak;
+  const dec = !!DECIDUOUS[sp];
+  if (dec && season === 'winter') leaves = false;
+  const pal = Array.isArray(LEAF[sp]) ? LEAF[sp] : LEAF[sp] ? LEAF[sp][season] || LEAF[sp].summer : LEAF.oak.summer;
+  const leafHex = () => pick(pal, rng);
+  const limb = (a, b, r0, r1, hex = bark) => {
+    const d = b.clone().sub(a), len = d.length();
+    const g = new THREE.CylinderGeometry(Math.max(0.012, r1), r0, len, 5, 1, true);
+    g.translate(0, len / 2, 0);
+    _q.setFromUnitVectors(_up, d.normalize());
+    g.applyMatrix4(_m.compose(a, _q, _one));
+    parts.push(prep(g, hex, rng, 0.04));
+  };
+  const clump = (p, r, sx = 1, sy = 1, sz = 1, hex = leafHex()) => {
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    g.rotateY(rng() * 6); g.rotateX((rng() - 0.5) * 0.6);
+    g.scale(sx * (0.85 + rng() * 0.3), sy, sz * (0.85 + rng() * 0.3)); g.translate(p.x, p.y, p.z);
+    parts.push(prep(g, hex, rng));
+    if (snow && leaves) {
+      const s = new THREE.IcosahedronGeometry(r * 0.8, 0);
+      s.scale(sx * 0.9, sy * 0.35, sz * 0.9); s.translate(p.x, p.y + r * sy * 0.55, p.z);
+      parts.push(prep(s, 0xe6eaec, rng, 0.03));
+    }
+  };
+  const cone = (p, r, ht, hex, seg = 7) => {
+    const g = new THREE.ConeGeometry(r, ht, seg);
+    g.rotateY(rng() * 6); g.translate(p.x, p.y + ht / 2, p.z);
+    parts.push(prep(g, hex, rng));
+  };
+  /** A limb that forks `depth` more times; the twigs carry the leaves. */
+  const grow = (a, dir, len, r, depth, spread, tip) => {
+    const b = a.clone().addScaledVector(dir, len);
+    limb(a, b, r, r * 0.62);
+    if (depth > 0) {
+      const n = 2 + (rng() < 0.45 ? 1 : 0) + (leaves ? 0 : 1);
+      for (let i = 0; i < n; i++) {
+        const d = dir.clone().add(V((rng() - 0.5) * spread * 2, (rng() - 0.2) * spread, (rng() - 0.5) * spread * 2)).normalize();
+        const from = i === 0 ? b : a.clone().lerp(b, 0.45 + rng() * 0.45);
+        grow(from, d, len * (0.55 + rng() * 0.2), r * 0.6, depth - 1, spread, tip);
+      }
+    } else if (leaves && tip) tip(b);
+  };
+
+  let th = h * 0.45, rf = 1;       // the hittable trunk: height and girth
+  switch (sp) {
+    case 'oak': {
+      th = h * 0.42; rf = 1.6;
+      const n = 4 + ((rng() * 2) | 0);
+      for (let i = 0; i < n; i++) {
+        const az = (i / n) * 6.283 + rng() * 0.8;
+        grow(V(0, th * (0.8 + rng() * 0.2), 0), dirOf(0.65 + rng() * 0.45, az), h * (0.3 + rng() * 0.08), 0.15 * rf, 2, 0.55,
+          (p) => clump(p, 1.0 + rng() * 0.5, 1, 0.72));
+      }
+      if (leaves) clump(V(0, h * 0.86, 0), 1.7 + rng() * 0.4, 1.1, 0.7);
+      break;
+    }
+    case 'maple': {
+      th = h * 0.45; rf = 1.15;
+      const n = 3 + ((rng() * 2) | 0);
+      for (let i = 0; i < n; i++)
+        grow(V(0, th * (0.85 + rng() * 0.15), 0), dirOf(0.32 + rng() * 0.35, (i / n) * 6.283 + rng()), h * (0.3 + rng() * 0.08), 0.13 * rf, 2, 0.5,
+          (p) => clump(p, 1.05 + rng() * 0.4, 1, 0.9));
+      if (leaves) { clump(V(0, h * 0.9, 0), 1.6, 1.1, 1); clump(V(0, h * 0.72, 0), 1.9, 1.2, 0.9); }
+      break;
+    }
+    case 'poplar': {
+      th = h * 0.6; rf = 0.85;
+      limb(V(0, th, 0), V(0, h, 0), 0.13 * rf, 0.04);
+      for (let i = 0; i < 7; i++) {
+        const y = h * (0.25 + i * 0.1);
+        limb(V(0, y, 0), V(0, y, 0).addScaledVector(dirOf(0.2 + rng() * 0.2, rng() * 6.283), h * 0.16), 0.05, 0.02);
+      }
+      if (leaves) for (let i = 0; i < 6; i++) clump(V((rng() - 0.5) * 0.3, h * (0.3 + i * 0.12), (rng() - 0.5) * 0.3), 1.0 - i * 0.08, 0.9, 1.9, 0.9);
+      break;
+    }
+    case 'birch': {
+      th = h * 0.7; rf = 0.62;
+      limb(V(0, th, 0), V((rng() - 0.5) * 0.4, h, (rng() - 0.5) * 0.4), 0.15 * rf * 0.9, 0.03);
+      // The dark scars on white bark.
+      for (let i = 0; i < 6; i++) {
+        const y = 0.4 + rng() * (th - 0.6), r = 0.3 * rf * (1 - y / th) + 0.15 * rf * (y / th) + 0.012;
+        const g = new THREE.CylinderGeometry(r, r, 0.06 + rng() * 0.12, 6, 1, true); g.translate(0, y, 0);
+        parts.push(prep(g, 0x2a2826, rng, 0.02));
+      }
+      for (let i = 0; i < 4; i++)
+        grow(V(0, th * (0.55 + i * 0.13), 0), dirOf(0.45 + rng() * 0.4, rng() * 6.283), h * 0.22, 0.05, 1, 0.5,
+          (p) => clump(p, 0.75 + rng() * 0.35, 1, 1.15));
+      if (leaves) clump(V(0, h * 0.92, 0), 1.0, 1, 1.4);
+      break;
+    }
+    case 'pine': {
+      th = h * 0.72; rf = 0.95;
+      limb(V(0, th, 0), V(0, h * 0.95, 0), 0.14 * rf, 0.05);
+      const n = 3 + ((rng() * 3) | 0);
+      for (let i = 0; i < n; i++)
+        grow(V(0, th + rng() * h * 0.2, 0), dirOf(0.9 + rng() * 0.35, rng() * 6.283), h * (0.14 + rng() * 0.06), 0.06, 1, 0.4,
+          (p) => clump(p, 1.2 + rng() * 0.5, 1, 0.45));
+      if (leaves) clump(V(0, h * 0.96, 0), 1.3, 1, 0.55);
+      break;
+    }
+    case 'fir': {
+      th = h * 0.45; rf = 0.9;
+      const tiers = 5 + ((rng() * 3) | 0);
+      for (let i = 0; i < tiers; i++) {
+        const f = i / tiers, y = h * (0.16 + f * 0.74), r = h * (0.2 - f * 0.15) + 0.3, ht = h * 0.24;
+        const off = V((rng() - 0.5) * 0.2, 0, (rng() - 0.5) * 0.2);
+        cone(V(off.x, y, off.z), r * (0.9 + rng() * 0.2), ht, leafHex());
+        if (snow) cone(V(off.x, y + ht * 0.42, off.z), r * 0.72, ht * 0.38, 0xe6eaec);
+      }
+      break;
+    }
+    case 'cypress': {
+      th = h * 0.25; rf = 0.8;
+      for (let i = 0; i < 5; i++) { const f = i / 5; clump(V(0, h * (0.28 + f * 0.6), 0), (1.0 - f * 0.55) * (h / 9), 0.9, 1.7, 0.9); }
+      cone(V(0, h * 0.86, 0), 0.4 * (h / 9), h * 0.16, leafHex(), 6);
+      break;
+    }
+    case 'olive': {
+      th = h * 0.36; rf = 1.5;
+      const n = 2 + ((rng() * 2) | 0);
+      for (let i = 0; i < n; i++)
+        grow(V(0, th * (0.7 + rng() * 0.3), 0), dirOf(0.6 + rng() * 0.45, rng() * 6.283), h * 0.38, 0.12 * rf, 1, 0.8,
+          (p) => clump(p, 1.1 + rng() * 0.45, 1.1, 0.6));
+      if (leaves) clump(V(0, h * 0.85, 0), 1.3, 1.2, 0.6);
+      break;
+    }
+    case 'stonepine': {
+      th = h * 0.72; rf = 1.05;
+      const n = 3 + ((rng() * 2) | 0);
+      for (let i = 0; i < n; i++)
+        grow(V(0, th, 0), dirOf(0.85 + rng() * 0.3, (i / n) * 6.283 + rng()), h * 0.2, 0.08, 1, 0.3,
+          (p) => clump(p, 1.8 + rng() * 0.6, 1, 0.33));
+      if (leaves) clump(V(0, h * 0.95, 0), 2.4, 1.1, 0.35);
+      break;
+    }
+    case 'acacia': {
+      th = h * 0.35; rf = 0.9;
+      const n = 3 + ((rng() * 2) | 0);
+      for (let i = 0; i < n; i++)
+        grow(V(0, th, 0), dirOf(0.6 + rng() * 0.3, (i / n) * 6.283 + rng()), h * 0.48, 0.08, 1, 0.35,
+          (p) => clump(V(p.x, h * (0.9 + rng() * 0.08), p.z), 1.4 + rng() * 0.6, 1, 0.24));
+      break;
+    }
+    case 'palm': {
+      th = h; rf = 0.7;
+      const lean = 0.12, top = V(-Math.sin(lean) * h, Math.cos(lean) * h, 0);
+      const n = 8 + ((rng() * 4) | 0);
+      for (let i = 0; i < n; i++) {
+        const dead = rng() < 0.2, az = (i / n) * 6.283 + rng() * 0.4, len = 2.0 + rng() * 1.0;
+        const droop = dead ? 1.7 : 0.3 + rng() * 0.5;
+        const hex = dead ? 0x7a6a44 : leafHex();
+        // Each frond arches: a stiff inner half, then the tip bending down.
+        for (const [k, a0, l] of [[0, droop * 0.45, len * 0.5], [1, droop * 1.35 + 0.35, len * 0.55]]) {
+          const g = new THREE.BoxGeometry(0.42 - k * 0.1, 0.05, l);
+          g.translate(0, 0, l / 2); g.rotateX(a0); g.translate(0, k ? -Math.sin(droop * 0.45) * len * 0.5 : 0, k ? Math.cos(droop * 0.45) * len * 0.5 : 0);
+          g.rotateY(az); g.translate(top.x, top.y, top.z);
+          parts.push(prep(g, hex, rng));
+        }
+      }
+      if (rng() < 0.6) clump(V(top.x, top.y - 0.35, top.z), 0.35, 1, 1.3, 1, 0x8a5a24);  // dates
+      break;
+    }
+    default: { // stump: shell-shattered, splinters at the top and a broken limb or two
+      th = h; rf = 1;
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.ConeGeometry(0.08, 0.4 + rng() * 0.6, 4);
+        g.translate(Math.cos(i * 1.6) * 0.1, h + 0.2, Math.sin(i * 1.6) * 0.1);
+        parts.push(prep(g, 0x6a5a44, rng, 0.06));
+      }
+      if (h > 2.5) for (let i = 0; i < ((rng() * 3) | 0); i++)
+        limb(V(0, h * (0.5 + rng() * 0.4), 0), V(0, h * 0.6, 0).addScaledVector(dirOf(1 + rng() * 0.4, rng() * 6.283), 0.8 + rng()), 0.07, 0.03);
+    }
+  }
+  return { geo: parts.length ? mergeGeometries(parts) : null, th, rf, leaf: leaves && sp !== 'stump' ? pal[0] : null };
+}
+
+/** Picks a species from the mix (`stump` share left for shell-torn maps). */
+export function pickSpecies(mix, rng) {
+  let tot = 0; for (const k in mix) tot += mix[k];
+  let r = rng() * tot;
+  for (const k in mix) if ((r -= mix[k]) <= 0) return k;
+  return Object.keys(mix)[0];
+}
+export { MAP_FLORA };
 
 /**
  * Builds the map's scenery. Everything lives under one group and its static bodies are
@@ -160,9 +387,14 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   // ---- trees: standing ones can be shot up and blown down (game.js handles the damage).
-  const trunkMat = lam(kind === 'palm' ? 0x6b5536 : kind === 'stump' ? 0x2c241b : 0x3f3122);
-  const leafMat = lam(kind === 'pine' ? 0x2c3d2a : kind === 'palm' ? 0x56692c : 0x3d4f26);
-  const snowMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  // Species follow the campaign (FLORA.mix) or the map; shell-torn maps keep mostly stumps.
+  const barkMats = {};
+  const barkMat = (sp) => barkMats[sp] || (barkMats[sp] = lam(BARK[sp] || BARK.oak));
+  const crownMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const stumpy = kind === 'stump';
+  const mix = { ...(FLORA.mix || MAP_FLORA[MAP.id] || MAP_FLORA.fields) };
+  if (stumpy) { let t = 0; for (const k in mix) t += mix[k]; mix.stump = t * 3; }
+  const snow = FLORA.snow || MAP.id === 'forest';
   const trees = [];
   const nearWire = (z) => WIRE_LINES.some((w) => Math.abs(z - w) < 3.5);
   for (let i = 0; i < MAP.trees.n; i++) {
@@ -176,29 +408,29 @@ export function createEnvironment(scene, world, groundMaterial) {
       x = (rng() - 0.5) * 260; z = -30 - rng() * 190;
       if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
     }
+    const sp = pickSpecies(mix, rng);
     const y = heightAt(x, z);
-    const h = kind === 'stump' ? 1.2 + rng() * 3.5 : kind === 'pine' ? 5 + rng() * 6 : kind === 'palm' ? 5 + rng() * 4 : 3 + rng() * 6;
+    const h = {
+      stump: 1.2 + rng() * 3.5, fir: 6 + rng() * 7, pine: 8 + rng() * 6, palm: 5 + rng() * 4, poplar: 9 + rng() * 6,
+      oak: 5 + rng() * 4, maple: 5 + rng() * 4, birch: 6 + rng() * 5, cypress: 6 + rng() * 6, olive: 3 + rng() * 2,
+      stonepine: 7 + rng() * 5, acacia: 3.5 + rng() * 2,
+    }[sp] || 4 + rng() * 5;
+    const fallen = rng() < MAP.trees.fallen && sp !== 'palm';
+    const grown = growTree(sp, h, rng, { leaves: !fallen, snow, season: FLORA.season });
     const group = new THREE.Group();
     group.position.set(x, y, z);
     group.rotation.y = rng() * Math.PI * 2;
-    const t = new THREE.Mesh(TREE.trunk, trunkMat);
-    t.scale.set(kind === 'pine' ? 0.9 : 1, kind === 'pine' ? h * 0.45 : h, kind === 'pine' ? 0.9 : 1);
+    const t = new THREE.Mesh(TREE.trunk, barkMat(sp));
+    t.scale.set(grown.rf, grown.th, grown.rf);
+    if (sp === 'palm') { t.rotation.z = 0.12; t.scale.x = t.scale.z = 0.7; }
     group.add(t);
-    if (kind === 'pine') {
-      const snowy = MAP.id === 'forest';
-      const f = new THREE.Mesh(snowy ? TREE.pineSnow : TREE.pine, snowy ? snowMat : leafMat); f.position.y = h * 0.2; f.scale.setScalar(h / 7); group.add(f);
-    } else if (kind === 'palm') {
-      t.rotation.z = 0.12; t.scale.x = t.scale.z = 0.7;
-      const f = new THREE.Mesh(TREE.palm, leafMat); f.position.set(h * 0.12, h, 0); group.add(f);
-    } else if (kind === 'broadleaf' && rng() < 0.55) {
-      const l = new THREE.Mesh(TREE.crown, leafMat);
-      l.position.y = h + 0.6; l.scale.set(1.3, 1.6 + rng(), 1.3);
-      group.add(l);
-    }
-    const lean = (rng() - 0.5) * (kind === 'stump' ? 0.5 : 0.2);
-    const tree = { group, trunk: t, h, hp: 30 + h * 9, alive: true, fall: null, lean, ph: rng() * 6, pos: group.position };
+    let crown = null;
+    if (grown.geo) { crown = new THREE.Mesh(grown.geo, crownMat); crown.userData.own = true; group.add(crown); }
+    const lean = (rng() - 0.5) * (sp === 'stump' ? 0.5 : sp === 'olive' || sp === 'stonepine' ? 0.3 : 0.16);
+    const tree = { group, trunk: t, crown, sp, h, hp: (30 + h * 9) * (0.7 + grown.rf * 0.3), alive: true, fall: null, lean, ph: rng() * 6, pos: group.position,
+      leaf: grown.leaf, shake: 0, stiff: sp === 'stump' ? 0.2 : sp === 'oak' || sp === 'olive' ? 0.6 : sp === 'poplar' || sp === 'birch' ? 1.4 : 1 };
     t.userData.tree = tree;
-    if (rng() < MAP.trees.fallen && kind !== 'palm') {
+    if (fallen) {
       // Already brought down by earlier shelling: a log on the ground.
       tree.alive = false;
       group.rotation.set(0, group.rotation.y, 1.45);
@@ -329,10 +561,18 @@ export function createEnvironment(scene, world, groundMaterial) {
       }
       // Standing trees sway; harder in a gale.
       const amp = 0.006 + Math.max(0, wind - 1) * 0.012;
+      // Each sways at its own pace (tall poplars and birches more than oaks); gusts roll across
+      // the field, a hit tree shudders, and the leaves turn in the wind.
+      const dtt = Math.min(0.1, Math.max(0, t - (this.lastT ?? t))); this.lastT = t;
       for (const tr of trees) {
         if (!tr.alive || tr.fall) continue;
-        tr.group.rotation.z = tr.lean + Math.sin(t * (1.1 + wind * 0.25) + tr.ph) * amp * (kind === 'stump' ? 0.2 : 1);
-        tr.group.rotation.x = Math.sin(t * 0.8 + tr.ph * 1.7) * amp * 0.6;
+        const gust = 0.75 + 0.5 * Math.sin(t * 0.35 + tr.pos.x * 0.03);
+        const a = amp * tr.stiff * gust;
+        let sz = Math.sin(t * (1.1 + wind * 0.25) + tr.ph) * a, sx = Math.sin(t * 0.8 + tr.ph * 1.7) * a * 0.6;
+        if (tr.shake > 0) { tr.shake = Math.max(0, tr.shake - dtt * 2.5); sz += Math.sin(t * 31 + tr.ph) * 0.03 * tr.shake; sx += Math.cos(t * 27) * 0.02 * tr.shake; }
+        tr.group.rotation.z = tr.lean + sz;
+        tr.group.rotation.x = sx;
+        if (tr.crown && tr.leaf != null) tr.crown.rotation.y = Math.sin(t * 1.9 + tr.ph * 2.3) * a * 1.5;
       }
     },
     dispose() {
@@ -341,7 +581,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       root.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
         // Per-building wall boxes are one-off geometries.
-        if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry' && !Object.values(TREE).includes(o.geometry)) o.geometry.dispose();
+        if (o.isMesh && o.geometry && (o.userData.own || (o.geometry.type === 'BoxGeometry' && !Object.values(TREE).includes(o.geometry)))) o.geometry.dispose();
       });
     },
   };

@@ -37,6 +37,7 @@ const FRENCH_SURNAMES = ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Ric
   'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'Roux', 'Fournier', 'Girard', 'Benali', 'Diallo', 'Mercier', 'Blanc'];
 const NAMES_BY_KIT = { soviet: SOVIET_SURNAMES, british: BRITISH_SURNAMES, desert: BRITISH_SURNAMES, airborne: BRITISH_SURNAMES, aussie: AUSSIE_SURNAMES, indian: INDIAN_SURNAMES, french: FRENCH_SURNAMES };
 const surnames = () => NAMES_BY_KIT[LOOK.kit] || SURNAMES;
+const SPARE_BELTS = 3;
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
@@ -113,6 +114,8 @@ export class Station {
   reset(expHint) {
     this.overrun = false; this.isPlayer = false;
     this.ammo = AI_BELT; this.heat = 0; this.overheated = false; this.reloading = 0;
+    // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
+    this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;
     this.kills = 0;
     this.newCrew(expHint);
@@ -324,9 +327,14 @@ export class Station {
     }
     if (this.pressure > 1.3 + c.nerve * 3 && Math.random() < dt * (1.2 - c.nerve)) {
       this.panicT = 1.2 + (1 - c.nerve) * 3 * Math.random();
-      if (Math.random() < 0.5) game.notify(`${crewLabel(c)} is pinned down`, 'warn');
+      if (Math.random() < 0.5) game.radio.nest(this, 'pinned');
     }
 
+    // Out of belts: wait for the ammunition runner.
+    if (this.dry) {
+      this.burst = 0;
+      if ((this.resupT -= dt) <= 0) { this.dry = false; this.belts = 3; this.reloading = this.reloadT0 = 2.5; game.radio.nest(this, 'resupplied'); }
+    }
     if (this.reloading > 0) {
       this.reloading -= dt;
       if (this.reloading <= 0) { this.reloading = 0; this.ammo = AI_BELT; this.beltT = 0; }
@@ -383,7 +391,16 @@ export class Station {
       while (this.fireAcc >= 1 && this.burst > 0) {
         this.fireAcc--; this.burst--;
         this.fireShot();
-        if (this.ammo <= 0) { this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1); this.burst = 0; }
+        if (this.ammo <= 0) {
+          this.burst = 0;
+          if (this.belts > 0 || game.cheat('infAmmo')) {
+            this.belts--; this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1);
+            game.radio.nest(this, 'reload');
+          } else {
+            this.dry = true; this.resupT = 11 + Math.random() * 7;
+            game.radio.nest(this, 'dry');
+          }
+        }
         if (this.heat > heatLimit) this.burst = 0;
       }
       if (this.burst <= 0) this.pauseT = covering ? 0.25 + Math.random() * 0.3 : 0.35 + c.exp * 0.6 + Math.random() * 0.5;
@@ -414,7 +431,7 @@ export class Station {
     this.ammo--; this.shot++;
     this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
     this.afterSmoke = Math.min(1.4, (this.afterSmoke || 0) + 0.03);
-    if (this.heat >= 1) this.overheated = true;
+    if (this.heat >= 1 && !this.overheated) { this.overheated = true; game.radio.nest(this, 'hot'); }
     g.showFlash();
     this.yawObj.updateMatrixWorld(true);
     g.muzzle.getWorldPosition(_v);

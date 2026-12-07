@@ -3,7 +3,8 @@ import * as CANNON from 'cannon-es';
 import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, craters, MAP, MAPS } from './terrain.js';
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
-import { createEnvironment, WIRE_LINES } from './environment.js';
+import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './environment.js';
+import { Radio } from './radio.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -53,7 +54,7 @@ export class Game {
     this.world.addContactMaterial(new CANNON.ContactMaterial(this.bodyMat, this.bodyMat, { friction: 0.5, restitution: 0.05 }));
     this.world.defaultContactMaterial.friction = 0.6;
 
-    this.mapId = 'fields';
+    this.mapId = 'fields'; this.mapKey = 'fields|' + JSON.stringify(FLORA);
     this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
     this.endless = { weather: 'random', tod: 'day', fog: 'auto' };
     this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS } };
@@ -69,6 +70,7 @@ export class Game {
     this.weather = new Weather(this);
     this.mortars = [];
     this.teams = []; // snipers and machine-gun nests
+    this.radio = new Radio(this);
     // Mortar tube: base plate, angled tube and bipod.
     const mm = new THREE.MeshLambertMaterial({ color: 0x2c2d28, flatShading: true });
     this.mortarParts = { plate: new THREE.BoxGeometry(0.5, 0.06, 0.5), tube: new THREE.CylinderGeometry(0.045, 0.05, 1.1, 7), leg: new THREE.BoxGeometry(0.025, 0.7, 0.025), mat: mm };
@@ -140,8 +142,10 @@ export class Game {
   /** Replace the terrain and scenery with another map (between games). */
   loadMap(id) {
     if (!MAPS[id]) id = 'fields';
-    if (this.mapId === id) return;
-    this.mapId = id;
+    // The same map is rebuilt when its trees change (another campaign's species or season).
+    const key = id + '|' + JSON.stringify(FLORA);
+    if (this.mapKey === key) return;
+    this.mapId = id; this.mapKey = key;
     this.scene.remove(this.terrain);
     this.world.removeBody(this.terrain.userData.body);
     this.terrain.geometry.dispose(); this.terrain.material.dispose();
@@ -162,10 +166,18 @@ export class Game {
       this.mission = null; this.missionIdx = -1;
       if (endlessOpts) this.endless = { ...this.endless, ...endlessOpts };
       this.mode = this.endless.arcade ? 'arcade' : 'endless';
-      this.loadMap(this.endless.map || 'fields');
+      const map = this.endless.map || 'fields';
+      FLORA.mix = null; FLORA.season = map === 'forest' ? 'winter' : 'summer'; FLORA.snow = map === 'forest';
+      this.loadMap(map);
     } else {
       this.mode = 'campaign'; this.missionIdx = missionIdx; this.mission = MISSIONS[missionIdx];
-      this.loadMap(this.mission.map);
+      // The trees of the place and season: birch and pine in Russia, olive and cypress in Italy,
+      // bare oaks in the Ardennes winter, maples turning in a Volga autumn.
+      const m = this.mission;
+      FLORA.mix = m.flora || floraFor(m.camp, m.map);
+      FLORA.season = m.winter ? 'winter' : seasonOf(m.place);
+      FLORA.snow = !!m.winter;
+      this.loadMap(m.map);
     }
     // Winter kit for a winter battle (and on the snowbound forest map).
     LOOK.winter = !!(this.mission && this.mission.winter) || (!this.mission && (this.endless.map || 'fields') === 'forest');
@@ -197,15 +209,16 @@ export class Game {
     const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
     return {
       tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
-      men: Math.round((8 + w * 5) * (1 + k * 0.06)),          // how many come on foot
-      maxAlive: Math.min(Math.round(10 + w * 2.4), 34),       // how many can be out there at once
-      gap: Math.max(0.25, 1.8 - w * 0.14),                     // seconds between men joining
+      men: Math.round((14 + w * 7) * (1 + k * 0.06)),         // how many come on foot
+      maxAlive: Math.min(Math.round(16 + w * 3), 46),         // how many can be out there at once
+      gap: Math.max(0.22, 1.5 - w * 0.13),                     // seconds between men joining
       hp: Math.min(1.7, 1 + k * 0.04),                         // better kit, more determined men
       speed: Math.min(1.3, 1 + k * 0.02),
       aim: Math.min(2.6, 1.1 + k * 0.14),                      // their riflemen shoot straighter
       grenadier: Math.min(0.45, 0.12 + w * 0.028),
       flamer: Math.min(0.3, 0.06 + (w - 2) * 0.04),
-      rush: w >= 5 ? Math.min(0.55, (w - 4) * 0.09) : 0,       // chance a spawn is a whole section together
+      rush: w >= 2 ? Math.min(0.65, 0.18 + (w - 2) * 0.07) : 0, // chance a spawn is a whole group together
+      group: Math.min(12, 4 + Math.floor(w * 0.8)),             // the most men in one group
       smoke: Math.min(0.85, 0.4 + w * 0.04),
       smg: 0.32,                                               // share of submachine gunners
       jeeps: Math.min(1 + Math.floor((w - 2) / 2), 4),
@@ -230,6 +243,7 @@ export class Game {
   }
 
   reset() {
+    this.radio.reset();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -414,6 +428,8 @@ export class Game {
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.round(this.toSpawn * 1.35);
     this.spawnTimer = 0.5;
+    // Ammunition bearers top up every gun's spare belts between waves.
+    for (const st of this.stations) { st.belts = Math.max(st.belts, st.beltLoad); st.dry = false; }
     // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
     this.vq = [];
     if (this.wave >= 2) for (let i = 0; i < D.jeeps; i++) this.vq.push({ kind: 'jeep', t: 6 + i * 14 + Math.random() * 20 });
@@ -573,6 +589,7 @@ export class Game {
       this.dogs.push(...pack);
       this.hud.banner('ATTACK DOGS!', 1.8);
       this.audio.bark(pack[0].pos.distanceTo(this.playerPos), this.panOf(pack[0].pos), 1);
+      this.radio.spot('dogs', pack[0].pos);
       return;
     }
     const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
@@ -584,9 +601,11 @@ export class Game {
         this.spawnEnemy({ ride: { vehicle: j, seat }, x: j.pos.x, z: j.pos.z });
       }
       this.vehicles.push(j);
-      this.notify('Enemy jeep inbound', 'warn');
+      this.radio.spot('jeep', j.pos);
     } else if (kind === 'tank') {
-      this.vehicles.push(new Tank(this, x, target));
+      const tk = new Tank(this, x, target);
+      this.vehicles.push(tk);
+      this.radio.spot('tank', tk.pos);
       this.hud.banner('ENEMY ARMOR!', 2.2);
       if (!this.armourHint) { this.armourHint = true; this.notify('Bullets bounce off: hit the driver\'s visor or call artillery', 'info'); }
       if (this.arty <= 0) { this.arty = 1; this.notify('Battery ready: 1 artillery strike', 'good'); }
@@ -629,7 +648,7 @@ export class Game {
       if (!t.deployed) {
         if (crew.length && crew.length === members.length) {
           t.deployed = true; t.tube.visible = true;
-          this.notify(`Enemy mortar setting up, ${Math.round(t.spot.distanceTo(this.playerPos))} m out`, 'warn');
+          this.radio.spot('mortar', t.spot);
         }
         continue;
       }
@@ -1166,6 +1185,14 @@ export class Game {
   damageTree(t, dmg, dx, dz) {
     if (!t.alive) return;
     t.hp -= dmg;
+    t.shake = Math.min(1, (t.shake || 0) + 0.35 + dmg / 60);
+    // Leaves and twigs come down where the rounds go through the crown.
+    if (t.leaf != null && Math.random() < 0.6) {
+      const top = t.pos.y + t.h * (0.6 + Math.random() * 0.3);
+      for (let i = 0; i < 2 + (dmg > 20 ? 6 : 0); i++)
+        this.particles.debris.spawn({ x: t.pos.x + (Math.random() - 0.5) * 2.5, y: top, z: t.pos.z + (Math.random() - 0.5) * 2.5 },
+          { x: (Math.random() - 0.5) * 1.5 + this.wind.x * 0.5, y: 0.3 + Math.random() * 0.8, z: (Math.random() - 0.5) * 1.5 + this.wind.z * 0.5 }, 0.05 + Math.random() * 0.05, t.leaf, 2.2);
+    }
     if (t.hp > 0) return;
     t.alive = false;
     const l = Math.hypot(dx, dz) || 1;
@@ -2017,6 +2044,7 @@ export class Game {
   update(dt) {
     if (this.over) dt *= 0.35;
     this.time += dt;
+    this.radio.update(dt);
 
     // Wave flow
     if (!this.over) {
@@ -2029,10 +2057,12 @@ export class Game {
         const D = this.diff || this.difficulty(Math.max(1, this.wave));
         if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < D.maxAlive) {
           if (D.rush && this.toSpawn >= 4 && Math.random() < D.rush) {
-            // A section rushes together: 3-6 men from one spot, spread a little.
-            const n = Math.min(this.toSpawn, 3 + ((Math.random() * 4) | 0)), x = (Math.random() - 0.5) * 90, z = -90 - Math.random() * 20;
-            for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * 9, z: z - Math.random() * 6 });
+            // A group rushes together from one spot, spread a little: a section early on, half a
+            // platoon later. The radio calls it in.
+            const big = D.group || 6, n = Math.min(this.toSpawn, D.maxAlive - alive + 2, 3 + ((Math.random() * (big - 2)) | 0)), x = (Math.random() - 0.5) * 90, z = -90 - Math.random() * 20;
+            for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * (6 + n), z: z - Math.random() * (4 + n * 0.6) });
             this.toSpawn -= n;
+            if (n >= 4) this.radio.group(n, { x, z: z + 20 });
             this.spawnTimer = D.gap * (1.5 + Math.random() * 1.5);
           } else {
             this.spawnEnemy(); this.toSpawn--;

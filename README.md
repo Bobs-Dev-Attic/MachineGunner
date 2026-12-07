@@ -117,9 +117,9 @@ the sounds are made with WebAudio.
   toward the guns. From wave 5 some drop a bomb. Shoot them down (the gun elevates high
   enough) and they trail smoke and crash. Engines are heard with a Doppler shift.
 - **Rising difficulty**: every wave is a little harder than the last, and the wave's
-  strength is announced as it starts (for example *Heavy assault: 49 men, 1 tank,
-  2 mortars, 1 MG team*). Waves grow from 13 men to around 90 by wave 10, with more of
-  them on the field at once and arriving faster. From wave 5 whole sections of 3–6 men
+  strength is announced as it starts (for example *Heavy assault: 61 men, 1 tank,
+  2 mortars, 1 MG team*). Waves grow from 21 men to around 130 by wave 10, with more of
+  them on the field at once and arriving faster. From wave 2 groups of men, a section early on and up to a platoon of 12 later,
   rush together. The men get tougher and quicker and shoot straighter, there are more
   grenadiers and flamethrowers, and there are more jeeps, tanks (up to 3), mortars (up to
   4), sniper and MG teams, dog packs and air attacks. Enemy smoke screens come more
@@ -217,6 +217,14 @@ the sounds are made with WebAudio.
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
   **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad and Monte Cassino included), weather, time of day and fog set on
   the **Options** page.
+- **Field radio**: the observation post calls out enemy groups, tanks, mortars, machine
+  guns, snipers and dogs by clock bearing and range from your gun; the other guns report
+  when they change belts, run dry, are pinned down, have wounded or have the enemy at their
+  wire. Each gun has three spare belts a wave; one that runs dry is silent until an
+  ammunition runner gets through.
+- **Trees** follow the campaign and season: oak, maple, poplar, birch, pine, fir, cypress,
+  olive, umbrella pine, acacia and palm, each grown with its own limbs and crown. Broadleaf
+  trees are bare in winter and turn in autumn; trees sway, shudder when hit and drop leaves.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
   regenerates. Each can be switched off on the Options page. Arcade keeps its own best score.
@@ -351,6 +359,7 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
+| `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
 | `src/campaign.js` | Campaigns (main and eleven historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey |

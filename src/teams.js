@@ -101,7 +101,7 @@ export class SniperTeam {
         this.deployed = true;
         if (!this.announced) {
           this.announced = true;
-          g.notify(`Sniper in the field, ${Math.round(this.spot.distanceTo(g.playerPos))} m: watch for the scope glint`, 'warn');
+          g.radio.spot('sniper', this.spot, ': watch for the scope glint');
         }
       }
       return;
@@ -297,7 +297,7 @@ export class MGNest {
       this.bags.count = this.built;
       if (this.built >= total) {
         this.deployed = true; this.gun.visible = true;
-        g.notify(`Enemy machine gun dug in, ${Math.round(this.spot.distanceTo(g.playerPos))} m out`, 'warn');
+        g.radio.spot('mg', this.spot);
       }
       return;
     }

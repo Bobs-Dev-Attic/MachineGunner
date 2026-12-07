@@ -53,7 +53,7 @@ const hud = {
       const el = stEls[i], c = st.crew, state = st.state;
       const key = 'st' + i;
       const coming = !c.alive && g.runners.some((r) => r.alive && r.st === st);
-      const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (coming ? 'relief coming' : state === 'player' ? 'no loader' : 'SILENT') : `${c.rank} ${c.name}`;
+      const label = state === 'overrun' ? 'OVERRUN' : !c.alive ? (coming ? 'relief coming' : state === 'player' ? 'no loader' : 'SILENT') : st.dry && state !== 'player' ? 'OUT OF AMMO' : `${c.rank} ${c.name}`;
       if (cache[key] !== label) { cache[key] = label; el.querySelector('.crew').textContent = label; }
       const tr = c.alive && c.trait ? TRAITS[c.trait] : '';
       if (cache[key + 't'] !== tr) { cache[key + 't'] = tr; el.querySelector('.trait').textContent = tr; }
@@ -72,6 +72,21 @@ const hud = {
     feed.appendChild(d);
     while (feed.children.length > 4) feed.firstChild.remove();
     setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 4500);
+  },
+  /** A radio call: who, what. The set's lamp lights while it's talking. */
+  radio(from, text, kind) {
+    const box = $('radio'), log = box.querySelector('.log');
+    const d = document.createElement('div');
+    d.className = kind || '';
+    const b = document.createElement('b'); b.textContent = from.toUpperCase();
+    d.append(b, document.createTextNode(text));
+    log.appendChild(d);
+    while (log.children.length > 3) log.firstChild.remove();
+    box.classList.add('on', 'tx');
+    clearTimeout(this.radioTx); clearTimeout(this.radioOff);
+    this.radioTx = setTimeout(() => box.classList.remove('tx'), 1300);
+    this.radioOff = setTimeout(() => { box.classList.remove('on'); log.replaceChildren(); }, 9000);
+    setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 8000);
   },
   banner(text, dur) { const b = $('banner'); b.textContent = text; b.style.opacity = 1; this.bannerT = dur; },
   popup(text) { const p = $('popup'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); },
