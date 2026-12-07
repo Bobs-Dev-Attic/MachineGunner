@@ -62,6 +62,9 @@ const hud = {
       const cls = 'st ' + state + (st.pressure > 1.2 && c.alive && state === 'manned' ? ' alert' : '');
       if (cache[key + 'c'] !== cls) { cache[key + 'c'] = cls; el.className = cls; }
       const hp = c.alive ? Math.round(100 * c.hp / c.maxHp) : 0;
+      // Each gun's barrel heat: the one you are on shows your own gun's heat.
+      const ht = Math.round(100 * (st.isPlayer ? g.heat : st.heat)), ov = st.isPlayer ? g.overheated : st.overheated;
+      if (cache[key + 'x'] !== ht + (ov ? 'o' : '')) { cache[key + 'x'] = ht + (ov ? 'o' : ''); const hb = el.querySelector('.hb'); hb.classList.toggle('over', !!ov); hb.firstChild.style.width = ht + '%'; }
       if (cache[key + 'h'] !== hp) { cache[key + 'h'] = hp; const em = el.querySelector('em'); em.style.width = hp + '%'; em.style.background = hp > 50 ? '#9fc16a' : hp > 25 ? '#e0b34a' : '#e0503a'; }
     });
   },
@@ -126,9 +129,10 @@ const hud = {
     setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
   },
   gameOver(g, best) {
-    $('final').innerHTML = (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
-      `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Best: <b>${best.toLocaleString()}</b>`;
-    setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 1800);
+    $('final').innerHTML = (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b> &middot; ` +
+      `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b> &middot; Best: <b>${best.toLocaleString()}</b>`;
+    $('hud').classList.add('hidden');   // the camera leaves the gun: a clear view of the end
+    setTimeout(() => { if (g.over && !g.won) { $('over').classList.remove('hidden'); releasePointer(); } }, 4200);
   },
 };
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
@@ -559,8 +563,13 @@ function frame(now) {
     game.time += dt;
     game.weather.update(dt, true);
   }
+  // The last look at the battle: letterbox and the cut between shots.
+  const dc = game.deathCam;
+  if (dc.active !== cineOn) { cineOn = dc.active; $('cine').classList.toggle('hidden', !cineOn); requestAnimationFrame(() => $('cine').classList.toggle('on', cineOn)); }
+  if (cineOn) $('cine').lastChild.style.opacity = dc.fade.toFixed(3);
   game.render();
 }
+let cineOn = false;
 requestAnimationFrame(frame);
 
 // Exposed for automated smoke tests.

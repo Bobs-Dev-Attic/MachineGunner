@@ -18,6 +18,10 @@ the sounds are made with WebAudio.
   of smoke curl from the muzzle and jacket for a few seconds. The more a gun has fired the
   more heat soaks into it: a soaked barrel heats up faster with every shot and cools more
   slowly, and takes a couple of minutes' rest to recover (the label shows WARM, then SOAKED).
+  Each of the three guns heats and cools on its own: the card for each nest at the top of
+  the screen has a small heat bar for its gun, blinking red when it has overheated. The
+  weather matters: barrels cool off faster in rain and faster still in snow, while in the
+  desert they heat up faster and cool more slowly.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.
@@ -116,6 +120,9 @@ the sounds are made with WebAudio.
   then walk onto the nest, so move or kill it. Bullets glance off with sparks and ricochets;
   hit the **driver's visor** or aim at it and call artillery. A wrecked
   tank loses its turret and burns. Tanks pull back once their infantry is beaten.
+  At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
+  the nests from further out in the dark: you see only the flash of the gun and the glowing
+  streak of the shell, and the radio warns that a tank is firing on us from the dark.
 - **Aircraft** (from wave 3) dive on a nest and strafe it: impacts walk across the ground
   and through the nest, hitting the crew and tearing the sandbags. Most carry a stick of 2–4
   bombs that straddles the nest. A plane that survives banks round over our lines and makes
@@ -130,7 +137,8 @@ the sounds are made with WebAudio.
   flicker on the horizon. The guns lift once their own infantry is close to our wire.
 - **Rising difficulty**: every wave is a little harder than the last, and the wave's
   strength is announced as it starts (for example *Heavy assault: 61 men, 1 tank,
-  2 mortars, 1 MG team*). Waves bring 20 men at first and grow to 60 by wave 8, and they
+  2 mortars, 1 MG team*). Waves bring 30 men at first and grow to 90 by wave 8 (in Arcade,
+  50 at first and up to 160, with up to 80 on the field at once), and they
   come on in groups of 10–15 from one part of the field, the groups following each other
   faster as the war goes on. The men get tougher and quicker and shoot straighter, there are more
   grenadiers and flamethrowers, and there are more jeeps, tanks (up to 3), mortars (up to
@@ -242,7 +250,13 @@ the sounds are made with WebAudio.
   barrages (16 shells), unlimited flares and health that regenerates. Pick a battlefield
   (map, weather, time of day) for endless waves, or fight any historical battle under arcade
   rules, all open from the start (wins there don't count toward campaign progress). Each
-  rule can be switched off on the Options page. Arcade keeps its own best score.
+  rule can be switched off on the Options page. Arcade keeps its own best score. Arcade
+  waves are far bigger (50 men at first, up to 160) and the groups come on faster.
+- **Overrun**: when you go down the camera leaves the gun. It pulls up and back over the nest
+  and then wanders the battlefield in slow motion behind letterbox bars: over the shoulder
+  of an attacker running at our guns, along the trench past the silent nests, round a
+  burning wreck or house, and high over the whole field. It loops behind the overrun screen
+  until you try again or go back to the menu.
 - **Pause**: the II button at the top right, P or Esc, or a phone's back button pauses the
   battle; from there resume, restart or quit to the menu.
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
@@ -433,6 +447,7 @@ also deletes saved progress.
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
+| `src/deathcam.js` | The camera when the position is overrun: the pull-out and the looping shots of the battlefield |
 | `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |
 | `src/boomlight.js` | Light from explosions, burning vehicles and wrecks, and fires; the blasts' glow on the night sky |

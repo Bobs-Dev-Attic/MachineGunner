@@ -50,6 +50,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #stations .st .crew { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 #stations .st i { display: block; height: 3px; margin-top: 3px; background: rgba(255, 255, 255, .15); }
 #stations .st i em { display: block; height: 100%; background: #9fc16a; }
+/* Each gun's own barrel heat */
+#stations .st .hb { display: block; height: 3px; margin-top: 2px; background: rgba(255, 255, 255, .1); }
+#stations .st .hb span { display: block; height: 100%; width: 0; background: #e08a3a; }
+#stations .st .hb.over span { background: #ff4a2a; animation: blink .4s infinite; }
 #stations .st.player { border-color: #ffd36a; background: rgba(90, 70, 20, .55); }
 #stations .st.silent { border-color: #b08a3a; }
 #stations .st.silent .crew { color: #e0b34a; }
@@ -218,3 +222,17 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #arc-list button small { display: block; opacity: .7; font-size: 11px; }
 #arcade-go { margin-top: 6px; }
 @media (pointer: coarse) { #pause-btn { min-width: 48px; height: 46px; font-size: 16px; border-color: rgba(232, 215, 168, .7); } }
+
+/* The last look at the battle: letterbox bars, a dip to black between shots, and the overrun
+   screen pushed to the edges so the carnage shows through. */
+#cine { position: fixed; inset: 0; pointer-events: none; }
+#cine .lb { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 1.6s ease; }
+#cine .lb.top { top: 0; } #cine .lb.bot { bottom: 0; }
+#cine.on .lb { height: 9vh; }
+#cine .dip { position: absolute; inset: 0; background: #000; opacity: 0; }
+#over { justify-content: flex-end; padding-bottom: 11vh;
+  background: linear-gradient(to top, rgba(5, 5, 4, .82), rgba(5, 5, 4, .35) 38%, rgba(5, 5, 4, 0) 62%, rgba(5, 5, 4, .45)); animation: overIn 1.2s ease; }
+#over h1 { margin-top: 11vh; margin-bottom: auto; font-size: clamp(24px, 5vw, 48px); }
+#over #final { font-size: 13px; line-height: 1.5; max-width: 760px; text-shadow: 0 1px 3px #000; }
+#over .menu-row .big { margin-top: 4px; }
+@keyframes overIn { from { opacity: 0; } to { opacity: 1; } }

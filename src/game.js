@@ -15,12 +15,13 @@ import { BoomLights } from './boomlight.js';
 import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
+import { DeathCam } from './deathcam.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
-import { createStations, crewLabel, SOAK_PER_SHOT, SOAK_DRAIN, soakHeat, soakCool } from './stations.js';
+import { createStations, crewLabel, SOAK_PER_SHOT, SOAK_DRAIN, soakHeat, soakCool, climate } from './stations.js';
 import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
@@ -165,6 +166,7 @@ export class Game {
     this.houseFires = new HouseFires(this);
     // The enemy's guns, shelling our line from the second wave on.
     this.enemyArty = new EnemyArtillery(this);
+    this.deathCam = new DeathCam(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -274,10 +276,12 @@ export class Game {
     const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
     return {
       tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
-      men: Math.min(60, Math.round(20 + k * 6)),              // how many come on foot: 20 in the first wave, up to 60
-      maxAlive: Math.min(Math.round(30 + w * 3), 56),         // how many can be out there at once
+      // How many come on foot: 30 in the first wave, up to 90; Arcade throws in everything it can.
+      men: this.arcadeOn ? Math.min(160, Math.round(50 + k * 14)) : Math.min(90, Math.round(30 + k * 8)),
+      menCap: this.arcadeOn ? 160 : 90,
+      maxAlive: this.arcadeOn ? Math.min(Math.round(50 + w * 4), 80) : Math.min(Math.round(36 + w * 3), 64), // out there at once
       groupMin: 10, groupMax: 15,                              // they come on in groups of 10-15
-      groupGap: Math.max(5, 14 - w * 0.9),                     // seconds between groups
+      groupGap: Math.max(this.arcadeOn ? 3 : 4.5, (14 - w * 0.9) * (this.arcadeOn ? 0.6 : 1)), // seconds between groups
       gap: Math.max(0.22, 1.5 - w * 0.13),                     // seconds between men joining
       hp: Math.min(1.7, 1 + k * 0.04),                         // better kit, more determined men
       speed: Math.min(1.3, 1 + k * 0.02),
@@ -310,6 +314,7 @@ export class Game {
   }
 
   reset() {
+    this.deathCam.stop();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -507,14 +512,16 @@ export class Game {
     if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
     this.toSpawn = D.men; this.nextGroup = 0;
     // Night attacks run longer: more men come on through the dark.
-    if (this.weather.night) this.toSpawn = Math.min(60, Math.round(this.toSpawn * 1.25));
+    if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
     // Ammunition bearers top up every gun's spare belts between waves.
     for (const st of this.stations) { st.belts = Math.max(st.belts, st.beltLoad); st.dry = false; }
     // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
     this.vq = [];
     if (this.wave >= 2) for (let i = 0; i < D.jeeps; i++) this.vq.push({ kind: 'jeep', t: 6 + i * 14 + Math.random() * 20 });
-    for (let i = 0; i < D.tanks; i++) this.vq.push({ kind: 'tank', t: 10 + i * 22 + Math.random() * 10 });
+    // At night armour comes up under cover of the dark: from the third wave, and one more than by day.
+    const tanks = this.weather.night && this.wave >= 3 ? Math.min(4, D.tanks + 1) : D.tanks;
+    for (let i = 0; i < tanks; i++) this.vq.push({ kind: 'tank', t: (this.weather.night ? 6 : 10) + i * 20 + Math.random() * 10 });
     for (let i = 0; i < D.mortars; i++) this.vq.push({ kind: 'mortar', t: 3 + i * 11 + Math.random() * 10 });
     for (let i = 0; i < D.snipers; i++) this.vq.push({ kind: 'sniper', t: 6 + i * 20 + Math.random() * 12 });
     for (let i = 0; i < D.mgnests; i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 18 + Math.random() * 8 });
@@ -895,7 +902,7 @@ export class Game {
   fireShot() {
     if (!this.cheat('infAmmo')) this.ammo--;
     this.shotCount++;
-    if (!this.cheat('noHeat')) { this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak)); this.soak = Math.min(1, this.soak + SOAK_PER_SHOT); }
+    if (!this.cheat('noHeat')) { this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak) * climate(this).heat); this.soak = Math.min(1, this.soak + SOAK_PER_SHOT); }
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; this.audio.overheat(); this.hud.banner('BARREL OVERHEATED', 1.2); }
     this.sustained = Math.min(1, this.sustained + 0.045);
     this.audio.mgShot();
@@ -1448,6 +1455,7 @@ export class Game {
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
     localStorage.setItem(key, best);
     this.hud.gameOver(this, best);
+    this.deathCam.start();
   }
 
   // ------------------------------------------------------------ enemy AI
@@ -2169,7 +2177,8 @@ export class Game {
 
   // ------------------------------------------------------------ main update
   update(dt) {
-    if (this.over) dt *= 0.35;
+    if (this.over) dt *= this.deathCam.timeScale;
+    const realDt = this.over ? dt / this.deathCam.timeScale : dt;
     this.time += dt;
     this.radio.update(dt);
     this.tracks.update(dt);
@@ -2233,7 +2242,7 @@ export class Game {
       this.reloading -= dt;
       if (this.reloading <= 0) { this.reloading = 0; this.ammo = BELT; }
     }
-    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak));
+    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak) * climate(this).cool);
     if (!this.firing) this.soak = Math.max(0, this.soak - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
     // Running between nests: crouched dash along the line.
@@ -2286,7 +2295,7 @@ export class Game {
     g.group.position.y -= sw * 0.35; g.group.rotation.x -= sw * 0.6;
     g.group.rotation.z += rl * 0.35; g.group.position.y -= rl * 0.08;
     // Camera takes a little of the kick.
-    this.camera.rotation.x = r.x * 0.012;
+    if (!this.deathCam.active) this.camera.rotation.x = r.x * 0.012;
 
     // Belt: slides toward the feed after each shot, swings with gun movement.
     this.beltFeed = Math.max(0, this.beltFeed - dt * FIRE_RATE * 1.8);
@@ -2328,12 +2337,12 @@ export class Game {
     this.zoomT += ((this.zoom ? 1 : 0) - this.zoomT) * Math.min(1, dt * 10);
     this.fovPunch = Math.max(0, this.fovPunch - dt * 2.5);
     const fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT) + this.fovPunch * 7;
-    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (!this.deathCam.active && Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.yawObj.rotation.y = this.station.facing + this.yaw;
     this.pitchObj.rotation.x = this.pitch - (this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) * 0.25 : 0);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     const s = this.shake * 0.03;
-    this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
+    if (!this.deathCam.active) this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
 
     // Battlefield: wind veers slowly, fires burn, smoke screens, horizon flashes.
     this.wind.set(Math.cos(this.time * 0.03) * 1.2, 0, 0.3 + Math.sin(this.time * 0.05) * 0.3).multiplyScalar(this.weather.windStrength);
@@ -2480,6 +2489,7 @@ export class Game {
     while (this.looseWeapons.length > 12) this.looseWeapons.shift().dispose();
     this.particles.update(dt);
     this.env.update(this.time, this.weather.windStrength);
+    this.deathCam.update(realDt);
     this.weather.update(dt);
     this.hud.update(this);
   }
@@ -2488,8 +2498,9 @@ export class Game {
     // Far ground goes soft; through the sights the focus moves out to where you're aiming.
     const z = this.zoomT || 0;
     this.dof.focus = 60 + z * 150; this.dof.range = 150 - z * 30; this.dof.amount = 0.9 - z * 0.2;
+    if (this.deathCam.active) { this.dof.focus = this.deathCam.focus || 40; this.dof.range = 90; this.dof.amount = 0.6; }
     this.heatShimmer();
     this.dof.render(this.scene, this.camera);
   }
-  resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
+  resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
 }

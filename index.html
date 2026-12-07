@@ -24,9 +24,9 @@
       <button id="pause-btn" aria-label="Pause">II <small>PAUSE</small></button>
     </div>
     <div id="stations">
-      <button class="st" data-i="0"><b>LEFT<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i></button>
-      <button class="st" data-i="1"><b>CENTRE<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i></button>
-      <button class="st" data-i="2"><b>RIGHT<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i></button>
+      <button class="st" data-i="0"><b>LEFT<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i><span class="hb"><span></span></span></button>
+      <button class="st" data-i="1"><b>CENTRE<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i><span class="hb"><span></span></span></button>
+      <button class="st" data-i="2"><b>RIGHT<small></small></b><span class="crew"></span><span class="trait"></span><i><em></em></i><span class="hb"><span></span></span></button>
     </div>
     <canvas id="minimap" aria-label="Mini map"></canvas>
     <div id="feed"></div>
@@ -190,6 +190,7 @@
     <p class="brief">Pause any time: the II button, P or Esc, or your phone's back button.</p>
   </div>
 
+  <div id="cine" class="hidden"><div class="lb top"></div><div class="lb bot"></div><div class="dip"></div></div>
   <div id="over" class="screen hidden">
     <h1>POSITION OVERRUN</h1>
     <div id="final"></div>

@@ -672,7 +672,10 @@ export class Tank extends GroundVehicle {
     this.barrel.position.z = 1.4 - this.recoil * 0.5;
     if (this.withdrawing) return;
 
-    if (dist < (this.stuck ? 150 : 120) && aimed) {
+    // At night it stands off further and shells the nests out of the dark, its muzzle flash the
+    // only thing that gives it away.
+    const night = g.weather.cur.night > 0.5;
+    if (dist < (this.stuck ? 150 : night ? 145 : 120) && aimed) {
       this.fireT -= dt;
       if (this.fireT <= 0) { this.fireT = 7 + Math.random() * 3; this.fireMain(); }
       // Coaxial MG bursts between main-gun rounds.
@@ -699,7 +702,7 @@ export class Tank extends GroundVehicle {
     this.recoil = 1;
     const d = this.pos.distanceTo(g.playerPos);
     g.audio.cannon(d, g.panOf(this.pos));
-    g.booms.flash(_v, 0.8, true);
+    g.booms.flash(_v, g.weather.cur.night > 0.5 ? 1.3 : 0.8, true);
     // Bracketing fire: the first rounds land wide, then walk onto the nest.
     if (this.shotTarget !== this.target) { this.shotTarget = this.target; this.shots = 0; }
     const err = Math.max(0.9, 16 * Math.pow(0.55, this.shots++)) * (0.6 + Math.random() * 0.6);
@@ -707,6 +710,9 @@ export class Tank extends GroundVehicle {
     const p = new THREE.Vector3(this.target.pos.x + Math.cos(a) * err, 0, this.target.pos.z + Math.sin(a) * err * 0.7 - (this.shots === 1 ? 6 : 0));
     const flight = this.pos.distanceTo(this.target.pos) / 420;
     g.shells.push({ pos: p, t: flight, r: 5, p: 10 });
+    // A glowing shell streaking across the dark to the nest.
+    if (g.nightDark() > 0.3) g.spawnTracer(_v, new THREE.Vector3(p.x, heightAt(p.x, p.z) + 0.3, p.z));
+    if (g.weather.cur.night > 0.5 && !this.nightCalled) { this.nightCalled = true; g.radio.say('tank-night', this.target.name, 'Tank firing on us from the dark! Watch for the flash', 'bad', 20, 8); }
     if (this.target.isPlayer && this.shots > 1) setTimeout(() => g.audio.shellIncoming(), Math.max(0, flight * 1000 - 400));
   }
 

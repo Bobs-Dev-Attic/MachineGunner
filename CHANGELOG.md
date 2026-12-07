@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.42.0
+- Overrun cinematic. When you go down the camera leaves the gun and pulls up and back over your nest, then wanders the battlefield in slow motion behind letterbox bars, cutting between shots. It looks over the shoulder of an attacker running at our guns, tracks low along the trench past the silent nests, circles a burning wreck or house, and looks down on the whole field from high above. It loops behind a lighter overrun screen until you try again.
+- Enemy tanks shell our nests at night. On night battles tanks come from wave 3, up to 4 of them, earlier in the wave. They open fire from further out in the dark: all you see is the gun's flash and the glowing streak of the shell. The radio warns when a tank starts firing on us from the dark.
+- Each gun overheats on its own. Every nest's card at the top of the screen now has a small heat bar for its gun, blinking red when it has overheated. Firing one gun never heats the others, and switching nests leaves each gun as hot as it was.
+- Weather and heat. Barrels cool off faster in rain and faster still in snow. In the desert they heat up about a third faster and cool more slowly.
+- Bigger waves. Waves start at 30 men and grow to 90. In Arcade they start at 50 and grow to 160, with up to 80 men on the field at once and groups following each other faster.
+
 ## 0.41.0
 - Enemy artillery shells our trenches. From the second wave an enemy battery opens up on our line every 40-80 s at first, and every 25-45 s in later waves. Each shoot picks one nest, most often the one you are on, and brings down 4-10 shells.
 - You get warning: the radio calls the incoming fire and which nest it is on, and the guns thump far off a couple of seconds before each salvo lands. The first round lands wide while their observer ranges in; then the salvos walk onto the nest and the trench either side of it. Each shell coming in close is announced by a rising shriek.
