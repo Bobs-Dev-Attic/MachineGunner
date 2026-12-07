@@ -186,6 +186,7 @@ export class Particles {
         0.04 + Math.random() * 0.05, Math.random() < 0.5 ? 0x7a0d0d : 0x5a0808, 0.7 + Math.random() * 0.5);
     }
     this.smoke.spawn(pos, { x: dir.x, y: 0.3, z: dir.z }, 0.12, 0x6e1212, 0.4);
+    if (this.onBlood) this.onBlood(pos, dir);
   }
   spark(pos) {
     for (let i = 0; i < 4; i++) this.fire.spawn(pos, { x: rnd(4), y: Math.random() * 3, z: rnd(4) }, 0.04, 0xffd27a, 0.25);

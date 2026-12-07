@@ -254,6 +254,11 @@ the sounds are made with WebAudio.
   marks, dogs leave paw prints, and tanks and jeeps leave tread and tyre tracks. Deep blue-grey
   prints in snow that last for minutes, dark wet ruts in mud, soft prints in sand, faint ones
   on dry earth; they fade over time.
+- **Blood on the ground**: a hit throws a spray of drops onto the ground beyond the man, the
+  dead bleed out into pools that spread over several seconds, the wounded leave trails of drips
+  as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
+  brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
+  after a few minutes.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
@@ -367,6 +372,7 @@ also deletes saved progress.
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
+| `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
 | `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |
 | `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |
