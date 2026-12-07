@@ -9,6 +9,7 @@ import { DepthOfField } from './dof.js';
 import { RainFX } from './rainfx.js';
 import { Tracks } from './tracks.js';
 import { Blood } from './blood.js';
+import { WallMarks } from './marks.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -36,7 +37,7 @@ const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
 const MAX_FIRES = 26;
 
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(); // scratch that must not alias _v/_v2
 const raycaster = new THREE.Raycaster();
@@ -77,6 +78,7 @@ export class Game {
     // Every wound also marks the ground.
     this.blood = new Blood(this);
     this.particles.onBlood = (pos, dir) => this.blood.spatter(pos, dir);
+    this.marks = new WallMarks(this);
     this.weather = new Weather(this);
     this.mortars = [];
     this.teams = []; // snipers and machine-gun nests
@@ -166,7 +168,7 @@ export class Game {
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
-    this.tracks.clear(); this.blood.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear();
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
@@ -256,7 +258,7 @@ export class Game {
 
   reset() {
     this.radio.reset();
-    this.tracks.clear(); this.blood.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -903,10 +905,10 @@ export class Game {
       if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'vehicle' });
     }
     const ph = raycaster.intersectObjects(this.env.props, false);
-    if (ph.length) consider(ph[0].distance, { point: ph[0].point, object: ph[0].object, kind: 'prop' });
+    if (ph.length) consider(ph[0].distance, { point: ph[0].point, object: ph[0].object, face: ph[0].face, instanceId: ph[0].instanceId, kind: 'prop' });
     if (this.wreckProps.length) {
       const wh = raycaster.intersectObjects(this.wreckProps, false);
-      if (wh.length) consider(wh[0].distance, { point: wh[0].point, kind: 'prop' });
+      if (wh.length) consider(wh[0].distance, { point: wh[0].point, object: wh[0].object, face: wh[0].face, kind: 'prop' });
     }
     const td = raycastTerrain(origin, dir, best ? best.distance : 250);
     if (td < Infinity) consider(td, { point: origin.clone().addScaledVector(dir, td), kind: 'ground' });
@@ -953,7 +955,7 @@ export class Game {
         // Splinters: rounds chew through the trunk until it gives way.
         for (let i = 0; i < 4; i++) this.particles.debris.spawn(p, { x: -dir.x * 3 + (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: -dir.z * 3 + (Math.random() - 0.5) * 3 }, 0.03 + Math.random() * 0.04, 0x8a6a40, 0.8);
         this.damageTree(tree, mine ? 7 : 4, dir.x, dir.z);
-      } else { this.particles.spark(p); this.particles.dirt(p, 0.3); }
+      } else { this.particles.spark(p); this.particles.dirt(p, 0.3); this.marks.bullet(hit, dir); }
       return;
     }
     const obj = hit.object, ud = obj.userData;
@@ -1172,6 +1174,8 @@ export class Game {
       this.fovPunch = Math.max(this.fovPunch, k);
       if (pd < radius * 1.6) this.audio.tinnitus(Math.min(1, 0.4 + k));
     }
+    // Soot and fragment marks on the walls and bags still standing round it.
+    this.marks.blast(pos, radius);
   }
 
   /** A fragment strikes a man outside the kill radius: a wound where it lands, or worse. */
@@ -1276,6 +1280,7 @@ export class Game {
     }
     if (!best) return;
     this.particles.dirt(best.pos.clone().setY(best.pos.y + 0.2), 0.5);
+    this.marks.bagShot(best, _v3.set(from.x, (from.y || 0) + 1.3, from.z));
     if (st.isPlayer) this.audio.sandbag(0, 0);
     this.damageBag(best, n, from);
   }
@@ -1285,6 +1290,7 @@ export class Game {
     b.hp -= n;
     if (b.hp > 0) return;
     b.alive = false;
+    this.marks.dropOwner(b);
     this.env.bagMesh.setMatrixAt(b.i, _m.makeScale(0, 0, 0));
     this.env.bagMesh.instanceMatrix.needsUpdate = true;
     // The bag bursts: sand spills and the sack is flung off the parapet.
@@ -2075,6 +2081,7 @@ export class Game {
     this.radio.update(dt);
     this.tracks.update(dt);
     this.blood.update(dt);
+    this.marks.update(dt);
 
     // Wave flow
     if (!this.over) {

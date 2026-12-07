@@ -87,7 +87,7 @@ class GroundVehicle {
     body.angularVelocity.set((Math.random() - 0.5) * launch.spin, (Math.random() - 0.5) * launch.spin * 0.5, (Math.random() - 0.5) * launch.spin);
     g.world.addBody(body);
     this.wreck = { body, t: 0, oy: half.y + 0.1 };
-    for (const m of this.hitMeshes) { m.userData.vehicle = null; g.wreckProps.push(m); }
+    for (const m of this.hitMeshes) { m.userData.vehicle = null; m.userData.metal = true; g.wreckProps.push(m); }
   }
 
   updateWreck(dt) {

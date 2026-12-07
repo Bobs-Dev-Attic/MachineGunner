@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.27.0
+- Bullet holes. Rounds that hit walls, buildings, rocks and wrecks leave a dark hole with a ring of chipped plaster, stone or bare metal round it and a few cracks. Rounds into sandbags tear the sacking, on enemy MG nests' bags and on your own parapet when the enemy's fire comes in.
+- Scorch marks. A shell bursting near a wall or a nest blackens the face toward it with soot, peppered with fragment pocks and glowing for a moment after the burst.
+- Marks lie on the face that was hit, are shaded to match it, stay for the rest of the fight, and go when the bag bursts or the wall, wreck or nest they were on is gone.
+
 ## 0.26.0
 - Blood on the ground. A hit throws a spray of drops onto the ground beyond the man, along the line of the shot. The dead bleed out into a pool that spreads beneath them; dogs too. Wounded men leave a trail of drips as they stagger on, and smears where they crawl or are dragged away by a medic, and a stain where they lie waiting.
 - Fresh blood is wet red and dries to brown over a minute or so. It shows brightest on snow and darkest in mud, washes away in water and puddles, dims at night except under flares, and fades after a few minutes (longer in snow).

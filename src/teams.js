@@ -235,6 +235,7 @@ export class MGNest {
     this.bags.computeBoundingSphere();
     this.bags.count = 0;
     this.group.add(this.bags);
+    this.bags.userData.sandbag = true;
     game.env.props.push(this.bags); // bullets stop in the sandbags
 
     // The gun on its bipod, resting on the parapet.

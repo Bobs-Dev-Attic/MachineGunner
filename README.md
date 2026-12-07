@@ -259,6 +259,11 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Bullet holes and scorch marks**: rounds leave holes with chipped plaster, stone or paint
+  round them in walls, buildings, rocks and wrecks, and tear the sacking of sandbags (yours
+  too, when the enemy's fire comes in). Shells leave soot on the walls and bags round the
+  burst, peppered with fragment marks and glowing for a moment. Marks stay for the fight
+  and go with the bag or wall they were on.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
@@ -373,6 +378,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/marks.js` | Bullet holes, torn sandbags and scorch marks on walls, rocks, wrecks and sandbags |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
 | `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |
 | `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |
