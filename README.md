@@ -229,10 +229,13 @@ the sounds are made with WebAudio.
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
   regenerates. Each can be switched off on the Options page. Arcade keeps its own best score.
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
-  toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field).
+  toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur).
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
   smoke, clouds) goes soft. Through the sights the focus moves out to where you aim. It can
   be switched off on the Options page and is off at Low quality.
+- **Motion blur**: swing the gun round fast and the view smears along the turn; slow aiming
+  stays sharp, and the gun in your hands never blurs. Switch it off on the Options page; it is
+  off at Low quality.
 - **Time of day**: day, dawn, dusk or night. A low dawn or dusk sun stands in front of you
   and its glare (bloom and lens ghosts) washes out the view when you aim toward it, worst
   through the sights. Night brings the moon and stars.
@@ -353,7 +356,7 @@ also deletes saved progress.
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
-| `src/dof.js` | Depth of field: scene rendered with depth, blurred at half size, mixed by distance |
+| `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |
 | `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |
 | `src/water.js` | Streams, canals and flooded shell holes (one shader for running water, ponds and ice) |
 | `src/dogs.js` | Attack dogs: model, gallop, leap and maul, death physics |

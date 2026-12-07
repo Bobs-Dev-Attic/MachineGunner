@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.23.0
+- Motion blur when you turn the gun quickly: the field and sky smear along the swing, easing in and out with the speed of the turn. Slow, careful aiming stays sharp, and the gun, belt and loader at your side never blur. Switch it off on the Options page under Graphics; it is off at Low quality.
+
 ## 0.22.0
 - Depth of field: the near field and the wire stay sharp while the far distance (hills, tree lines, smoke columns, clouds) goes soft. Looking through the sights moves the focus out to where you are aiming. Switch it off on the Options page under Graphics; it is off at Low quality.
 

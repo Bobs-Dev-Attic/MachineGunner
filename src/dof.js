@@ -21,14 +21,39 @@ const COMPOSITE_FS = `
   #include <packing>
   uniform sampler2D sharp; uniform sampler2D blurred; uniform sampler2D depth;
   uniform float near; uniform float far; uniform float focus; uniform float range; uniform float amount;
+  uniform mat4 invViewProj; uniform mat4 prevViewProj; uniform float motion;
   varying vec2 vUv;
-  void main() {
-    float d = texture2D(depth, vUv).x;
-    float dist = -perspectiveDepthToViewZ(d, near, far);
+  float distAt(vec2 uv, out float d) { d = texture2D(depth, uv).x; return -perspectiveDepthToViewZ(d, near, far); }
+  vec3 colAt(vec2 uv) {
+    float d; float dist = distAt(uv, d);
     // Sharp up to the focus distance, then softening over \`range\` metres (the sky is far).
     float k = d >= 1.0 ? 1.0 : smoothstep(focus, focus + range, dist);
-    vec4 s = texture2D(sharp, vUv), b = texture2D(blurred, vUv);
-    gl_FragColor = vec4(mix(s.rgb, b.rgb, k * amount), 1.0);
+    return mix(texture2D(sharp, uv).rgb, texture2D(blurred, uv).rgb, k * amount);
+  }
+  void main() {
+    float d; float dist = distAt(vUv, d);
+    vec3 c = colAt(vUv);
+    // Motion blur from turning: where this point was on screen last frame, then smear along
+    // the path. The gun in your hands (within a couple of metres) turns with you and stays crisp.
+    if (motion > 0.001 && dist > 2.5) {
+      vec4 w = invViewProj * vec4(vUv * 2.0 - 1.0, min(d, 0.99999) * 2.0 - 1.0, 1.0); w /= w.w;
+      vec4 p = prevViewProj * w;
+      vec2 vel = (vUv - (p.xy / p.w * 0.5 + 0.5)) * motion;
+      float l = length(vel);
+      if (l > 0.07) vel *= 0.07 / l;
+      if (l > 0.0012) {
+        vec3 acc = c; float n = 1.0;
+        // A per-pixel jitter turns the sample steps into fine grain instead of banding.
+        float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        for (int i = 0; i < 10; i++) {
+          vec2 uv = vUv + vel * ((float(i) + jit) / 10.0 - 0.5);
+          float dd; if (distAt(uv, dd) < 2.5) continue;   // don't smear the gun into the view
+          acc += colAt(clamp(uv, 0.001, 0.999)); n += 1.0;
+        }
+        c = acc / n;
+      }
+    }
+    gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
   }`;
 
@@ -52,9 +77,13 @@ export class DepthOfField {
     this.comp = new THREE.ShaderMaterial({
       vertexShader: QUAD_VS, fragmentShader: COMPOSITE_FS, depthTest: false, depthWrite: false,
       uniforms: { sharp: { value: this.rt.texture }, blurred: { value: this.a.texture }, depth: { value: this.rt.depthTexture },
-        near: { value: 0.1 }, far: { value: 300 }, focus: { value: 70 }, range: { value: 140 }, amount: { value: 0.9 } },
+        near: { value: 0.1 }, far: { value: 300 }, focus: { value: 70 }, range: { value: 140 }, amount: { value: 0.9 },
+        invViewProj: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, motion: { value: 0 } },
     });
     this.w = 0; this.h = 0;
+    // Motion blur when the view swings round fast.
+    this.motionEnabled = true; this.motion = 0;
+    this.prevVP = new THREE.Matrix4(); this.prevQ = null; this.lastT = 0;
   }
 
   setSize(w, h) {
@@ -68,12 +97,37 @@ export class DepthOfField {
 
   pass(mat, target) { this.quad.material = mat; this.renderer.setRenderTarget(target); this.renderer.render(this.scene, this.cam); }
 
+  /** How fast the camera is turning, as a 0..1 blur strength (and keep last frame's matrices). */
+  trackMotion(camera) {
+    const now = performance.now(), dt = Math.min(0.1, Math.max(0.004, (now - this.lastT) / 1000));
+    this.lastT = now;
+    camera.updateMatrixWorld();
+    _vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const q = camera.getWorldQuaternion(_q);
+    const ang = this.prevQ ? 2 * Math.acos(Math.min(1, Math.abs(q.dot(this.prevQ)))) : 0;
+    // Fast swings blur; slow aiming doesn't. A jump (switching guns, a new game) is a cut, not a swing.
+    let m = this.motionEnabled ? THREE.MathUtils.smoothstep(ang / dt, 1.0, 3.5) : 0;
+    if (ang > 0.5) m = 0;
+    // A little smoothing so the blur eases in and out rather than flickering.
+    this.motion += (m - this.motion) * Math.min(1, dt * 20);
+    const u = this.comp.uniforms;
+    u.near.value = camera.near; u.far.value = camera.far;
+    u.prevViewProj.value.copy(this.prevVP);
+    u.invViewProj.value.copy(_vp).invert();
+    u.motion.value = this.motion * 0.55;   // shutter open about half the frame
+    this.prevVP.copy(_vp);
+    (this.prevQ || (this.prevQ = new THREE.Quaternion())).copy(q);
+  }
+
   render(scene, camera) {
     const r = this.renderer;
-    if (!this.enabled || this.amount <= 0.01) { r.setRenderTarget(null); r.render(scene, camera); return; }
+    this.trackMotion(camera);
+    const dof = this.enabled && this.amount > 0.01, blur = this.motion > 0.02;
+    if (!dof && !blur) { r.setRenderTarget(null); r.render(scene, camera); return; }
     const size = r.getDrawingBufferSize(_v2);
     this.setSize(size.x, size.y);
     r.setRenderTarget(this.rt); r.render(scene, camera);
+    if (!dof) { this.comp.uniforms.amount.value = 0; this.pass(this.comp, null); return; }
     // Half size, then blur across and down (twice: a softer, wider blur for the far field).
     this.copy.uniforms.tex.value = this.rt.texture; this.pass(this.copy, this.a);
     const px = 1 / this.a.width, py = 1 / this.a.height;
@@ -88,4 +142,4 @@ export class DepthOfField {
     this.pass(this.comp, null);
   }
 }
-const _v2 = new THREE.Vector2();
+const _v2 = new THREE.Vector2(), _vp = new THREE.Matrix4(), _q = new THREE.Quaternion();
