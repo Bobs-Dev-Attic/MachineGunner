@@ -84,6 +84,17 @@ export const MAPS = {
     water: { streams: [{ z: -40, a1: 0, k1: 0, a2: 0, k2: 0, ph: 0, w: 5, d: 2.4, flow: 0.12, canal: true }], ponds: 0.1 },
     bridge: { x: 0, z: -40, half: 3.2, len: 9 }, gliders: true,
   },
+  ruins: {
+    name: 'Stalingrad', seed: 1942, craters: 70, amp: 0.3, dunes: 0,
+    palette: [0x6d675c, 0x7b7366, 0x403b34],
+    trees: { n: 24, kind: 'stump', field: 0.3, fallen: 0.6 }, hedgehogs: 30, houses: 'ruins', rocks: 70,
+    wrecks: [[-18, -70, 1.1, 0.1], [36, -96, -0.7, -0.08], [-40, -118, 2.4, 0.12]],
+    weather: ['clear', 'wind', 'fog', 'rain'],
+    // Gutted blocks of flats, the grain elevator and factory chimneys on the skyline; behind our
+    // line the bank drops to the Volga (`sea.river`: barges instead of a fleet).
+    bluff: -6, sea: { level: -6.3, z: 40, river: true }, landmarks: true,
+    water: { streams: [], ponds: 0.25 },
+  },
 };
 export let MAP = MAPS.fields;
 /** True on the bridge deck's footprint, where the canal's trough and water give way to the deck. */

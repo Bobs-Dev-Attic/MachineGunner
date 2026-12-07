@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt, STATION_SITES } from './terrain.js';
 import { buildGun } from './gun.js';
-import { buildSoldier, animateSoldier, Ragdoll, rollLook } from './soldier.js';
+import { buildSoldier, animateSoldier, Ragdoll, rollLook, LOOK } from './soldier.js';
 import { rollBody } from './personality.js';
 
 // Friendly machine-gun nests. The player mans one; the crews of the others fight on their own.
@@ -23,6 +23,11 @@ export const TRAITS = {
 
 const SURNAMES = ['Brennan', 'Novak', 'Hayes', 'Moretti', 'Duval', 'Kowalski', 'Lindqvist', 'Reilly', 'Santos', 'Carter',
   'Pike', 'Lowe', 'Mercer', 'Abbott', 'Quinn', 'Varga', 'Doyle', 'Hollis', 'Marsh', 'Okoro', 'Petrov', 'Byrne'];
+// Red Army names for Stalingrad.
+const SOVIET_SURNAMES = ['Ivanov', 'Smirnov', 'Kuznetsov', 'Volkov', 'Morozov', 'Sokolov', 'Orlov', 'Lebedev', 'Nikitin',
+  'Pavlenko', 'Bondarenko', 'Kovalenko', 'Tkachenko', 'Yakovlev', 'Akhmedov', 'Karimov', 'Gusev', 'Belov', 'Fedorov',
+  'Melnik', 'Rustamov', 'Sergeyev', 'Abdullaev', 'Kravchuk'];
+const surnames = () => (LOOK.soviet ? SOVIET_SURNAMES : SURNAMES);
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
@@ -34,7 +39,7 @@ const usedNames = new Set();
 /** A surname not already in use on our line. */
 export function pickName() {
   let name;
-  for (let i = 0; i < 20; i++) { name = SURNAMES[(Math.random() * SURNAMES.length) | 0]; if (!usedNames.has(name)) break; }
+  for (let i = 0; i < 20; i++) { { const L = surnames(); name = L[(Math.random() * L.length) | 0]; } if (!usedNames.has(name)) break; }
   usedNames.add(name);
   return name;
 }
@@ -47,7 +52,7 @@ export function rollCrew(expHint, body = null) {
   const nerve = clamp(0.3 + exp * 0.45 + (Math.random() - 0.5) * 0.4 + (trait === 'steady' ? 0.3 : 0), 0.1, 1);
   const b = body || rollBody();
   let name;
-  for (let i = 0; i < 20; i++) { name = SURNAMES[(Math.random() * SURNAMES.length) | 0]; if (!usedNames.has(name)) break; }
+  for (let i = 0; i < 20; i++) { { const L = surnames(); name = L[(Math.random() * L.length) | 0]; } if (!usedNames.has(name)) break; }
   usedNames.add(name);
   const rank = exp > 0.72 ? 'Sgt.' : exp > 0.38 ? 'Cpl.' : 'Pvt.';
   const maxHp = Math.round((80 + exp * 40) * Math.pow(b.build, 0.8) * (trait === 'tough' ? 1.35 : 1));

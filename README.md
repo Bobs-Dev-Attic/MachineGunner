@@ -171,6 +171,13 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+- **Stalingrad**: a historical campaign of five missions on the Volga, September-November
+  1942: Mamayev Kurgan, The Grain Elevator, Pavlov's House, The Tractor Factory and Uranus.
+  Your side wears Red Army kit (khaki tunics, SSh-40 helmets, side caps; quilted jackets and
+  ushankas in November) and has Russian names. It has its own map, **Stalingrad**: gutted
+  blocks of flats and rubble, the grain elevator and factory chimneys on the skyline, and the
+  Volga behind the line. Katyusha rocket salvos from across the river hit the thickest
+  groups of attackers; supplies come over the river at night.
 - **Pegasus Bridge**: a historical campaign of four missions, Normandy, 6-12 June 1944: Ham
   and Jam, Le Port, The Piper and The Orne Ridge. Your side wears British airborne kit
   (camouflage smocks, rimless para helmets, maroon berets). It has its own map, **Caen
@@ -190,7 +197,7 @@ the sounds are made with WebAudio.
   each wave. The first mission starts with an opening barrage along the line; at Bastogne
   artillery is rationed (no extra strike between waves) until supplies are dropped by
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
-  **Endless** mode uses the map (Omaha Bluffs and Caen Canal included), weather, time of day and fog set on
+  **Endless** mode uses the map (Omaha Bluffs, Caen Canal and Stalingrad included), weather, time of day and fog set on
   the **Options** page.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
@@ -326,9 +333,9 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/campaign.js` | Campaigns (main, Pegasus Bridge, Omaha Beach and Battle of the Bulge), their missions and saved progress |
+| `src/campaign.js` | Campaigns (main, Stalingrad, Pegasus Bridge, Omaha Beach and Battle of the Bulge), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

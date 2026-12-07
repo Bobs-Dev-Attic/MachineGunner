@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.19.0
+- New historical campaign: Stalingrad, five missions on the Volga from September to November 1942. Mamayev Kurgan, The Grain Elevator, Pavlov's House (with Sgt. Pavlov in your nest), The Tractor Factory and Uranus, with dated orders for every wave and an epilogue. Opens from its own button on the home page.
+- New map, Stalingrad: rubble, craters and gutted blocks of flats, the grain elevator and factory chimneys on the skyline, and behind the line the bank drops to the Volga, with barges on the crossing. Also playable in endless mode.
+- Red Army kit and names: in these missions (and on the Stalingrad map) our men wear khaki tunics with SSh-40 helmets (some with a red star) or side caps, and quilted jackets and fur ushankas in the cold. Crews and riflemen get Russian names.
+- Katyusha rockets: in three missions a battery across the Volga fires a ripple of 14 rockets about every 40-55 s on the thickest group of attackers.
+- Supplies come across the river at night in two missions. In the snow of November the enemy has no white smocks.
+- Beach obstacles now stay on the Omaha beach.
+
 ## 0.18.0
 - New historical campaign: Pegasus Bridge, four missions in Normandy from 6 to 12 June 1944. Ham and Jam (holding the canal bridge in the night after the gliders land), Le Port (the villages west of the bridge at dawn, with snipers in the church tower), The Piper (holding the bridge in daylight until the commandos arrive) and The Orne Ridge (a week on the high ground at Bréville and Le Mesnil). Dated orders for every wave, and an epilogue. Opens from its own button on the home page.
 - New map, Caen Canal: a deep canal across the front with one lifting bridge (deck, girders, lifting frame and counterweight), Horsa gliders in invasion stripes on our bank and a cafe at the far end. Most attackers make for the bridge and rush across it; the rest wade the canal slowly. The bridge's girders stop bullets. Also playable in endless mode.

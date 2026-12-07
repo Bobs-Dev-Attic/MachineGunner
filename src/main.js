@@ -270,6 +270,7 @@ function toMenu() {
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));
 $('omaha-btn').addEventListener('click', () => showMissions('omaha'));
+$('stalingrad-btn').addEventListener('click', () => showMissions('stalingrad'));
 $('pegasus-btn').addEventListener('click', () => showMissions('pegasus'));
 $('bulge-btn').addEventListener('click', () => showMissions('bulge'));
 $('campaign-back').addEventListener('click', toMenu);

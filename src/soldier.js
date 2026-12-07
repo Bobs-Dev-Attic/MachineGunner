@@ -34,7 +34,7 @@ const canisterGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.24, 7);
 
 /** Kit for the season: in a winter battle many attackers wear white snow smocks and helmet
  *  covers, and our men bundle up in greatcoats, scarves and knitted caps. */
-export const LOOK = { winter: false, airborne: false };
+export const LOOK = { winter: false, airborne: false, soviet: false, smocks: true };
 const SMOCKS = [0xd8dad4, 0xcfd1c9, 0xe2e2dc, 0xc9cbc2];
 
 /** Roll how a man looks. Veterans run older and scruffier; recruits younger and cleaner. */
@@ -50,7 +50,7 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
     moustache: r() < (officer ? 0.45 : 0.18 + old * 0.3),
     beard: archetype === 'recruit' ? r() < 0.05 : r() < 0.18 + old * 0.4,
     scar: r() < 0.08 + old * 0.2, glasses: r() < (archetype === 'marksman' ? 0.05 : 0.07),
-    ...(ally ? allyKit(r, LOOK.winter) : LOOK.winter && !officer && r() < 0.6 ? {
+    ...(ally ? allyKit(r, LOOK.winter) : LOOK.winter && LOOK.smocks && !officer && r() < 0.6 ? {
       // Snow smock over the uniform, a white cover on the helmet.
       tunic: pick(SMOCKS), trousers: r() < 0.45 ? pick(SMOCKS) : pick(TROUSERS),
       headgear: r() < 0.8 ? 'cover' : 'helmet', coverColor: pick(SMOCKS),
@@ -77,9 +77,24 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
 const ALLY_TUNICS = [0x5f6236, 0x66673b, 0x585b33, 0x6b6640, 0x545a38, 0x63603a];
 const ALLY_TROUSERS = [0x55573a, 0x5c5a3e, 0x4f5236, 0x615c44];
 const ALLY_HELMETS = [0x4b5130, 0x545a36, 0x474b2e, 0x51533a];
+const SOVIET_TUNICS = [0x8f8c60, 0x979265, 0x84825a, 0x8e865c];
+const SOVIET_TROUSERS = [0x6f6c4a, 0x77724f, 0x66634a];
+const TELOGREIKA = [0x55553f, 0x5c5a44, 0x4e4f3c];
 const DENISON = [0x8b7d58, 0x847654, 0x93855e, 0x7e7350];
 const CAMO = [0x5a5a35, 0x6b4c31, 0x4f5530, 0x704f36];
 function allyKit(r, winter = false) {
+  if (LOOK.soviet) {
+    // Red Army: a pale khaki gymnastyorka, the deep SSh-40 helmet or a pilotka side cap; in the
+    // cold a quilted jacket or a greatcoat and the fur ushanka.
+    return {
+      tunic: winter && r() < 0.55 ? pick(TELOGREIKA) : pick(SOVIET_TUNICS), trousers: pick(SOVIET_TROUSERS),
+      helmetColor: pick([0x4a5634, 0x55603a, 0x4f5a37]), star: r() < 0.3, quilted: false,
+      headgear: winter ? pick(['ssh', 'ssh', 'ushanka', 'ushanka', 'ushanka']) : pick(['ssh', 'ssh', 'ssh', 'pilotka', 'pilotka']),
+      rolled: !winter && r() < 0.3, greatcoat: winter ? r() < 0.4 : r() < 0.05, scarf: winter && r() < 0.2, jerkin: false,
+      webbing: r() < 0.6, pouches: 1, pack: pick(['bedroll', 'bedroll', 'bread', 'none']),
+      canister: r() < 0.15, webColor: pick([0x7d7452, 0x6f6748, 0x8a7f5a]),
+    };
+  }
   if (LOOK.airborne) {
     // British airborne: a camouflaged Denison smock, a rimless para helmet or the maroon beret.
     return {
@@ -199,6 +214,24 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     // Knitted cap pulled down over the ears.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.05, -0.04);
     hAdd(box(0.215, 0.09, 0.23), MC(pick([0x3f3a30, 0x4a4436, 0x585244])), 0, 0.105, 0);
+  } else if (ally && hg === 'pilotka') {
+    // Soviet side cap: a narrow wedge on top of the head, a small red star at the front.
+    hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
+    hAdd(box(0.15, 0.065, 0.25), tunic, 0.01, 0.14, 0);
+    hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0.01, 0.135, 0.126);
+  } else if (ally && hg === 'ushanka') {
+    // Fur hat with the flaps down over the ears.
+    const fur = MC(pick([0x5a4d3e, 0x4b4236, 0x66594a])), cloth = MC(0x4f4b3c);
+    hAdd(box(0.235, 0.1, 0.25), cloth, 0, 0.12, 0);
+    hAdd(box(0.245, 0.05, 0.03), fur, 0, 0.1, 0.125);                           // turned-up front
+    for (const sx of [-1, 1]) hAdd(box(0.03, 0.12, 0.13), fur, sx * 0.118, 0.02, -0.01); // ear flaps
+    hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0, 0.105, 0.142);
+  } else if (ally && hg === 'ssh') {
+    // SSh-40: a deep bowl with a slight flare, sometimes a painted star.
+    const hm = MC(look.helmetColor);
+    const helmet = hAdd(helmetGeo, hm, 0, 0.035, 0); helmet.scale.set(1.16, 1.05, 1.16);
+    hAdd(rimGeo, hm, 0, 0.035, 0).scale.set(1.05, 1, 1.05);
+    if (look.star) hAdd(box(0.04, 0.04, 0.01), MC(0xa8231d), 0, 0.1, 0.175);
   } else if (ally && hg === 'beret') {
     // The maroon beret, pulled down over the right ear.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);

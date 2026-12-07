@@ -8,7 +8,10 @@
 // enemy numbers that override the usual per-wave ramp, see Game.difficulty), and per wave a
 // `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care;
 // 'sea' brings the same by landing craft). `naval` (mission or wave): destroyers offshore fire
-// salvos on enemies and tanks out in the field. `airborne`: our side wears British airborne kit.
+// salvos on enemies and tanks out in the field; `rockets` likewise brings Katyusha salvos from
+// across the river. `airborne`: our side wears British airborne kit; `soviet`: Red Army kit and
+// names. `smocks: false` keeps snow smocks off the enemy in a winter mission. `crew`: names
+// for nest crews (index -> [rank, surname]).
 
 export const CAMPAIGNS = {
   main: { title: 'CAMPAIGN' },
@@ -16,6 +19,11 @@ export const CAMPAIGNS = {
     title: 'OMAHA BEACH', place: 'Normandy · 6–8 June 1944',
     intro: 'D-Day. The first waves were pinned on the sand below the bluffs for hours; by mid-morning small groups had climbed between the strongpoints. Now they have to hold the crest, and the villages and hedgerows beyond it, against the counterattacks, with the navy behind them.',
     epilogue: 'By 8 June the beachhead was secure. Omaha had joined up with the British at Gold, the Rangers on Pointe du Hoc had been relieved, and the fight moved inland into the hedgerows.',
+  },
+  stalingrad: {
+    title: 'STALINGRAD', place: 'Volga · September–November 1942',
+    intro: 'By September 1942 the enemy has reached the Volga. The 62nd Army holds a strip of ruined city along the river, in places only a few hundred metres deep, supplied by boat across the water at night. The order is: not a step back.',
+    epilogue: 'On 19 November the counteroffensive broke through north and south of the city, and four days later the pincers met at Kalach. The army that had come to take Stalingrad was trapped; the last of it surrendered on 2 February 1943.',
   },
   pegasus: {
     title: 'PEGASUS BRIDGE', place: 'Normandy · 6–12 June 1944',
@@ -99,6 +107,64 @@ export const MISSIONS = [
       { w: 'fog', tod: 'dawn', supply: 'sea', note: '7 June: a landing craft gets in under the cliff with food, ammunition and reinforcements.' },
       { w: 'clear', night: true, note: 'Night, 7 June: another night on the point.' },
       { w: 'clear', tod: 'dawn', note: '8 June: the relief force is coming along the coast road. Hold on.' },
+    ],
+  },
+
+  // ---- Stalingrad
+  {
+    id: 'mamayev', camp: 'stalingrad', map: 'hill', title: 'Mamayev Kurgan', place: '13–16 September 1942', level: 2,
+    soviet: true, mods: { dogPacks: 0, planeGap: 25 },
+    brief: 'An ancient burial mound above the city, the highest ground in Stalingrad: whoever holds it sees the river crossings. In the first days of the assault it changes hands again and again, and guardsmen are sent up the slope straight off the boats.',
+    waves: [
+      { w: 'clear', note: '13 September: the assault on the city begins. Bombers overhead.', mods: { planeGap: 16 } },
+      { w: 'wind', tod: 'dusk', note: '14 September: they are on the summit. Hold the slope below it.' },
+      { w: 'clear', night: true, note: 'Night: a guards division crosses the Volga under fire behind you.' },
+      { w: 'fog', tod: 'dawn', note: '16 September: the guards retake the crest. Now hold it.', mods: { tanks: 2 } },
+    ],
+  },
+  {
+    id: 'elevator', camp: 'stalingrad', map: 'ruins', title: 'The Grain Elevator', place: '17–21 September 1942', level: 3,
+    soviet: true, artyRation: true, mods: { dogPacks: 0, jeeps: 0, planeGap: 30 },
+    brief: 'A concrete grain elevator towers over the south of the city. A few dozen guardsmen and naval infantry hold it against tanks and infantry for days, in heat, dust and burning grain, until the ammunition and water run out.',
+    waves: [
+      { w: 'clear', note: '17 September: they come at the elevator with tanks.', mods: { tanks: 2 } },
+      { w: 'wind', note: '18 September: the grain is burning. Smoke everywhere.', mods: { smoke: 0.9 } },
+      { w: 'clear', tod: 'dusk', note: '20 September: water and ammunition are running short.' },
+      { w: 'clear', night: true, note: '21 September: one more night, then break out toward the river.' },
+    ],
+  },
+  {
+    id: 'pavlov', camp: 'stalingrad', map: 'ruins', title: 'Pavlov\'s House', place: '27 September – 25 November 1942', level: 4,
+    soviet: true, rockets: true, crew: { 1: ['Sgt.', 'Pavlov'] }, mods: { dogPacks: 0, jeeps: 0, planeGap: 35, mortars: 2 },
+    brief: 'A four-storey block of flats on a square near the river. A sergeant and a handful of men take it at the end of September and turn it into a fortress: mines and wire outside, machine guns in the windows, a trench back to the mill. For two months nothing gets across the square.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: '27 September: the house is yours. They come across the square at once.' },
+      { w: 'rain', note: 'October: autumn rain, and attack after attack.', mods: { tanks: 2 } },
+      { w: 'clear', night: true, supply: 'river', note: 'Night: ammunition and food come over the river and up the trench.' },
+      { w: 'fog', tod: 'dawn', note: 'November: the first frosts. They try again.' },
+      { w: 'snow', note: '25 November: hold until relieved.', mods: { tanks: 2 } },
+    ],
+  },
+  {
+    id: 'tractor', camp: 'stalingrad', map: 'ruins', title: 'The Tractor Factory', place: '14 October 1942', level: 5,
+    soviet: true, rockets: true, mods: { dogPacks: 0, mortars: 3, planeGap: 14 },
+    brief: 'The heaviest assault of the battle: five divisions, hundreds of tanks and wave after wave of dive-bombers against the factory district in the north of the city. Hold the workshops among the twisted girders. The guns and rocket launchers across the Volga are all the help you will get.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '14 October, morning: the bombers come over in their hundreds.', mods: { planeGap: 9 } },
+      { w: 'wind', note: 'Mid-morning: tanks into the factory yards.', mods: { tanks: 3 } },
+      { w: 'clear', note: 'Afternoon: they have broken through to the river on your flank. Hold.', mods: { tanks: 4 } },
+      { w: 'clear', night: true, note: 'Night: what is left of the division holds the last workshops.' },
+    ],
+  },
+  {
+    id: 'uranus', camp: 'stalingrad', map: 'ruins', title: 'Uranus', place: '19–23 November 1942', level: 6,
+    soviet: true, rockets: true, winter: true, smocks: false, mods: { dogPacks: 0, planeGap: 40 },
+    brief: 'Snow on the ruins. The 62nd Army is down to a few pockets along the bank, and ice floes on the Volga have all but cut it off. But on 19 November the guns open up north of the city: the counteroffensive. Pin the enemy in the city while the pincers close.',
+    waves: [
+      { w: 'fog', tod: 'dawn', note: '19 November: thunder to the north. The counteroffensive has begun.' },
+      { w: 'snow', note: '20 November: they throw everything at the riverbank to finish it.', mods: { tanks: 3 } },
+      { w: 'snow', night: true, supply: 'river', note: '21 November: a boat gets through the ice floes with ammunition.' },
+      { w: 'clear', tod: 'dusk', note: '23 November: the pincers meet at Kalach. They are trapped now. Hold.' },
     ],
   },
 

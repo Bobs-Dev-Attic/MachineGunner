@@ -171,6 +171,9 @@ export class Game {
     LOOK.winter = !!(this.mission && this.mission.winter) || (!this.mission && (this.endless.map || 'fields') === 'forest');
     // British airborne kit on our side for an airborne battle (and on the canal map).
     LOOK.airborne = !!(this.mission && this.mission.airborne) || (!this.mission && this.endless.map === 'canal');
+    // Red Army kit and names at Stalingrad; their enemy there had few snow smocks.
+    LOOK.soviet = !!(this.mission && this.mission.soviet) || (!this.mission && this.endless.map === 'ruins');
+    LOOK.smocks = !(this.mission && this.mission.smocks === false);
   }
 
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
@@ -261,6 +264,10 @@ export class Game {
     // Fresh crews of mixed quality: one old hand and one green replacement on the flanks.
     const flank = Math.random() < 0.5 ? [0.85, 0.12] : [0.12, 0.85];
     this.stations[0].reset(flank[0]); this.stations[2].reset(flank[1]); this.stations[1].reset(0.3 + Math.random() * 0.5);
+    // A mission can name a crew after the men who held the place (`crew`: nest index -> [rank, name]).
+    if (this.mode === 'campaign' && this.mission.crew) {
+      for (const [i, [rank, name]] of Object.entries(this.mission.crew)) { const c = this.stations[i].crew; c.rank = rank; c.name = name; }
+    }
     this.stationIdx = 1; this.station = this.stations[1]; this.switchT = 0;
     this.station.setPlayer(true);
     this.yawObj.position.copy(this.station.mount);
@@ -419,9 +426,11 @@ export class Game {
     if (spec.note) this.notify(spec.note, 'info');
     else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
     if (spec.supply) this.supplyDrop(spec.supply);
-    // Destroyers offshore fire on what they can see (`naval`, for the mission or one wave).
-    const naval = this.mode === 'campaign' && (spec.naval ?? this.mission.naval);
-    this.navalT = naval ? 10 + Math.random() * 8 : Infinity;
+    // Fire support: destroyers offshore (`naval`) or rocket launchers across the river
+    // (`rockets`), for the mission or one wave.
+    const camp = this.mode === 'campaign';
+    this.support = camp && (spec.naval ?? this.mission.naval) ? 'naval' : camp && (spec.rockets ?? this.mission.rockets) ? 'rockets' : null;
+    this.navalT = this.support ? (this.support === 'rockets' ? 20 : 10) + Math.random() * 8 : Infinity;
     if (this.mode === 'campaign' && this.missionWave === 1 && this.mission.barrage) this.openingBarrage();
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
     if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
@@ -439,9 +448,9 @@ export class Game {
     this.arty += 3; this.weather.flareStock += 3;
     this.health = Math.min(100, this.health + 30);
     for (const st of this.stations) if (st.crew.alive) st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 40);
-    const sea = kind === 'sea';
+    const sea = kind === 'sea' || kind === 'river';
     this.hud.banner(sea ? 'RESUPPLY' : 'SUPPLY DROP', 2.4);
-    this.notify(`Supplies ${sea ? 'landed' : 'dropped'}: 3 artillery strikes, flares and medical kit`, 'good');
+    this.notify(kind === 'river' ? 'Supplies across the river: 3 artillery strikes, flares and medical kit' : `Supplies ${sea ? 'landed' : 'dropped'}: 3 artillery strikes, flares and medical kit`, 'good');
     if (sea) return;
     // Parachuted bundles drifting down behind the line.
     for (let i = 0; i < 8; i++) {
@@ -461,6 +470,25 @@ export class Game {
       this.shells.push({ pos: p, t: 1.6 + i * 0.22 + Math.random() * 0.15, r: 6.5, p: 12, friendly: true });
     }
     if (!this.navalHint) { this.navalHint = true; this.notify('Naval gunfire: the destroyers are shooting for you', 'good'); }
+    return true;
+  }
+
+  /** A Katyusha battery's ripple: a dozen rockets streak over from behind and saturate the
+   *  thickest knot of attackers out in the field. */
+  rocketSalvo() {
+    const far = this.enemies.filter((e) => e.alive && !e.isMedic && e.pos.z < -35);
+    if (far.length < 3) return false;
+    // Aim at the man with the most others near him.
+    let best = far[0], bestN = -1;
+    for (const e of far) { let n = 0; for (const o of far) if (e.pos.distanceToSquared(o.pos) < 300) n++; if (n > bestN) { bestN = n; best = e; } }
+    const c = best.pos;
+    for (let i = 0; i < 14; i++) {
+      const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * 24, 0, Math.min(-28, c.z + (Math.random() - 0.5) * 20));
+      this.shells.push({ pos: p, t: 1.4 + i * 0.13 + Math.random() * 0.1, r: 4.5, p: 8, friendly: true });
+      if (i % 3 === 0) this.spawnTracer(new THREE.Vector3(p.x * 0.3 + (Math.random() - 0.5) * 20, 45, 120), new THREE.Vector3(p.x, heightAt(p.x, p.z) + 1, p.z));
+    }
+    this.audio.whistle();
+    if (!this.navalHint) { this.navalHint = true; this.notify('Katyusha rockets from across the Volga', 'good'); }
     return true;
   }
 
@@ -2007,7 +2035,10 @@ export class Game {
         }
         for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
         this.vq = this.vq.filter((q) => q.t > 0);
-        if ((this.navalT -= dt) <= 0) this.navalT = this.navalSalvo() ? 22 + Math.random() * 14 : 4;
+        if ((this.navalT -= dt) <= 0) {
+          if (this.support === 'rockets') this.navalT = this.rocketSalvo() ? 38 + Math.random() * 16 : 5;
+          else this.navalT = this.navalSalvo() ? 22 + Math.random() * 14 : 4;
+        }
         this.planeT -= dt;
         if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
         const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');

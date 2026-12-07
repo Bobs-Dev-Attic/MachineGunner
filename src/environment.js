@@ -119,7 +119,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   const beamGeo = new THREE.BoxGeometry(0.16, 2.2, 0.16);
   for (let i = 0; i < MAP.hedgehogs; i++) {
     // On the bluffs map they stand where they were meant to: on the beach below.
-    const x = MAP.sea ? (rng() - 0.5) * 250 : (rng() - 0.5) * 120, z = MAP.sea ? 39 + rng() * 9 : -20 - rng() * 120;
+    const beach = MAP.sea && !MAP.sea.river;
+    const x = beach ? (rng() - 0.5) * 250 : (rng() - 0.5) * 120, z = beach ? 39 + rng() * 9 : -20 - rng() * 120;
     const g = new THREE.Group();
     for (const [rx, rz] of [[0, 0.95], [0, -0.95], [0.95, 0]]) {
       const b = new THREE.Mesh(beamGeo, steel);
@@ -210,11 +211,11 @@ export function createEnvironment(scene, world, groundMaterial) {
   // ---- rocks / rubble: one instanced mesh, solid to bullets.
   if (MAP.rocks) {
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-    const rocks = new THREE.InstancedMesh(rockGeo, lam(MAP.id === 'desert' ? 0x9c7f58 : MAP.id === 'town' ? 0x77746c : 0x6a6a66), MAP.rocks);
+    const rocks = new THREE.InstancedMesh(rockGeo, lam(MAP.id === 'desert' ? 0x9c7f58 : MAP.id === 'town' || MAP.id === 'ruins' ? 0x77746c : 0x6a6a66), MAP.rocks);
     for (let i = 0; i < MAP.rocks; i++) {
       const x = (rng() - 0.5) * 130, z = -18 - rng() * 140;
       if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 12)) { tmp.scale.setScalar(0); tmp.updateMatrix(); rocks.setMatrixAt(i, tmp.matrix); continue; }
-      const sc = 0.4 + rng() * (MAP.id === 'town' ? 1.4 : 1.1);
+      const sc = 0.4 + rng() * (MAP.id === 'town' || MAP.id === 'ruins' ? 1.4 : 1.1);
       tmp.position.set(x, heightAt(x, z) + sc * 0.2, z);
       tmp.rotation.set(rng() * 3, rng() * 3, rng() * 3);
       tmp.scale.set(sc * (1 + rng()), sc * 0.6, sc * (1 + rng() * 0.6));
@@ -230,6 +231,11 @@ export function createEnvironment(scene, world, groundMaterial) {
     farm: { mat: lam(0x8a8478), roof: lam(0x5b3a2c), list: [[-45, -95], [38, -120], [-20, -160], [60, -70]], hMin: 1.2, hRnd: 3.2, size: [8, 6] },
     cabin: { mat: lam(0x5a4632), roof: lam(0x3c2e22), list: [[-48, -100], [44, -132]], hMin: 0.8, hRnd: 2, size: [7, 5] },
     adobe: { mat: lam(0xc2a67a), roof: lam(0x8e7652), list: [[-50, -110], [46, -90], [12, -170]], hMin: 1, hRnd: 2.2, size: [7, 6] },
+    // Gutted blocks of flats: taller, wider shells with jagged tops.
+    ruins: {
+      mat: lam(0x9b9183), roof: lam(0x4a4440), hMin: 3, hRnd: 9, size: [13, 9],
+      list: [[-46, -36], [-64, -64], [-44, -92], [-66, -118], [-30, -146], [46, -40], [66, -66], [44, -96], [64, -124], [26, -150], [-4, -168], [-20, -62], [22, -74]],
+    },
     town: {
       mat: lam(0x9a9284), roof: lam(0x5b3a2c), hMin: 2.2, hRnd: 5, size: [9, 7],
       list: [[-48, -40], [-62, -62], [-46, -88], [-64, -112], [-44, -138], [48, -36], [64, -58], [46, -84], [62, -110], [44, -140], [-14, -150], [18, -160]],
@@ -295,6 +301,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   if (MAP.sea) addSeaFront(root, rng, wrecks, hullMat);
+  if (MAP.landmarks) addSkyline(root);
   if (MAP.bridge) addBridge(root, props, addStaticBox);
   if (MAP.gliders) addGliders(root, rng, props, addStaticBox);
   if (MAP.bunkers) {
@@ -348,6 +355,17 @@ function addSeaFront(root, rng, wrecks, hullMat) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 900), new THREE.MeshLambertMaterial({ color: 0x4d6266 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(0, level, z0 + 440);
   root.add(sea);
+  if (MAP.sea.river) {
+    // The river: a few barges and boats on the crossing, one burning, and the low far bank.
+    const barge = lam(0x3c3a34);
+    for (let i = 0; i < 5; i++) {
+      const x = (rng() - 0.5) * 300, z = 70 + rng() * 160;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 14), barge); b.position.set(x, level + 0.3, z); b.rotation.y = 1.2 + rng() * 0.6; root.add(b);
+      if (i < 2) wrecks.push(new THREE.Vector3(x, level + 1.2, z));
+    }
+    const far = new THREE.Mesh(new THREE.BoxGeometry(2000, 3, 60), lam(0x4b4a3c)); far.position.set(0, level + 1, 1100); root.add(far);
+    return;
+  }
   // Landing craft wrecked at the water's edge; some still burn.
   const ramp = lam(0x55574d);
   for (let i = 0; i < 7; i++) {
@@ -429,5 +447,28 @@ function addGliders(root, rng, props, addStaticBox) {
     g.position.set(x, heightAt(x, z) - 0.2, z); g.rotation.set(0, ry, (rng() - 0.5) * 0.08);
     root.add(g);
     addStaticBox({ x, y: g.position.y + 1.2, z }, { x: 1.2, y: 1.2, z: 6.5 }, new THREE.Quaternion().setFromEuler(g.rotation));
+  }
+}
+
+/**
+ * The city's skyline beyond the field: the grain elevator on the left, factory halls and
+ * chimneys on the right. Scenery only, out of rifle range.
+ */
+function addSkyline(root) {
+  const conc = lam(0xa39c8b), brick = lam(0x6e4535), dark = lam(0x2e2b28);
+  const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); root.add(m); return m; };
+  // Grain elevator: a tall concrete head house and a row of silos.
+  const ex = -78, ez = -172, ey = heightAt(ex, ez);
+  put(new THREE.BoxGeometry(12, 38, 12), conc, ex, ey + 19, ez);
+  for (let i = 0; i < 5; i++) put(new THREE.CylinderGeometry(3.2, 3.2, 26, 10), conc, ex + 9 + i * 6.2, ey + 13, ez + 1);
+  for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(1.6, 2.4, 0.3), dark, ex - 3 + (i % 2) * 6, ey + 26 + ((i / 2) | 0) * 6, ez + 6.1); // shell holes
+  // Factory district: gutted halls and chimneys.
+  for (const [hx, hz, w] of [[60, -182, 38], [96, -168, 26]]) {
+    const hy = heightAt(hx, hz);
+    put(new THREE.BoxGeometry(w, 11, 18), brick, hx, hy + 5.5, hz);
+    for (let k = 0; k < 5; k++) put(new THREE.BoxGeometry(0.5, 0.5, 18), dark, hx - w / 2 + 3 + k * (w - 6) / 4, hy + 11.5, hz); // bare roof girders
+  }
+  for (const [cx, cz, h] of [[48, -196, 34], [70, -200, 30], [90, -188, 26], [104, -192, 36]]) {
+    put(new THREE.CylinderGeometry(1.3, 1.9, h, 8), brick, cx, heightAt(cx, cz) + h / 2, cz);
   }
 }
