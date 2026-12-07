@@ -92,8 +92,18 @@ export const MAPS = {
     weather: ['clear', 'wind', 'fog', 'rain'],
     // Gutted blocks of flats, the grain elevator and factory chimneys on the skyline; behind our
     // line the bank drops to the Volga (`sea.river`: barges instead of a fleet).
-    bluff: -6, sea: { level: -6.3, z: 40, river: true }, landmarks: true,
+    bluff: -6, sea: { level: -6.3, z: 40, river: true }, landmarks: 'stalingrad',
     water: { streams: [], ponds: 0.25 },
+  },
+  cassino: {
+    name: 'Monte Cassino', seed: 1949, craters: 85, amp: 1.5, dunes: 0,
+    palette: [0x5f5e45, 0x6c644a, 0x3a332a],
+    trees: { n: 45, kind: 'stump', field: 0.3, fallen: 0.5 }, hedgehogs: 0, houses: 'town', rocks: 90,
+    wrecks: [[-34, -88, 0.8, 0.12]],
+    weather: ['rain', 'clear', 'fog', 'wind'],
+    // Rocky, shell-torn slopes below the mountain; the ruined abbey on its summit (environment.js).
+    massif: { x: -15, z: -215, h: 62 }, landmarks: 'abbey',
+    water: { streams: [], ponds: 0.45 },
   },
 };
 export let MAP = MAPS.fields;
@@ -182,6 +192,11 @@ function baseHeight(x, z) {
   // Distant ridges framing the battlefield.
   h += Math.max(0, Math.abs(x) - 70) * 0.25;
   h += Math.max(0, -z - 165) * 0.3;
+  // A mountain massif across the far end of the field.
+  if (MAP.massif) {
+    const M = MAP.massif;
+    h += M.h * Math.exp(-((x - M.x) ** 2) / 3500 - ((z - M.z) ** 2) / 1600) + Math.max(0, -z - 120) * 0.25 * (1 + Math.sin(x * 0.04));
+  }
   // The bluff: from an uneven crest behind our line the ground falls away to the beach.
   if (MAP.bluff) {
     const crest = 21 + Math.sin(x * 0.05) * 2.5 + Math.sin(x * 0.13 + 1) * 1.2;

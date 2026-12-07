@@ -171,6 +171,24 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+- **Historical** campaigns: the HISTORICAL button on the home page lists eleven battles,
+  each a campaign of missions unlocked in turn, with dated orders for every wave and an
+  epilogue. Your side's kit, helmets and names follow the army that fought there (American,
+  British, desert khaki, Australian slouch hats, Indian pagris, Free French Adrian helmets,
+  British airborne, Red Army), and so does the enemy's (German, Afrika Korps tan, Italian
+  M33 helmets, Vichy French, Iraqi).
+- **France 1940-44**: Stonne, Calais, Dunkirk (with naval gunfire) and Hill 317 at Mortain
+  (supplies by parachute).
+- **North Africa**: Tobruk, Bir Hakeim (Italians first, then the Afrika Korps), Thala and
+  El Guettar.
+- **Middle East 1941**: Habbaniya and Fallujah against the Iraqi army, Merdjayoun and Mezze
+  against the Vichy French.
+- **Russia**: Brest Fortress, the Pulkovo Heights (Baltic Fleet guns), Volokolamsk in the snow
+  and Kursk (Katyusha rockets).
+- **El Alamein**: Ruweisat Ridge, Alam Halfa, Outpost Snipe and Tel el Aqqaqir.
+- **Sicily**: Ponte Grande, Gela (naval gunfire), Biazzo Ridge and Primosole Bridge.
+- **Italy**: Salerno, Monte Castellone, Anzio and Castle Hill, the last two on the new
+  **Monte Cassino** map: a town under a mountain with the abbey on its summit.
 - **Stalingrad**: a historical campaign of five missions on the Volga, September-November
   1942: Mamayev Kurgan, The Grain Elevator, Pavlov's House, The Tractor Factory and Uranus.
   Your side wears Red Army kit (khaki tunics, SSh-40 helmets, side caps; quilted jackets and
@@ -197,7 +215,7 @@ the sounds are made with WebAudio.
   each wave. The first mission starts with an opening barrage along the line; at Bastogne
   artillery is rationed (no extra strike between waves) until supplies are dropped by
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
-  **Endless** mode uses the map (Omaha Bluffs, Caen Canal and Stalingrad included), weather, time of day and fog set on
+  **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad and Monte Cassino included), weather, time of day and fog set on
   the **Options** page.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
@@ -333,9 +351,9 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/campaign.js` | Campaigns (main, Stalingrad, Pegasus Bridge, Omaha Beach and Battle of the Bulge), their missions and saved progress |
+| `src/campaign.js` | Campaigns (main and eleven historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

@@ -11,24 +11,61 @@
 // salvos on enemies and tanks out in the field; `rockets` likewise brings Katyusha salvos from
 // across the river. `airborne`: our side wears British airborne kit; `soviet`: Red Army kit and
 // names. `smocks: false` keeps snow smocks off the enemy in a winter mission. `crew`: names
-// for nest crews (index -> [rank, surname]).
+// for nest crews (index -> [rank, surname]). `kit`: whose army holds the line (us, british,
+// desert, aussie, indian, french, airborne, soviet); `foe` (mission or wave): whose army
+// attacks (german, afrika, italian, vichy, iraqi). Campaigns are listed in the order fought.
 
 export const CAMPAIGNS = {
   main: { title: 'CAMPAIGN' },
-  omaha: {
-    title: 'OMAHA BEACH', place: 'Normandy · 6–8 June 1944',
-    intro: 'D-Day. The first waves were pinned on the sand below the bluffs for hours; by mid-morning small groups had climbed between the strongpoints. Now they have to hold the crest, and the villages and hedgerows beyond it, against the counterattacks, with the navy behind them.',
-    epilogue: 'By 8 June the beachhead was secure. Omaha had joined up with the British at Gold, the Rangers on Pointe du Hoc had been relieved, and the fight moved inland into the hedgerows.',
+  france: {
+    title: 'FRANCE', place: 'France · 1940 and 1944',
+    intro: 'Two summers, four years apart. In May 1940 the armoured breakthrough at Sedan cuts the Allied armies in two, and French and British troops fight rearguard battles back to the sea. In August 1944 the Allies are back, and the enemy throws its armour at the Normandy breakout.',
+    epilogue: 'Stonne, Calais and the Dunkirk perimeter bought time for more than 338,000 men to be carried off the beaches. Four years later Hill 317 held for six days, and the counterattack at Mortain broke against it.',
+  },
+  africa: {
+    title: 'NORTH AFRICA', place: 'Libya and Tunisia · 1941–1943',
+    intro: 'Two years of war along the coast road. The armoured columns swing back and forth across the desert, and every few months somebody has to stand and hold: a fortress port, a minefield box, a mountain road.',
+    epilogue: 'On 13 May 1943 the last Axis forces in Tunisia surrendered, around a quarter of a million men. North Africa was clear, and the road to Sicily open.',
+  },
+  mideast: {
+    title: 'MIDDLE EAST', place: 'Iraq and Syria · May–June 1941',
+    intro: 'In the spring of 1941 a coup in Baghdad threatens the oil and the air route to India, and Vichy French Syria opens its airfields to the enemy. Scratch forces of British, Indian, Australian, Free French and Assyrian troops hold on until help arrives.',
+    epilogue: 'The revolt in Iraq collapsed at the end of May, and Damascus fell on 21 June. The armistice signed at Acre on 14 July 1941 brought Syria and Lebanon under Allied control.',
+  },
+  russia: {
+    title: 'RUSSIA', place: 'Soviet Union · 1941–1943',
+    intro: 'On 22 June 1941 the largest invasion in history crosses the frontier. The Red Army reels back toward Leningrad and Moscow, holds, and two summers later meets the last great offensive in the east at Kursk.',
+    epilogue: 'At Kursk the last great summer offensive in the east broke on the defence lines within a week. From then on the Red Army attacked, and did not stop until Berlin.',
+  },
+  alamein: {
+    title: 'EL ALAMEIN', place: 'Egypt · July–November 1942',
+    intro: 'Sixty miles from Alexandria the desert narrows between the sea and the Qattara Depression. Here the Eighth Army stops falling back. First it has to hold; then, in October, it attacks, and has to hold what it takes.',
+    epilogue: 'On 4 November 1942 the Axis army broke and began a retreat that did not end until Tunisia. "Before Alamein we never had a victory," Churchill later wrote. "After Alamein we never had a defeat."',
   },
   stalingrad: {
     title: 'STALINGRAD', place: 'Volga · September–November 1942',
     intro: 'By September 1942 the enemy has reached the Volga. The 62nd Army holds a strip of ruined city along the river, in places only a few hundred metres deep, supplied by boat across the water at night. The order is: not a step back.',
     epilogue: 'On 19 November the counteroffensive broke through north and south of the city, and four days later the pincers met at Kalach. The army that had come to take Stalingrad was trapped; the last of it surrendered on 2 February 1943.',
   },
+  sicily: {
+    title: 'SICILY', place: 'Sicily · July 1943',
+    intro: 'On the night of 9 July 1943 the invasion of Sicily begins with gliders and paratroopers scattered by a gale. By dawn the bridges and landing beaches are under counterattack from tanks and infantry.',
+    epilogue: 'Thirty-eight days after the landings the Allies entered Messina. Mussolini had fallen during the campaign, and in September the Allies landed on the mainland.',
+  },
+  italy: {
+    title: 'ITALY', place: 'Italy · 1943–1944',
+    intro: 'Up the length of Italy, river by river and mountain by mountain. Twice the Allies come ashore behind the line and have to hold a beachhead against everything thrown at it, and in the mountains the monastery hill at Cassino bars the road to Rome.',
+    epilogue: 'The Anzio beachhead held, Cassino fell in May 1944, and on 4 June the Allies entered Rome. The fighting in Italy went on until the surrender of 2 May 1945.',
+  },
   pegasus: {
     title: 'PEGASUS BRIDGE', place: 'Normandy · 6–12 June 1944',
     intro: 'Just after midnight on 6 June 1944, gliders brought a company of airborne infantry down beside the bridges over the Caen Canal and the Orne. The canal bridge was taken in ten minutes. Now it has to be held until relief comes up from the beaches, and then the high ground beyond it.',
     epilogue: 'The bridges held. The canal bridge was renamed Pegasus Bridge after the winged horse on the airborne forces\' badge, and the ridge east of the Orne was held until the advance in August.',
+  },
+  omaha: {
+    title: 'OMAHA BEACH', place: 'Normandy · 6–8 June 1944',
+    intro: 'D-Day. The first waves were pinned on the sand below the bluffs for hours; by mid-morning small groups had climbed between the strongpoints. Now they have to hold the crest, and the villages and hedgerows beyond it, against the counterattacks, with the navy behind them.',
+    epilogue: 'By 8 June the beachhead was secure. Omaha had joined up with the British at Gold, the Rangers on Pointe du Hoc had been relieved, and the fight moved inland into the hedgerows.',
   },
   bulge: {
     title: 'BATTLE OF THE BULGE', place: 'Ardennes · 16–26 December 1944',
@@ -278,6 +315,318 @@ export const MISSIONS = [
       { w: 'clear', tod: 'dawn', note: '25 December, before dawn: tanks over the snow.' },
       { w: 'clear', supply: true, note: 'Christmas Day: more supplies fall from a clear sky. They keep coming.' },
       { w: 'snow', tod: 'dusk', note: '26 December: the armored relief column is close. Hold on.' },
+    ],
+  },
+
+  // ---- France
+  {
+    id: 'stonne', camp: 'france', map: 'town', title: 'Stonne', place: '15–17 May 1940', level: 2,
+    kit: 'french', mods: { jeeps: 0, dogPacks: 0, planeGap: 20 },
+    brief: 'A hilltop village south of Sedan, the hinge of the breakthrough. French tanks and infantry and the panzers take it and lose it again, more than a dozen times in three days. Hold the village.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '15 May: the village changes hands for the first time before breakfast.', mods: { tanks: 2 } },
+      { w: 'clear', note: '16 May: French heavy tanks retake it. Now the counterattack.', mods: { tanks: 3 } },
+      { w: 'wind', tod: 'dusk', note: 'Evening: it has changed hands again and again. One more time.' },
+      { w: 'clear', night: true, note: '17 May: a last night attack on the hill.' },
+    ],
+  },
+  {
+    id: 'calais', camp: 'france', map: 'town', title: 'Calais', place: '23–26 May 1940', level: 3,
+    kit: 'british', artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'Two rifle battalions and a handful of tanks are ordered to hold Calais to the last. A panzer division closes round the old town walls, and the ships do not come. Every hour here is an hour for Dunkirk.',
+    waves: [
+      { w: 'clear', note: '23 May: tanks on the roads south of the town.', mods: { tanks: 2 } },
+      { w: 'wind', note: '24 May: shelling all day, then infantry into the suburbs.', mods: { mortars: 3 } },
+      { w: 'clear', tod: 'dusk', note: '25 May: the order comes. No evacuation: hold.' },
+      { w: 'clear', note: '26 May: dive-bombers over the citadel. The last attack.', mods: { planeGap: 10, tanks: 2 } },
+    ],
+  },
+  {
+    id: 'dunkirk', camp: 'france', map: 'bluffs', title: 'Dunkirk', place: '28 May – 2 June 1940', level: 3,
+    kit: 'british', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'Behind you the beaches are black with men waiting for the boats: destroyers, ferries, fishing boats, pleasure steamers. In front of you is the perimeter, canals and dykes held by a few battalions of British and French rearguard. Hold until the last boats are loaded.',
+    waves: [
+      { w: 'clear', note: '28 May: the perimeter closes. Hold the line of the canal.' },
+      { w: 'wind', note: '30 May: smoke from the burning oil tanks drifts over the beaches.', mods: { smoke: 0.8 } },
+      { w: 'clear', note: '1 June: dive-bombers over the ships behind you.', mods: { planeGap: 10 } },
+      { w: 'clear', night: true, note: '2 June: the last British troops go aboard. The French rearguard holds on.' },
+    ],
+  },
+  {
+    id: 'mortain', camp: 'france', map: 'hill', title: 'Hill 317', place: 'Mortain · 7–12 August 1944', level: 5,
+    kit: 'us', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'Four years later. A panzer counterattack strikes for the sea to cut the Normandy breakout off at Avranches. On Hill 317 above Mortain a battalion is surrounded, but its observers can see for miles. Call the guns and hold the hill.',
+    waves: [
+      { w: 'fog', tod: 'dawn', note: '7 August, before dawn: tanks out of the mist around Mortain.', mods: { tanks: 3 } },
+      { w: 'clear', note: '9 August: surrounded. An officer comes up under a white flag to demand surrender. Refused.', mods: { tanks: 2 } },
+      { w: 'clear', supply: true, note: '10 August: supplies are dropped by parachute, some of them onto the enemy.' },
+      { w: 'clear', night: true, note: '11 August: medical supplies arrive packed inside smoke shells. One more night.' },
+      { w: 'clear', tod: 'dawn', note: '12 August: relief is coming up the hill.' },
+    ],
+  },
+
+  // ---- North Africa
+  {
+    id: 'tobruk', camp: 'africa', map: 'desert', title: 'Tobruk', place: '13–14 April 1941', level: 2,
+    kit: 'aussie', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'The fortress port is surrounded. Australian infantry hold the perimeter posts in the sand. When the tanks come through the wire, they let them pass and fight the infantry behind, and leave the tanks to the guns.',
+    waves: [
+      { w: 'clear', night: true, note: '13 April, night: infantry cut a gap in the wire.' },
+      { w: 'clear', tod: 'dawn', note: '14 April, Easter Monday, dawn: tanks through the gap. Stop the infantry behind them.', mods: { tanks: 3 } },
+      { w: 'sandstorm', note: 'Morning: the tanks turn back. Another attack in the dust.' },
+    ],
+  },
+  {
+    id: 'birhakeim', camp: 'africa', map: 'desert', title: 'Bir Hakeim', place: '27 May – 10 June 1942', level: 3,
+    kit: 'french', foe: 'italian', artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'A minefield box at the southern end of the Gazala line, held by a Free French brigade. For two weeks it is shelled, bombed and assaulted, and it does not break. On the last night the garrison breaks out through the minefields.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '27 May: Italian tanks charge straight at the minefields.', mods: { tanks: 3 } },
+      { w: 'clear', note: '2–3 June: surrounded. A demand to surrender is refused.', foe: 'afrika' },
+      { w: 'sandstorm', note: 'June: dive-bombers again and again.', foe: 'afrika', mods: { planeGap: 10 } },
+      { w: 'clear', tod: 'dusk', note: '9 June: the final assault on the box.', foe: 'afrika', mods: { tanks: 2 } },
+      { w: 'clear', night: true, note: '10 June, night: break out through the mines. Cover the column.', foe: 'afrika' },
+    ],
+  },
+  {
+    id: 'thala', camp: 'africa', map: 'hill', title: 'Thala', place: 'Tunisia · 21–22 February 1943', level: 4,
+    kit: 'british', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 35 },
+    brief: 'After Kasserine Pass the road north runs through Thala. A thin British force of infantry, a few tanks and every gun that can be found stands across it as the panzers come up from the pass.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: '21 February, dusk: tanks come up the road in the gloom, a captured tank leading them.', mods: { tanks: 3 } },
+      { w: 'clear', night: true, note: 'Night: fighting among the guns.' },
+      { w: 'clear', tod: 'dawn', note: '22 February: American artillery has arrived overnight and opens up. Hold.', mods: { tanks: 2 } },
+    ],
+  },
+  {
+    id: 'elguettar', camp: 'africa', map: 'hill', title: 'El Guettar', place: 'Tunisia · 23 March 1943', level: 5,
+    kit: 'us', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'In the valley below, a panzer division rolls forward in the dawn mist. The infantry hold the hills on either side, and the tank destroyers and guns hold the valley floor. Hold the ridge.',
+    waves: [
+      { w: 'fog', tod: 'dawn', note: '23 March, dawn: tanks out of the mist in the valley.', mods: { tanks: 4 } },
+      { w: 'clear', note: 'Morning: the tank destroyers fight it out below you.', mods: { tanks: 3 } },
+      { w: 'clear', tod: 'dusk', note: 'Late afternoon: a second attack behind a bombardment.', mods: { tanks: 2, mortars: 3 } },
+    ],
+  },
+
+  // ---- Middle East
+  {
+    id: 'habbaniya', camp: 'mideast', map: 'desert', title: 'Habbaniya', place: 'Iraq · 2–6 May 1941', level: 1,
+    kit: 'desert', foe: 'iraqi', mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: 40, mortars: 2 },
+    brief: 'A flying school in the desert, its training aircraft fitted to carry bombs, its defenders a few companies of infantry, Assyrian levies and armoured cars. An army has dug in on the plateau above with its guns trained on the airfield. Hold the perimeter fence.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '2 May, before dawn: the school\'s aircraft take off to bomb the plateau. The guns answer.' },
+      { w: 'wind', note: '3 May: infantry probe the fence.' },
+      { w: 'clear', night: true, note: '5 May: a night raid on the plateau. They come back at you in the dark.' },
+      { w: 'clear', note: '6 May: they are pulling back from the plateau. Their reinforcements come up the road.', mods: { tanks: 1 } },
+    ],
+  },
+  {
+    id: 'fallujah', camp: 'mideast', map: 'town', title: 'Fallujah', place: 'Iraq · 22 May 1941', level: 2,
+    kit: 'desert', foe: 'iraqi', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'The town and its bridge over the Euphrates were taken on the 19th. Before dawn on the 22nd a brigade with light tanks counterattacks from the east to take it back. Hold the streets until reinforcements come across the river.',
+    waves: [
+      { w: 'clear', night: true, note: '22 May, 02:30: infantry come in from the east in the dark.' },
+      { w: 'clear', tod: 'dawn', note: 'Dawn: light tanks in the streets.', mods: { tanks: 2 } },
+      { w: 'wind', note: 'Morning: reinforcements cross the river behind you. One more push.' },
+    ],
+  },
+  {
+    id: 'merdjayoun', camp: 'mideast', map: 'hill', title: 'Merdjayoun', place: 'Lebanon · 15–17 June 1941', level: 3,
+    kit: 'aussie', foe: 'vichy', mods: { jeeps: 0, dogPacks: 0, planeGap: 35 },
+    brief: 'In the hills of southern Lebanon the advance has stalled. Vichy French tanks and colonial infantry counterattack around the ridge at Merdjayoun. Hold the road south.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '15 June: tanks come down the road from Merdjayoun.', mods: { tanks: 2 } },
+      { w: 'clear', note: '16 June: colonial infantry work through the hills.' },
+      { w: 'clear', night: true, note: '17 June: a night attack along the ridge.' },
+    ],
+  },
+  {
+    id: 'mezze', camp: 'mideast', map: 'town', title: 'Mezze', place: 'Damascus · 19–20 June 1941', level: 4,
+    kit: 'indian', foe: 'vichy', artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'At the gates of Damascus, Indian infantry have taken the village of Mezze. Then they are cut off: tanks and infantry close round them and the ammunition runs low. Hold the houses as long as you can.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: '19 June: tanks behind you on the Damascus road.', mods: { tanks: 2 } },
+      { w: 'clear', night: true, note: 'Night: cut off in the houses.' },
+      { w: 'clear', tod: 'dawn', note: '20 June: the ammunition is nearly gone. Hold on.', mods: { tanks: 3 } },
+    ],
+  },
+
+  // ---- Russia
+  {
+    id: 'brest', camp: 'russia', map: 'town', title: 'Brest Fortress', place: '22–29 June 1941', level: 1,
+    kit: 'soviet', barrage: true, artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'At dawn on the first day the guns open up on the old fortress on the frontier river. The garrison is caught in its barracks and cut off within hours, and fights on in the casemates and ruins long after the front has moved east.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '22 June, before dawn: the barrage, then assault troops across the river.' },
+      { w: 'clear', note: 'Midday: cut off. They come in through the gates.' },
+      { w: 'clear', night: true, note: 'Night: no water, no relief. Hold the casemates.' },
+      { w: 'clear', tod: 'dawn', note: '29 June: bombers drop the heaviest bombs they have on the fortress. Hold.', mods: { planeGap: 12 } },
+    ],
+  },
+  {
+    id: 'pulkovo', camp: 'russia', map: 'hill', title: 'Pulkovo Heights', place: 'Leningrad · September 1941', level: 3,
+    kit: 'soviet', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'The last high ground before Leningrad: from the Pulkovo Heights you can see the city. Militia, sailors and the remnants of shattered divisions dig in on the slopes, and the guns of the fleet fire from the harbour. If the heights fall, the city is under the enemy\'s guns.',
+    waves: [
+      { w: 'clear', note: '12 September: tanks come up toward the observatory.', mods: { tanks: 3 } },
+      { w: 'rain', note: '15 September: rain and shellfire. They come again.', mods: { mortars: 3 } },
+      { w: 'clear', tod: 'dusk', note: '18 September: sailors from the fleet come up into the line.' },
+      { w: 'fog', tod: 'dawn', note: 'Late September: the attacks die away. The siege begins.' },
+    ],
+  },
+  {
+    id: 'volokolamsk', camp: 'russia', map: 'forest', title: 'The Road to Moscow', place: 'Volokolamsk Highway · November 1941', level: 4,
+    kit: 'soviet', winter: true, smocks: false, mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'Snow on the road to Moscow. Exhausted riflemen and fresh divisions from the east stand across the highway west of the capital, with anti-tank rifles, bottles of petrol and very little else, against the last push of the panzers.',
+    waves: [
+      { w: 'snow', note: '16 November: the last offensive on Moscow begins. Tanks on the highway.', mods: { tanks: 3 } },
+      { w: 'blizzard', note: 'Late November: the cold is coming down. They come again.' },
+      { w: 'snow', night: true, note: 'The thermometer falls through minus twenty.' },
+      { w: 'clear', tod: 'dawn', note: '5 December: they are spent. Hold one more day: behind you the counteroffensive is ready.', mods: { tanks: 2 } },
+    ],
+  },
+  {
+    id: 'kursk', camp: 'russia', map: 'fields', title: 'Kursk', place: 'Ponyri · 5–12 July 1943', level: 5,
+    kit: 'soviet', rockets: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 20 },
+    brief: 'A year of preparation for one week. On the northern face of the Kursk salient the defence is dug in line behind line: minefields, anti-tank strongpoints, trenches. At Ponyri station the heaviest tanks the enemy has come straight at it.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '5 July: your guns fire first, before dawn. Then the offensive opens.', mods: { tanks: 4 } },
+      { w: 'clear', note: '7 July: Ponyri station. Heavy tanks and assault guns.', mods: { tanks: 5 } },
+      { w: 'wind', tod: 'dusk', note: '9 July: the school, the water tower and the station change hands.', mods: { tanks: 4 } },
+      { w: 'rain', note: '12 July: the offensive has stalled. Hold.' },
+    ],
+  },
+
+  // ---- El Alamein
+  {
+    id: 'ruweisat', camp: 'alamein', map: 'desert', title: 'Ruweisat Ridge', place: '1–3 July 1942', level: 2,
+    kit: 'desert', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'The retreat from Gazala ends here. The line is a string of defended boxes and a low, stony ridge in the middle of nowhere. The panzer army arrives tired and short of fuel, and attacks at once.',
+    waves: [
+      { w: 'clear', note: '1 July: they come at the Deir el Shein box.', mods: { tanks: 2 } },
+      { w: 'sandstorm', note: '2 July: tanks in a sandstorm.', mods: { tanks: 3 } },
+      { w: 'clear', tod: 'dusk', note: '3 July: one more attack along the ridge. Then they stop.' },
+    ],
+  },
+  {
+    id: 'alamhalfa', camp: 'alamein', map: 'desert', title: 'Alam el Halfa', place: '30 August – 2 September 1942', level: 3,
+    kit: 'desert', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'Rommel\'s last try for the Nile. His panzers swing round the south of the line by moonlight and turn north toward the Alam el Halfa ridge, where the tanks are dug in hull-down and the guns are waiting.',
+    waves: [
+      { w: 'clear', night: true, note: '30 August, night: they are caught in the minefields in the south, slower than planned.' },
+      { w: 'sandstorm', note: '31 August: tanks turn north toward the ridge.', mods: { tanks: 4 } },
+      { w: 'clear', note: '1 September: bombers over their columns all day. Another attack.', mods: { tanks: 3 } },
+      { w: 'clear', tod: 'dusk', note: '2 September: short of fuel, they start to pull back.' },
+    ],
+  },
+  {
+    id: 'snipe', camp: 'alamein', map: 'desert', title: 'Outpost Snipe', place: '26–27 October 1942', level: 4,
+    kit: 'desert', foe: 'afrika', artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'A night march to a hollow in the sand behind the enemy front: a battalion of riflemen and nineteen six-pounder anti-tank guns. At dawn the panzers find them there, and all day, cut off and short of everything, they fight off attack after attack.',
+    waves: [
+      { w: 'clear', night: true, note: '26 October, night: dig in at Snipe.' },
+      { w: 'clear', tod: 'dawn', note: '27 October, dawn: tanks everywhere.', mods: { tanks: 4 } },
+      { w: 'clear', note: 'Afternoon: Italian tanks attack from the south, then the panzers again.', foe: 'italian', mods: { tanks: 4 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: the biggest attack of the day. Hold until dark.', mods: { tanks: 5 } },
+    ],
+  },
+  {
+    id: 'aqqaqir', camp: 'alamein', map: 'desert', title: 'Tel el Aqqaqir', place: '2 November 1942', level: 5,
+    kit: 'desert', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'Operation Supercharge. The infantry have punched a corridor through the last minefields, and at dawn the panzer army counterattacks with everything it has left. A great tank battle around the low hill of Tel el Aqqaqir decides it.',
+    waves: [
+      { w: 'clear', night: true, note: '2 November, 01:05: the barrage, then the infantry go in. Dig in on the objective.' },
+      { w: 'clear', tod: 'dawn', note: 'Dawn: the counterattack. Tanks across the whole front.', mods: { tanks: 5 } },
+      { w: 'sandstorm', note: 'Midday: dust and burning tanks everywhere. They come again.', mods: { tanks: 4 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: they are spent. Hold until the breakout.' },
+    ],
+  },
+
+  // ---- Sicily
+  {
+    id: 'pontegrande', camp: 'sicily', map: 'canal', title: 'Ponte Grande', place: '10 July 1943', level: 1,
+    kit: 'airborne', foe: 'italian', artyRation: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'Most of the gliders came down in the sea. A few dozen airborne soldiers reach the bridge outside Syracuse and take it. Now they have to hold it until the troops from the beaches arrive.',
+    waves: [
+      { w: 'clear', night: true, note: '10 July, small hours: the bridge is taken and the charges cut away.' },
+      { w: 'clear', tod: 'dawn', note: 'Morning: infantry and guns come up from the south.', mods: { mortars: 2 } },
+      { w: 'clear', note: 'Afternoon: down to a handful and nearly out of ammunition. Hold a little longer.' },
+    ],
+  },
+  {
+    id: 'gela', camp: 'sicily', map: 'bluffs', title: 'Gela', place: '10–11 July 1943', level: 2,
+    kit: 'us', foe: 'italian', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'The beachhead at Gela is a day old when the tanks come down from the hills: Italian light tanks into the town, then a panzer division toward the beaches. The infantry stand in the dunes and the navy\'s guns fire over their heads.',
+    waves: [
+      { w: 'clear', note: '10 July: Italian tanks into Gela.', mods: { tanks: 2 } },
+      { w: 'clear', tod: 'dawn', note: '11 July, morning: the counterattack in strength, tanks toward the beaches.', foe: 'german', mods: { tanks: 4 } },
+      { w: 'clear', note: 'Midday: tanks within a few hundred yards of the shore. Hold.', foe: 'german', mods: { tanks: 3 } },
+    ],
+  },
+  {
+    id: 'biazzo', camp: 'sicily', map: 'hill', title: 'Biazzo Ridge', place: '11 July 1943', level: 3,
+    kit: 'us', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'A few hundred paratroopers, scattered by the wind and gathered up by their colonel on the way to the coast, meet a battlegroup with Tiger tanks on a low ridge among the olive trees. They have bazookas, a few pack howitzers and orders to hold.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '11 July, morning: Tigers among the olive trees.', mods: { tanks: 3 } },
+      { w: 'clear', note: 'Afternoon: everyone who can fight is sent up the ridge.', mods: { tanks: 3 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: Sherman tanks come up from the beach. One more push and the ridge is held.' },
+    ],
+  },
+  {
+    id: 'primosole', camp: 'sicily', map: 'canal', title: 'Primosole Bridge', place: '13–16 July 1943', level: 4,
+    kit: 'airborne', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'A steel girder bridge over the Simeto, the gateway to the plain of Catania. British paratroopers take it in the night; German paratroopers, dropped nearby only hours before, come at them at dawn.',
+    waves: [
+      { w: 'clear', night: true, note: '14 July, small hours: the bridge is taken and the demolition charges removed.' },
+      { w: 'clear', tod: 'dawn', note: 'Dawn: paratroopers from the south.', mods: { mortars: 2 } },
+      { w: 'clear', note: 'Afternoon: guns firing over open sights at the bridge.', mods: { tanks: 1 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: forced back to the north bank. Hold until the tanks come up.' },
+    ],
+  },
+
+  // ---- Italy
+  {
+    id: 'salerno', camp: 'italy', map: 'bluffs', title: 'Salerno', place: '13–14 September 1943', level: 2,
+    kit: 'us', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'Four days after the landings the beachhead is still shallow, and panzer battlegroups attack down the corridor between the Sele and Calore rivers toward the sea. Cooks, clerks and gunners join the line, and the warships come in close.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: '13 September, afternoon: tanks down the corridor between the rivers.', mods: { tanks: 3 } },
+      { w: 'clear', night: true, note: 'Night: paratroopers are dropped into the beachhead behind you.' },
+      { w: 'clear', tod: 'dawn', note: '14 September: the cruisers and destroyers fire all day. They come again.', mods: { tanks: 3 } },
+    ],
+  },
+  {
+    id: 'castellone', camp: 'italy', map: 'cassino', title: 'Monte Castellone', place: 'Cassino · 12 February 1944', level: 3,
+    kit: 'us', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity, tanks: 0 },
+    brief: 'Above Cassino, American infantry have fought their way onto the ridges toward the monastery and are worn out. On Monte Castellone they dig in among the rocks, and before dawn on the 12th the counterattack comes up the slopes.',
+    waves: [
+      { w: 'clear', night: true, note: '12 February, 04:00: mountain troops and infantry come up the slopes in the dark.' },
+      { w: 'snow', tod: 'dawn', note: 'Dawn: sleet and snow on the mountain. They come again.', mods: { mortars: 3 } },
+      { w: 'clear', note: 'The counterattack breaks on the ridge. Hold until relieved.' },
+    ],
+  },
+  {
+    id: 'anzio', camp: 'italy', map: 'fields', title: 'Anzio: The Flyover', place: '16–19 February 1944', level: 4,
+    kit: 'us', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
+    brief: 'The landing at Anzio was meant to open the road to Rome. Instead the beachhead is sealed in, and in February the counteroffensive comes straight down the road from Albano toward the sea. The last line is the embankment of an unfinished overpass: the Flyover.',
+    waves: [
+      { w: 'clear', tod: 'dawn', note: '16 February: the counteroffensive. Infantry and tanks down the Albano road.', mods: { tanks: 3 } },
+      { w: 'rain', note: '17 February: they break through toward the Flyover.', mods: { tanks: 3 } },
+      { w: 'clear', night: true, note: 'Night: every gun in the beachhead fires on the road.' },
+      { w: 'fog', tod: 'dawn', note: '19 February: the counterattack stops them at the Flyover. Hold.' },
+    ],
+  },
+  {
+    id: 'castlehill', camp: 'italy', map: 'cassino', title: 'Castle Hill', place: 'Cassino · 15–19 March 1944', level: 5,
+    kit: 'indian', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity, tanks: 0 },
+    brief: 'Below the monastery, a ruined castle on a rock above Cassino town. Indian and British troops hold it while the fighting goes on in the rubble below, and German paratroopers come down the monastery slopes again and again.',
+    waves: [
+      { w: 'clear', note: '15 March: the town is bombed flat. Take over the castle.' },
+      { w: 'rain', night: true, note: 'Night: rain floods the craters. Paratroopers in the rubble.' },
+      { w: 'clear', tod: 'dawn', note: '19 March, dawn: they storm the castle walls.', mods: { rush: 0.6 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: the attack has failed. Hold on.' },
     ],
   },
 ];

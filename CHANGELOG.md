@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.20.0
+- HISTORICAL: one button on the home page opens a list of every historical campaign, with how many missions each has and how many you have won.
+- Seven new campaigns of four missions each: France 1940-44 (Stonne, Calais, Dunkirk, Hill 317), North Africa (Tobruk, Bir Hakeim, Thala, El Guettar), Middle East 1941 (Habbaniya, Fallujah, Merdjayoun, Mezze), Russia (Brest Fortress, Pulkovo Heights, Volokolamsk, Kursk), El Alamein (Ruweisat Ridge, Alam Halfa, Outpost Snipe, Tel el Aqqaqir), Sicily (Ponte Grande, Gela, Biazzo Ridge, Primosole Bridge) and Italy (Salerno, Monte Castellone, Anzio, Castle Hill). Dated orders for every wave and an epilogue for each.
+- Allied kits by army: British battledress and Brodie helmets, desert khaki drill, Australian slouch hats, Indian pagris and beards, Free French Adrian helmets. Crews and riflemen get British, Australian, Indian, French or Russian names.
+- Enemy kits by army: Afrika Korps tan with field caps, Italian M33 helmets (grey-green or desert khaki), Vichy French, and the Iraqi army. Some missions change enemy between waves.
+- New map, Monte Cassino: a ruined town under a mountain, with the abbey on the summit. Also playable in endless mode.
+
 ## 0.19.0
 - New historical campaign: Stalingrad, five missions on the Volga from September to November 1942. Mamayev Kurgan, The Grain Elevator, Pavlov's House (with Sgt. Pavlov in your nest), The Tractor Factory and Uranus, with dated orders for every wave and an epilogue. Opens from its own button on the home page.
 - New map, Stalingrad: rubble, craters and gutted blocks of flats, the grain elevator and factory chimneys on the skyline, and behind the line the bank drops to the Volga, with barges on the crossing. Also playable in endless mode.

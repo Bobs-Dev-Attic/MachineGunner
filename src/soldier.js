@@ -34,7 +34,7 @@ const canisterGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.24, 7);
 
 /** Kit for the season: in a winter battle many attackers wear white snow smocks and helmet
  *  covers, and our men bundle up in greatcoats, scarves and knitted caps. */
-export const LOOK = { winter: false, airborne: false, soviet: false, smocks: true };
+export const LOOK = { winter: false, airborne: false, soviet: false, smocks: true, kit: 'us', foe: 'german', desert: false };
 const SMOCKS = [0xd8dad4, 0xcfd1c9, 0xe2e2dc, 0xc9cbc2];
 
 /** Roll how a man looks. Veterans run older and scruffier; recruits younger and cleaner. */
@@ -42,7 +42,7 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
   const old = archetype === 'veteran' ? 0.6 : archetype === 'recruit' ? 0 : 0.2;
   const r = Math.random;
   const hair = r() < old * 0.5 ? pick([0x6e6a64, 0x8c8780]) : pick(HAIR);
-  return {
+  const look = {
     skin: pick(SKIN), hair,
     headW: 0.9 + r() * 0.2, headH: 0.94 + r() * 0.14, jaw: r(),
     brow: (r() - 0.5) * 0.5, eyeGap: 0.038 + r() * 0.016, eyeY: 0.01 + r() * 0.025, nose: 0.6 + r() * 0.9,
@@ -50,26 +50,44 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
     moustache: r() < (officer ? 0.45 : 0.18 + old * 0.3),
     beard: archetype === 'recruit' ? r() < 0.05 : r() < 0.18 + old * 0.4,
     scar: r() < 0.08 + old * 0.2, glasses: r() < (archetype === 'marksman' ? 0.05 : 0.07),
-    ...(ally ? allyKit(r, LOOK.winter) : LOOK.winter && LOOK.smocks && !officer && r() < 0.6 ? {
-      // Snow smock over the uniform, a white cover on the helmet.
-      tunic: pick(SMOCKS), trousers: r() < 0.45 ? pick(SMOCKS) : pick(TROUSERS),
-      headgear: r() < 0.8 ? 'cover' : 'helmet', coverColor: pick(SMOCKS),
-      rolled: false, greatcoat: false, scarf: r() < 0.15,
-      webbing: r() < 0.7, pouches: 1 + ((r() * 3) | 0),
-      pack: pick(['pack', 'bread', 'none']), canister: r() < 0.5, helmetColor: 0x3e4441,
-    } : {
-      tunic: officer ? pick([0x6d6a60, 0x666557, 0x726e62]) : pick(TUNICS),
-      trousers: pick(TROUSERS),
-      headgear: officer ? pick(['helmet', 'peaked', 'peaked', 'cap']) : pick(['helmet', 'helmet', 'helmet', 'helmet', 'cover', 'foliage', 'net', 'cap']),
-      rolled: r() < 0.16,
-      greatcoat: !officer && r() < 0.14,
-      scarf: r() < 0.12,
-      webbing: r() < 0.85, pouches: 1 + ((r() * 3) | 0),
-      pack: pick(['pack', 'pack', 'bedroll', 'bread', 'none']),
-      canister: r() < 0.6,
-      helmetColor: 0x3e4441,
-    }),
+    ...(ally ? allyKit(r, LOOK.winter) : foeKit(r, officer)),
     leather: pick(LEATHER),
+  };
+  // Indian troops: darker skin and black hair; most men under a turban are bearded Sikhs.
+  if (ally && LOOK.kit === 'indian') {
+    look.skin = pick([0xa8774f, 0x93653f, 0x8a5c38, 0x7a5232, 0xb8865f]); look.hair = pick([0x1c1712, 0x2a1d14]);
+    if (look.headgear === 'pagri' && r() < 0.7) look.beard = true;
+  }
+  return look;
+}
+
+/** The enemy's kit: LOOK.foe picks the army (German by default; tropical khaki in Africa,
+ *  Italian, Vichy French or Iraqi elsewhere). */
+function foeKit(r, officer) {
+  const base = { rolled: r() < 0.16, greatcoat: false, scarf: r() < 0.08, webbing: r() < 0.85, pouches: 1 + ((r() * 3) | 0), pack: pick(['pack', 'bedroll', 'bread', 'none']), canister: r() < 0.5 };
+  switch (LOOK.foe) {
+    case 'afrika': return { ...base, tunic: pick([0x9c8f62, 0xa39570, 0x8f8458, 0x958a60]), trousers: pick([0x948860, 0x8a7f58]), rolled: r() < 0.4,
+      headgear: officer ? pick(['peaked', 'cap']) : pick(['helmet', 'helmet', 'cap', 'cap', 'cap']), foeHelmet: pick([0x8e8160, 0x7f7656]) };
+    case 'italian': return { ...base, tunic: LOOK.desert ? pick([0xa8956a, 0x9e8c62, 0xaf9c70]) : pick([0x6e6c55, 0x75725a, 0x9a8a62]), trousers: LOOK.desert ? pick([0x9a885f, 0xa08e64]) : pick([0x666450, 0x6e6a55]),
+      headgear: officer ? pick(['peaked', 'sidecap']) : pick(['m33', 'm33', 'm33', 'sidecap', 'sidecap']), foeHelmet: LOOK.desert ? 0x8f8562 : pick([0x5f6150, 0x67685a]) };
+    case 'vichy': return { ...base, tunic: pick([0x8d7f5b, 0x958562, 0x86795a]), trousers: pick([0x857857, 0x8d7f5c]),
+      headgear: officer ? pick(['peaked', 'sidecap']) : pick(['adrian', 'adrian', 'adrian', 'sidecap']), foeHelmet: pick([0x6b6650, 0x5f5c48]) };
+    case 'iraqi': return { ...base, tunic: pick([0x9b8a62, 0xa29169, 0x92825b]), trousers: pick([0x948460, 0x8b7c58]), rolled: r() < 0.5,
+      headgear: officer ? 'peaked' : pick(['brodie', 'brodie', 'sidecap', 'sidecap', 'sidecap']), foeHelmet: pick([0x6b6a52, 0x75735a]) };
+  }
+  if (LOOK.winter && LOOK.smocks && !officer && r() < 0.6) {
+    // Snow smock over the uniform, a white cover on the helmet.
+    return { ...base, tunic: pick(SMOCKS), trousers: r() < 0.45 ? pick(SMOCKS) : pick(TROUSERS),
+      headgear: r() < 0.8 ? 'cover' : 'helmet', coverColor: pick(SMOCKS), rolled: false, scarf: r() < 0.15,
+      webbing: r() < 0.7, pack: pick(['pack', 'bread', 'none']), helmetColor: 0x3e4441 };
+  }
+  return {
+    ...base,
+    tunic: officer ? pick([0x6d6a60, 0x666557, 0x726e62]) : pick(TUNICS),
+    trousers: pick(TROUSERS),
+    headgear: officer ? pick(['helmet', 'peaked', 'peaked', 'cap']) : pick(['helmet', 'helmet', 'helmet', 'helmet', 'cover', 'foliage', 'net', 'cap']),
+    greatcoat: !officer && r() < 0.14, scarf: r() < 0.12,
+    pack: pick(['pack', 'pack', 'bedroll', 'bread', 'none']), canister: r() < 0.6, helmetColor: 0x3e4441,
   };
 }
 
@@ -82,7 +100,20 @@ const SOVIET_TROUSERS = [0x6f6c4a, 0x77724f, 0x66634a];
 const TELOGREIKA = [0x55553f, 0x5c5a44, 0x4e4f3c];
 const DENISON = [0x8b7d58, 0x847654, 0x93855e, 0x7e7350];
 const CAMO = [0x5a5a35, 0x6b4c31, 0x4f5530, 0x704f36];
+const KD = [0xb59f72, 0xae9a6c, 0xbca878, 0xa99567];   // khaki drill
 function allyKit(r, winter = false) {
+  const common = { webbing: r() < 0.85, pouches: 1, canister: r() < 0.3, webColor: pick([0x8f845e, 0x9a8f68, 0xa39a74]), greatcoat: false, scarf: false, jerkin: false };
+  switch (LOOK.kit) {
+    case 'british': return { ...common, tunic: pick([0x76684a, 0x6f6245, 0x7d6f50]), trousers: pick([0x6f6245, 0x76684a]), helmetColor: pick([0x58583f, 0x5f5d43, 0x535239]),
+      headgear: pick(['brodie', 'brodie', 'brodie', 'brodie', 'brodienet', 'brodienet', 'sidecap', 'wool']), rolled: false, greatcoat: winter && r() < 0.4, scarf: winter && r() < 0.3, pack: pick(['pack', 'pack', 'bedroll', 'none']) };
+    case 'desert': case 'aussie': case 'indian': {
+      const hats = LOOK.kit === 'aussie' ? ['slouch', 'slouch', 'slouch', 'brodie', 'brodie', 'brodienet'] : LOOK.kit === 'indian' ? ['pagri', 'pagri', 'pagri', 'brodie', 'brodie', 'sidecap'] : ['brodie', 'brodie', 'brodie', 'brodienet', 'sidecap', 'sidecap'];
+      return { ...common, tunic: pick(KD), trousers: pick([0xa8946a, 0xb09c70, 0x9f8c63]), helmetColor: pick([0x8c7f5c, 0x7d7454, 0x6e6a4e]), headgear: pick(hats),
+        rolled: r() < 0.6, pack: pick(['pack', 'bedroll', 'none', 'none']), canister: r() < 0.5 };
+    }
+    case 'french': return { ...common, tunic: LOOK.desert ? pick(KD) : pick([0x8e7d55, 0x9a8960, 0x857652]), trousers: pick([0x857652, 0x8e7d55]), helmetColor: pick([0x6b6650, 0x5f5c48, 0x6f6a52]),
+      headgear: pick(['adrian', 'adrian', 'adrian', 'adrian', 'brodie', 'sidecap']), rolled: r() < 0.3, greatcoat: !LOOK.desert && r() < 0.3, pack: pick(['pack', 'bedroll', 'bread']) };
+  }
   if (LOOK.soviet) {
     // Red Army: a pale khaki gymnastyorka, the deep SSh-40 helmet or a pilotka side cap; in the
     // cold a quilted jacket or a greatcoat and the fur ushanka.
@@ -156,6 +187,7 @@ const GEO = {};
 for (const k in DIM) GEO[k] = new THREE.BoxGeometry(...DIM[k]);
 const helmetGeo = new THREE.SphereGeometry(0.155, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
 const rimGeo = new THREE.CylinderGeometry(0.17, 0.19, 0.035, 7);
+const brimDishGeo = new THREE.CylinderGeometry(0.25, 0.265, 0.02, 10);
 const bootGeo = new THREE.BoxGeometry(0.14, 0.09, 0.24);
 const rifleStockGeo = new THREE.BoxGeometry(0.05, 0.08, 0.7);
 const rifleBarrelGeo = new THREE.BoxGeometry(0.025, 0.025, 0.45);
@@ -210,7 +242,47 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   addFace(head, look);
   const hg = look.headgear;
   const hAdd = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); head.add(m); return m; };
-  if (ally && hg === 'wool') {
+  if (hg === 'brodie' || hg === 'brodienet') {
+    // British "tin hat": a shallow dish with a wide flat brim.
+    const hm = MC(ally ? look.helmetColor : look.foeHelmet || look.helmetColor);
+    hAdd(helmetGeo, hm, 0, 0.08, 0).scale.set(1.12, 0.6, 1.12);
+    hAdd(box(0.215, 0.06, 0.235), hm, 0, 0.09, 0);
+    hAdd(brimDishGeo, hm, 0, 0.085, 0);
+    if (hg === 'brodienet') {
+      const strap = MC(0x35352a);
+      for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const b = hAdd(box(0.34, 0.012, 0.012), strap, 0, 0.13, 0); b.rotation.y = a; }
+    }
+  } else if (hg === 'adrian') {
+    // French helmet: a rounded bowl with a crest along the top and short peaks fore and aft.
+    const hm = MC(ally ? look.helmetColor : look.foeHelmet || look.helmetColor);
+    hAdd(helmetGeo, hm, 0, 0.04, 0).scale.set(1.16, 1, 1.16);
+    hAdd(box(0.025, 0.05, 0.24), hm, 0, 0.19, 0);
+    hAdd(box(0.19, 0.015, 0.08), hm, 0, 0.045, 0.16).rotation.x = -0.25;
+    hAdd(box(0.19, 0.015, 0.07), hm, 0, 0.05, -0.16).rotation.x = 0.3;
+  } else if (hg === 'm33') {
+    // Italian helmet: a round, close-fitting bowl with a short flare.
+    const hm = MC(look.foeHelmet || look.helmetColor);
+    hAdd(helmetGeo, hm, 0, 0.035, 0).scale.set(1.16, 1.02, 1.18);
+    hAdd(rimGeo, hm, 0, 0.03, 0.01).scale.set(1.02, 1, 1.06);
+  } else if (hg === 'slouch') {
+    // Australian slouch hat, the left brim pinned up.
+    const felt = MC(pick([0x8a7356, 0x7f6a4f, 0x947c5c]));
+    hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
+    hAdd(brimDishGeo, felt, 0, 0.1, 0).scale.set(1.05, 1, 1.05);
+    hAdd(box(0.2, 0.1, 0.22), felt, 0, 0.16, 0);
+    hAdd(box(0.205, 0.03, 0.225), MC(0x5a4a36), 0, 0.125, 0);                     // puggaree band
+    const up = hAdd(box(0.02, 0.13, 0.22), felt, 0.2, 0.17, 0); up.rotation.z = -0.25;
+  } else if (hg === 'pagri') {
+    // Turban, wound high, the fan of the end standing up at the top.
+    const cloth = MC(pick([0xb5a27a, 0xa89670, 0xc0ae86]));
+    hAdd(box(0.235, 0.12, 0.25), cloth, 0, 0.12, -0.005);
+    hAdd(box(0.2, 0.06, 0.2), cloth, 0, 0.2, -0.01).rotation.y = 0.4;
+    hAdd(box(0.08, 0.07, 0.03), cloth, 0.03, 0.25, 0.04).rotation.z = 0.3;
+  } else if (hg === 'sidecap') {
+    // Side cap, any army: a narrow wedge on top of the head.
+    hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
+    hAdd(box(0.15, 0.065, 0.25), tunic, 0.015, 0.14, 0).rotation.z = 0.12;
+  } else if (ally && hg === 'wool') {
     // Knitted cap pulled down over the ears.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.05, -0.04);
     hAdd(box(0.215, 0.09, 0.23), MC(pick([0x3f3a30, 0x4a4436, 0x585244])), 0, 0.105, 0);
@@ -272,7 +344,7 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
       hAdd(box(0.16, 0.012, 0.08), MAT.boot, 0, 0.1, 0.13);                      // leather peak
     }
   } else {
-    const hm = hg === 'cover' ? MC(look.coverColor || pick([0x6b6a4e, 0x5e6047, 0x726a55])) : MAT.helmet;
+    const hm = hg === 'cover' ? MC(look.coverColor || pick([0x6b6a4e, 0x5e6047, 0x726a55])) : look.foeHelmet ? MC(look.foeHelmet) : MAT.helmet;
     hAdd(hg === 'cover' ? helmetCoverGeo : helmetGeo, hm, 0, 0.04, 0).scale.set(1.13, 1, 1.13); // wide enough that the head's corners stay inside
     hAdd(rimGeo, hm, 0, 0.035, 0);
     if (hg === 'net' || hg === 'foliage') {
@@ -396,7 +468,7 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   };
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
-  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none' };
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none', look };
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;

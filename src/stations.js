@@ -27,7 +27,16 @@ const SURNAMES = ['Brennan', 'Novak', 'Hayes', 'Moretti', 'Duval', 'Kowalski', '
 const SOVIET_SURNAMES = ['Ivanov', 'Smirnov', 'Kuznetsov', 'Volkov', 'Morozov', 'Sokolov', 'Orlov', 'Lebedev', 'Nikitin',
   'Pavlenko', 'Bondarenko', 'Kovalenko', 'Tkachenko', 'Yakovlev', 'Akhmedov', 'Karimov', 'Gusev', 'Belov', 'Fedorov',
   'Melnik', 'Rustamov', 'Sergeyev', 'Abdullaev', 'Kravchuk'];
-const surnames = () => (LOOK.soviet ? SOVIET_SURNAMES : SURNAMES);
+const BRITISH_SURNAMES = ['Atkins', 'Baker', 'Clarke', 'Dawson', 'Ellis', 'Fletcher', 'Griffiths', 'Harris', 'Jenkins', 'Kemp',
+  'Lloyd', 'Morgan', 'Naylor', 'Owen', 'Parry', 'Rowe', 'Shaw', 'Taylor', 'Walsh', 'Wright', 'Hughes', 'Bell', 'Fraser', 'MacLeod'];
+const AUSSIE_SURNAMES = ['Kelly', 'O\'Brien', 'McKay', 'Ryan', 'Murphy', 'Walsh', 'Thompson', 'Campbell', 'Hart', 'Doyle',
+  'Bennett', 'Mitchell', 'Carroll', 'Lane', 'Gibbs', 'Fisher', 'Hogan', 'Sullivan', 'Ward', 'Dunn'];
+const INDIAN_SURNAMES = ['Singh', 'Khan', 'Ram', 'Thapa', 'Gurung', 'Ahmed', 'Lal', 'Chand', 'Rai', 'Hussain', 'Das', 'Kumar',
+  'Dutt', 'Pun', 'Bahadur', 'Shah', 'Ali', 'Nath'];
+const FRENCH_SURNAMES = ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau',
+  'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'Roux', 'Fournier', 'Girard', 'Benali', 'Diallo', 'Mercier', 'Blanc'];
+const NAMES_BY_KIT = { soviet: SOVIET_SURNAMES, british: BRITISH_SURNAMES, desert: BRITISH_SURNAMES, airborne: BRITISH_SURNAMES, aussie: AUSSIE_SURNAMES, indian: INDIAN_SURNAMES, french: FRENCH_SURNAMES };
+const surnames = () => NAMES_BY_KIT[LOOK.kit] || SURNAMES;
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;

@@ -301,7 +301,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   if (MAP.sea) addSeaFront(root, rng, wrecks, hullMat);
-  if (MAP.landmarks) addSkyline(root);
+  if (MAP.landmarks === 'stalingrad') addSkyline(root);
+  if (MAP.landmarks === 'abbey') addAbbey(root, rng);
   if (MAP.bridge) addBridge(root, props, addStaticBox);
   if (MAP.gliders) addGliders(root, rng, props, addStaticBox);
   if (MAP.bunkers) {
@@ -471,4 +472,20 @@ function addSkyline(root) {
   for (const [cx, cz, h] of [[48, -196, 34], [70, -200, 30], [90, -188, 26], [104, -192, 36]]) {
     put(new THREE.CylinderGeometry(1.3, 1.9, h, 8), brick, cx, heightAt(cx, cz) + h / 2, cz);
   }
+}
+
+/** The bombed abbey on the summit: long, jagged walls of pale stone with gaping windows. */
+function addAbbey(root, rng) {
+  const M = MAP.massif, stone = lam(0xcdc5b2), dark = lam(0x3a3631);
+  const g = new THREE.Group(); g.position.set(M.x, heightAt(M.x, M.z) - 1, M.z); root.add(g);
+  const wall = (x, z, len, rot) => {
+    for (let i = 0; i < 6; i++) {
+      const h = 5 + rng() * 9, w = len / 6;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2), stone);
+      const off = (i - 2.5) * w;
+      m.position.set(x + Math.cos(rot) * off, h / 2, z - Math.sin(rot) * off); m.rotation.y = rot; g.add(m);
+      if (h > 9) { const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, 1.6, 2.1), dark); win.position.set(m.position.x, h - 3, m.position.z); win.rotation.y = rot; g.add(win); }
+    }
+  };
+  wall(0, 14, 66, 0); wall(0, -14, 66, 0); wall(-33, 0, 28, Math.PI / 2); wall(33, 0, 28, Math.PI / 2); wall(0, 0, 40, 0);
 }

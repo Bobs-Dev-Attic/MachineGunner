@@ -156,7 +156,7 @@ function start(missionIdx = lastMission, arcade = lastArcade) {
   game.reset();
   minimap.reset();
   running = true; paused = false;
-  for (const id of ['menu', 'over', 'pause', 'campaign', 'won', 'changelog', 'options']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
@@ -257,23 +257,37 @@ function showMissions(camp = shownCamp) {
     if (!locked) b.addEventListener('click', () => start(idx));
     box.appendChild(b);
   });
-  for (const id of ['menu', 'over', 'won']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'won', 'battles']) $(id).classList.add('hidden');
   $('campaign').classList.remove('hidden');
+}
+/** The historical campaigns, in the order they were fought, with progress through each. */
+function showBattles() {
+  const prog = loadProgress(), box = $('battle-list');
+  box.innerHTML = '';
+  for (const [id, C] of Object.entries(CAMPAIGNS)) {
+    if (id === 'main') continue;
+    const list = missionsOf(id), done = list.filter(({ m }) => prog.best[m.id]).length;
+    const b = document.createElement('button');
+    b.className = 'mission' + (done === list.length ? ' done' : '');
+    b.innerHTML = `<b>${C.title}</b><small>${C.place}</small><span class="meta">${list.length} missions${done ? ` &middot; ${done} won` : ''}</span>`;
+    b.addEventListener('click', () => showMissions(id));
+    box.appendChild(b);
+  }
+  for (const s of ['menu', 'over', 'won', 'campaign']) $(s).classList.add('hidden');
+  $('battles').classList.remove('hidden');
 }
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   running = false; paused = false; releasePointer();
-  for (const id of ['pause', 'over', 'won', 'campaign', 'hud', 'changelog', 'options']) $(id).classList.add('hidden');
+  for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
   game.weather.mute();
   $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));
-$('omaha-btn').addEventListener('click', () => showMissions('omaha'));
-$('stalingrad-btn').addEventListener('click', () => showMissions('stalingrad'));
-$('pegasus-btn').addEventListener('click', () => showMissions('pegasus'));
-$('bulge-btn').addEventListener('click', () => showMissions('bulge'));
-$('campaign-back').addEventListener('click', toMenu);
+$('hist-btn').addEventListener('click', showBattles);
+$('battles-back').addEventListener('click', toMenu);
+$('campaign-back').addEventListener('click', () => (shownCamp === 'main' ? toMenu() : showBattles()));
 $('next-btn').addEventListener('click', () => start(nextMission(lastMission)));
 $('won-menu-btn').addEventListener('click', () => showMissions(MISSIONS[lastMission].camp || 'main'));
 $('over-menu-btn').addEventListener('click', () => (lastMission == null ? toMenu() : showMissions(MISSIONS[lastMission].camp || 'main')));

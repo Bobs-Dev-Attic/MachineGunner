@@ -170,10 +170,14 @@ export class Game {
     // Winter kit for a winter battle (and on the snowbound forest map).
     LOOK.winter = !!(this.mission && this.mission.winter) || (!this.mission && (this.endless.map || 'fields') === 'forest');
     // British airborne kit on our side for an airborne battle (and on the canal map).
-    LOOK.airborne = !!(this.mission && this.mission.airborne) || (!this.mission && this.endless.map === 'canal');
-    // Red Army kit and names at Stalingrad; their enemy there had few snow smocks.
-    LOOK.soviet = !!(this.mission && this.mission.soviet) || (!this.mission && this.endless.map === 'ruins');
-    LOOK.smocks = !(this.mission && this.mission.smocks === false);
+    // Whose army is on each side (`kit`, `foe`): British airborne on the canal, the Red Army in
+    // Stalingrad, our own men otherwise. Their enemy at Stalingrad had few snow smocks.
+    const m = this.mission, map = m ? m.map : this.endless.map || 'fields';
+    LOOK.kit = m ? m.kit || (m.airborne ? 'airborne' : m.soviet ? 'soviet' : 'us') : map === 'canal' ? 'airborne' : map === 'ruins' ? 'soviet' : 'us';
+    LOOK.airborne = LOOK.kit === 'airborne'; LOOK.soviet = LOOK.kit === 'soviet';
+    LOOK.foe = this.missionFoe = m ? m.foe || 'german' : map === 'desert' ? 'afrika' : 'german';
+    LOOK.desert = map === 'desert';
+    LOOK.smocks = !(m && m.smocks === false);
   }
 
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
@@ -426,6 +430,8 @@ export class Game {
     if (spec.note) this.notify(spec.note, 'info');
     else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
     if (spec.supply) this.supplyDrop(spec.supply);
+    // A wave can bring a different army into the attack (`foe`).
+    if (this.mode === 'campaign') LOOK.foe = spec.foe || this.missionFoe;
     // Fire support: destroyers offshore (`naval`) or rocket launchers across the river
     // (`rockets`), for the mission or one wave.
     const camp = this.mode === 'campaign';
