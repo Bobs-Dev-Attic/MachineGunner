@@ -151,7 +151,7 @@ export class RainFX {
         // Thicker near you: uniform over the area within 24 m.
         const a = Math.random() * 6.283, d = 1.2 + Math.sqrt(Math.random()) * 18;
         const x = cam.x + Math.cos(a) * d, z = cam.z + Math.sin(a) * d;
-        const wl = waterLevel(x, z);
+        const wl = Math.max(waterLevel(x, z), this.puddleAt(x, z));
         if (wl > -Infinity) { this.addRing(x, wl + 0.02, z, 0.35); continue; }
         this.splashes.push({ x, y: heightAt(x, z) + 0.01, z, t: 0, life: 0.14 + Math.random() * 0.1, k: 0.6 + Math.random() * 0.6 });
       }
@@ -194,6 +194,16 @@ export class RainFX {
     }
     this.ring.count = m;
     this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true;
+  }
+
+  /** The surface height of the puddle at (x, z), or -Infinity if there's none there now. */
+  puddleAt(x, z) {
+    for (const p of this.puddles) {
+      if (!p.mesh.visible) continue;
+      const dx = x - p.x, dz = z - p.z, r = p.r * 0.8;   // inside the blob's ragged edge
+      if (dx * dx + dz * dz < r * r) return p.mesh.position.y;
+    }
+    return -Infinity;
   }
 
   addRing(x, y, z, size) {

@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.24.1
+- Bullets that hit a puddle throw up a spray of muddy water and set rings spreading across it, instead of kicking up dirt. Shells bursting in a puddle throw a sheet of water. Raindrops falling into puddles ring the water instead of splashing.
+
 ## 0.24.0
 - Rain on the ground: drops splash all around you, and spreading rings dimple the streams, flooded craters and puddles.
 - Puddles: as rain soaks the field, water collects in the bottoms of shell holes (the pool widens as it rises up the bowl) and in hollows and ruts near the line. They mirror the grey sky when seen low from the gun, glint where the sun or moon reflects, light up in lightning flashes, and shrink away as the ground dries after the rain. Desert sand holds little water and frozen ground none.

@@ -248,6 +248,8 @@ the sounds are made with WebAudio.
   field soaks, puddles collect in the bottoms of shell holes (widening as the water rises)
   and in hollows near the line; they mirror the sky at a low angle, catch the sun, and dry up
   again after the rain. Sand drinks most of it; frozen ground holds none.
+  Rounds and shells that land in a puddle throw up muddy water and set rings spreading
+  instead of kicking up dirt.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and

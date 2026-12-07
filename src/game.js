@@ -917,12 +917,20 @@ export class Game {
     const p = hit.point;
     const mine = !by;
     if (hit.kind === 'ground') {
-      // Rounds into a stream or a flooded shell hole throw up water, not earth.
-      const wl = waterLevel(p.x, p.z);
+      // Rounds into a stream, a flooded shell hole or a rain puddle throw up water, not earth.
+      const deep = waterLevel(p.x, p.z), pud = this.rainfx.puddleAt(p.x, p.z);
+      const wl = Math.max(deep, pud);
       if (wl > p.y - 0.05) {
         if (dir.y < -0.01) p.addScaledVector(dir, (wl - p.y) / dir.y);
         p.y = wl;
-        this.particles.splash(p, 0.7);
+        const shallow = pud > deep;
+        // A puddle is only inches deep: a lower, wider spray with mud in it, and rings spreading.
+        this.particles.splash(p, shallow ? 0.55 : 0.7);
+        if (shallow) {
+          this.particles.mud(p, _v.set(dir.x * -1.5, 1.6, dir.z * -1.5), 1);
+          this.rainfx.addRing(p.x, wl + 0.02, p.z, 0.9);
+          this.rainfx.addRing(p.x, wl + 0.02, p.z, 0.5);
+        }
         if (mine || p.distanceTo(this.playerPos) < 30) this.audio.splash(p.distanceTo(this.playerPos), this.panOf(p));
         return;
       }
@@ -1057,6 +1065,13 @@ export class Game {
       // A shell in the stream: a tall column of water.
       this.particles.splash(new THREE.Vector3(pos.x, wl, pos.z), 4.5);
       this.audio.splash(pos.distanceTo(this.playerPos), this.panOf(pos), true);
+    } else {
+      // A shell in a puddle throws a sheet of muddy water.
+      const pl = this.rainfx.puddleAt(pos.x, pos.z);
+      if (pl > pos.y - 0.3) {
+        this.particles.splash(new THREE.Vector3(pos.x, pl, pos.z), 2);
+        this.rainfx.addRing(pos.x, pl + 0.02, pos.z, 2.5);
+      }
     }
     this.particles.explosion(pos, radius > 5 ? 1.2 : 1);
     scorch(pos.x, pos.z, radius * 0.7);
