@@ -180,6 +180,34 @@ export class Game {
   cheat(name) { return this.mode === 'arcade' && !!this.opts.arcade[name]; }
 
   /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
+  /** How hard wave `w` hits. Everything ramps a little every wave; our line has guns, a rifle
+   *  squad, replacements and artillery to answer it. */
+  difficulty(w) {
+    const k = Math.max(0, w - 1);
+    const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
+    return {
+      tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
+      men: Math.round((8 + w * 5) * (1 + k * 0.06)),          // how many come on foot
+      maxAlive: Math.min(Math.round(10 + w * 2.4), 34),       // how many can be out there at once
+      gap: Math.max(0.25, 1.8 - w * 0.14),                     // seconds between men joining
+      hp: Math.min(1.7, 1 + k * 0.04),                         // better kit, more determined men
+      speed: Math.min(1.3, 1 + k * 0.02),
+      aim: Math.min(2.6, 1.1 + k * 0.14),                      // their riflemen shoot straighter
+      grenadier: Math.min(0.45, 0.12 + w * 0.028),
+      flamer: Math.min(0.3, 0.06 + (w - 2) * 0.04),
+      rush: w >= 5 ? Math.min(0.55, (w - 4) * 0.09) : 0,       // chance a spawn is a whole section together
+      smoke: Math.min(0.85, 0.4 + w * 0.04),
+      jeeps: Math.min(1 + Math.floor((w - 2) / 2), 4),
+      tanks: w >= 4 ? Math.min(1 + Math.floor((w - 4) / 3), 3) : 0,
+      mortars: w >= 3 ? Math.min(1 + Math.floor((w - 3) / 2), 4) : 0,
+      snipers: w >= 2 ? Math.min(1 + Math.floor((w - 2) / 3), 3) : 0,
+      mgnests: w >= 4 ? Math.min(1 + Math.floor((w - 4) / 3), 3) : 0,
+      dogPacks: w >= 3 ? Math.min(1 + Math.floor((w - 3) / 2), 4) : 0,
+      planeGap: Math.max(16, 42 - w * 2.2),
+      breakT: Math.max(6, 10 - w * 0.3),
+    };
+  }
+
   randomTod(w) {
     // A night once fallen usually holds for a second wave.
     if (this.weather.tod === 'night' && !this.nightHeld && Math.random() < 0.75) { this.nightHeld = true; return 'night'; }
@@ -215,7 +243,7 @@ export class Game {
     for (const t of this.teams) t.dispose();
     this.teams = [];
     for (const f of this.weather.flares) { f.active = false; f.mesh.visible = false; f.light.intensity = 0; f.bright = 0; }
-    this.won = false; this.missionWave = 0;
+    this.won = false; this.missionWave = 0; this.diff = null;
     if (this.mode === 'campaign') {
       const w0 = this.mission.waves[0];
       this.weather.fogOpt = 'auto';
@@ -362,37 +390,45 @@ export class Game {
     this.wave++;
     if (this.mode === 'campaign') this.missionWave++;
     this.inBreak = false;
-    this.toSpawn = 8 + this.wave * 5;
+    const D = this.diff = this.difficulty(this.wave);
+    this.toSpawn = D.men;
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.round(this.toSpawn * 1.35);
     this.spawnTimer = 0.5;
     // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
     this.vq = [];
-    if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 3), 3); i++) this.vq.push({ kind: 'jeep', t: 6 + Math.random() * 30 });
-    if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'tank', t: 10 + i * 25 + Math.random() * 10 });
-    if (this.wave >= 3) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 3) / 3), 3); i++) this.vq.push({ kind: 'mortar', t: 3 + i * 12 + Math.random() * 10 });
-    if (this.wave >= 2) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 2) / 4), 2); i++) this.vq.push({ kind: 'sniper', t: 6 + i * 22 + Math.random() * 12 });
-    if (this.wave >= 4) for (let i = 0; i < (this.wave >= 8 ? 2 : 1); i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 20 + Math.random() * 8 });
+    if (this.wave >= 2) for (let i = 0; i < D.jeeps; i++) this.vq.push({ kind: 'jeep', t: 6 + i * 14 + Math.random() * 20 });
+    for (let i = 0; i < D.tanks; i++) this.vq.push({ kind: 'tank', t: 10 + i * 22 + Math.random() * 10 });
+    for (let i = 0; i < D.mortars; i++) this.vq.push({ kind: 'mortar', t: 3 + i * 11 + Math.random() * 10 });
+    for (let i = 0; i < D.snipers; i++) this.vq.push({ kind: 'sniper', t: 6 + i * 20 + Math.random() * 12 });
+    for (let i = 0; i < D.mgnests; i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 18 + Math.random() * 8 });
     // Attack dogs from wave 3, more packs as the war goes on.
-    if (this.opts.dogs && this.wave >= 3) for (let i = 0; i < Math.min(1 + Math.floor((this.wave - 3) / 3), 3); i++) this.vq.push({ kind: 'dogs', t: 6 + i * 18 + Math.random() * 14 });
+    if (this.opts.dogs) for (let i = 0; i < D.dogPacks; i++) this.vq.push({ kind: 'dogs', t: 6 + i * 16 + Math.random() * 14 });
     this.planeT = this.wave >= 3 ? 14 + Math.random() * 20 : Infinity;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
     this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
     if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
-    if (this.wave >= 2 && Math.random() < 0.5) this.screenT = 4 + Math.random() * 4; // attack behind smoke
+    if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
+    // What's coming, so the player can see the war getting harder.
+    const parts = [`${this.toSpawn} men`];
+    if (D.tanks) parts.push(D.tanks === 1 ? '1 tank' : `${D.tanks} tanks`);
+    if (D.mortars) parts.push(D.mortars === 1 ? '1 mortar' : `${D.mortars} mortars`);
+    if (D.mgnests) parts.push(D.mgnests === 1 ? '1 MG team' : `${D.mgnests} MG teams`);
+    this.notify(`${D.tier}: ${parts.join(', ')}`, this.wave >= 5 ? 'warn' : 'info');
     this.audio.whistleBlow();
   }
 
   spawnEnemy(force = {}) {
     const special = force.weapon || force.medic || force.ride;
-    const grenadier = special ? false : this.wave >= 2 && Math.random() < Math.min(0.35, 0.12 + this.wave * 0.025);
+    const D = this.diff || this.difficulty(Math.max(1, this.wave));
+    const grenadier = special ? false : this.wave >= 2 && Math.random() < D.grenadier;
     const officer = !grenadier && !special && this.officerPending && Math.random() < 0.3;
     if (officer) this.officerPending = false;
     let weapon = 'rifle';
     const r = Math.random();
-    if (!grenadier && !officer && this.wave >= 2 && r < Math.min(0.22, 0.06 + (this.wave - 2) * 0.04)) weapon = 'flamer';
+    if (!grenadier && !officer && this.wave >= 2 && r < D.flamer) weapon = 'flamer';
     else if (!grenadier && r > 0.68) weapon = 'smg';
     if (force.weapon) weapon = force.weapon;
     if (force.medic) weapon = 'none';
@@ -405,8 +441,8 @@ export class Game {
       rig, grenadier, officer, alive: true,
       pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
       weapon, pers,
-      hp: THREE.MathUtils.clamp((officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5) * Math.pow(pers.build, 1.2) * pers.tough, 45, 280),
-      speed: (3.2 + Math.random() * 0.6 + this.wave * 0.08) * pers.speed * (grenadier ? 1.1 : weapon === 'flamer' ? 0.85 : 1),
+      hp: THREE.MathUtils.clamp((officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5) * Math.pow(pers.build, 1.2) * pers.tough, 45, 280) * D.hp,
+      speed: (3.2 + Math.random() * 0.6 + Math.min(this.wave, 12) * 0.06) * pers.speed * D.speed * (grenadier ? 1.1 : weapon === 'flamer' ? 0.85 : 1),
       inj: { armL: 0, armR: 0, legL: 0, legR: 0, disarmed: false }, crippled: false, bleed: 0, fear: 0,
       voiceT: 0, cried: false, getupFails: 0, spinDir: 1, crawlStep: 0,
       state: 'advance', stateT: 2 + Math.random() * 4, phase: Math.random() * 6,
@@ -1744,7 +1780,7 @@ export class Game {
     if (burst === 0) e.runTarget = this.pickRunner(e);
     if (e.runTarget && e.runTarget.alive) { this.shootRunner(e, e.runTarget); return; }
     const st = e.target;
-    let p = (0.1 + this.wave * 0.012) * THREE.MathUtils.clamp(1.2 - dist / 120, 0.15, 1.2);
+    let p = 0.1 * (this.diff ? this.diff.aim : 1) * THREE.MathUtils.clamp(1.2 - dist / 120, 0.15, 1.2);
     if (dist < 8) p = 0.65;
     if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - dist / 45, 0.08, 1) * 0.5;
     if (e.state === 'kneel' || e.prone) p *= 1.15;
@@ -1797,7 +1833,7 @@ export class Game {
 
   shootRunner(e, r) {
     const d = r.pos.distanceTo(e.pos);
-    let p = (0.14 + this.wave * 0.01) * THREE.MathUtils.clamp(1.2 - d / 120, 0.15, 1.1);
+    let p = 0.14 * (this.diff ? this.diff.aim : 1) * THREE.MathUtils.clamp(1.2 - d / 120, 0.15, 1.1);
     if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - d / 45, 0.08, 1) * 0.5;
     if (e.state === 'kneel' || e.prone) p *= 1.15;
     if (e.suppress > 1) p *= 0.4;
@@ -1830,7 +1866,7 @@ export class Game {
 
   endWave() {
     if (this.mode === 'campaign' && this.missionWave >= this.mission.waves.length) { this.missionComplete(); return; }
-    this.inBreak = true; this.breakTimer = 9;
+    this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
     if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
     this.pickConditions(this.wave + 1);
     // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.
@@ -1890,15 +1926,23 @@ export class Game {
       } else {
         this.spawnTimer -= dt;
         const alive = this.enemies.filter((e) => e.alive).length + this.dogs.filter((d) => d.alive).length;
-        const maxAlive = Math.min(8 + this.wave * 2, 26);
-        if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < maxAlive) {
-          this.spawnEnemy(); this.toSpawn--;
-          this.spawnTimer = Math.max(0.3, 1.8 - this.wave * 0.13) * (0.5 + Math.random());
+        const D = this.diff || this.difficulty(Math.max(1, this.wave));
+        if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < D.maxAlive) {
+          if (D.rush && this.toSpawn >= 4 && Math.random() < D.rush) {
+            // A section rushes together: 3-6 men from one spot, spread a little.
+            const n = Math.min(this.toSpawn, 3 + ((Math.random() * 4) | 0)), x = (Math.random() - 0.5) * 90, z = -90 - Math.random() * 20;
+            for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * 9, z: z - Math.random() * 6 });
+            this.toSpawn -= n;
+            this.spawnTimer = D.gap * (1.5 + Math.random() * 1.5);
+          } else {
+            this.spawnEnemy(); this.toSpawn--;
+            this.spawnTimer = D.gap * (0.5 + Math.random());
+          }
         }
         for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
         this.vq = this.vq.filter((q) => q.t > 0);
         this.planeT -= dt;
-        if (this.planeT <= 0) { this.planeT = 40 + Math.random() * 30; this.spawnPlane(); }
+        if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
         const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');
         // Armour and mortars won't sit out there alone once the infantry attack has failed.
         const fighting = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team).length;

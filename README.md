@@ -116,6 +116,15 @@ the sounds are made with WebAudio.
 - **Aircraft** (from wave 3) dive on a nest and strafe it; impacts walk across the ground
   toward the guns. From wave 5 some drop a bomb. Shoot them down (the gun elevates high
   enough) and they trail smoke and crash. Engines are heard with a Doppler shift.
+- **Rising difficulty**: every wave is a little harder than the last, and the wave's
+  strength is announced as it starts (for example *Heavy assault: 49 men, 1 tank,
+  2 mortars, 1 MG team*). Waves grow from 13 men to around 90 by wave 10, with more of
+  them on the field at once and arriving faster. From wave 5 whole sections of 3–6 men
+  rush together. The men get tougher and quicker and shoot straighter, there are more
+  grenadiers and flamethrowers, and there are more jeeps, tanks (up to 3), mortars (up to
+  4), sniper and MG teams, dog packs and air attacks. Enemy smoke screens come more
+  often, and the pause between waves shortens from 10 s to 6 s. The tiers are probing
+  attack, assault, heavy assault and all-out assault.
 - **Weather** changes between waves: clear, rain (streaking rain, lightning and thunder,
   a rain hiss), fog (thick haze that hides the field past a few dozen metres) and snow
   (drifting flakes, a whitened field, wind). Bad weather cuts visibility, which makes

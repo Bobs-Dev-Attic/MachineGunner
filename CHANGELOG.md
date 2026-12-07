@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.15.1
+- Difficulty ramps every wave, now that the line has a rifle squad, wider-traversing guns and replacements. More men per wave (13 at wave 1, about 90 by wave 10), more on the field at once, arriving faster; from wave 5 whole sections of 3-6 men rush together.
+- Attackers get tougher, quicker and better shots wave by wave; more grenadiers and flamethrowers.
+- More support as the war goes on: up to 4 jeeps, 3 tanks, 4 mortar teams, 3 sniper teams, 3 MG teams and 4 dog packs, and air attacks come more often. Enemy smoke screens are more frequent.
+- The break between waves shortens from 10 s to 6 s.
+- Each wave announces its strength as it starts, for example "Heavy assault: 49 men, 1 tank, 2 mortars, 1 MG team".
+
 ## 0.15.0
 - Night flares: our line keeps the field lit with flares every 5-12 s, mostly Very-pistol stars that arc out over one section of the battlefield, sometimes a parachute flare. Each catches, burns white, then dims, turns orange, sputters and fizzles out as it comes down, shedding sparks; the light on the ground and how far everyone can see follow it.
 - Up to three flares can burn at once, and each lights its own part of the field.
