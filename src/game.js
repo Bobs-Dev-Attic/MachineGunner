@@ -12,6 +12,7 @@ import { Blood } from './blood.js';
 import { WallMarks } from './marks.js';
 import { Casings } from './casings.js';
 import { BoomLights } from './boomlight.js';
+import { Searchlights } from './searchlights.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -155,6 +156,8 @@ export class Game {
     this.fovPunch = 0;
     // Light from blasts (and the fires they leave) on the ground round them, strongest at night.
     this.booms = new BoomLights(this);
+    // Searchlights on the flanks of our line, sweeping the field at night.
+    this.searchlights = new Searchlights(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -185,6 +188,7 @@ export class Game {
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear();
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
+    this.searchlights.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
   }
 
@@ -298,7 +302,7 @@ export class Game {
 
   reset() {
     this.radio.reset();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -1243,6 +1247,7 @@ export class Game {
     }
     // Soot and fragment marks on the walls and bags still standing round it.
     this.marks.blast(pos, radius);
+    this.searchlights.blast(pos, radius);
   }
 
   /** A fragment strikes a man outside the kill radius: a wound where it lands, or worse. */
@@ -2014,6 +2019,7 @@ export class Game {
     if (e.suppress > 1) p *= 0.4;
     p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
     p *= 0.45 + 0.55 * this.weather.visibility; // darkness, fog and rain spoil everyone's aim
+    if (e.dazzleUntil > this.time) p *= 0.5;      // held in a searchlight's glare
     p *= 0.75 + (1 - st.cover) * 0.7;              // a broken parapet exposes the crew
     const willHit = Math.random() < p;
     if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, st, willHit);
@@ -2438,6 +2444,7 @@ export class Game {
     }
 
     this.booms.update(dt);
+    this.searchlights.update(dt);
 
     // Physics
     this.world.step(1 / 60, dt, 4);

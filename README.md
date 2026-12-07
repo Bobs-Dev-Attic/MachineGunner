@@ -264,6 +264,10 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Searchlights**: at night two lamps on the flanks of our line sweep their beams across the
+  field, shafts of light that stand out in fog, rain and snow. A man caught in a beam is held in
+  it for a few seconds: every crew can see him, he is dazzled (his aim suffers) and he often throws
+  himself flat. A shell bursting close enough knocks a lamp out for the rest of the battle.
 - **Burning vehicles light the night**: a jeep on fire, a tank or jeep wreck in flames and the
   burning hulks on the map throw a wide, flickering orange glow over the ground round them, and a
   burnt-out wreck smoulders red for a minute or two. The three biggest and nearest fires are lit.
@@ -408,6 +412,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |
 | `src/boomlight.js` | Light from explosions, burning vehicles and wrecks, and fires; the blasts' glow on the night sky |
 | `src/tracerglow.js` | The glow of tracers at night: a streak along the path and a glowing head |
 | `src/casings.js` | Spent casings and belt links that bounce, settle and pile up round the guns |

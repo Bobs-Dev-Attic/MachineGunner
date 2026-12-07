@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.37.0
+- Searchlights. At night two big lamps on sandbagged posts, one on each flank of our line, switch on and sweep their beams slowly back and forth across the field, each reaching nearer and further in turn. The beam is a shaft of light in the night air, faint on a clear night and strong in fog, rain and snow, with a bright pool where it meets the ground. Look back at a lamp and its lens glares.
+- Caught in the beam: when the light falls on an enemy the crew hold it on him for a few seconds. All our crews can see him at any range, he is dazzled (his aim is halved), and he often throws himself flat.
+- A shell bursting close to a lamp smashes it, and it stays dark until the next battle. The lamps switch on at dusk and off at dawn.
+
 ## 0.36.0
 - Burning vehicles light up the ground at night. A jeep set on fire, a jeep or tank wreck in flames and the burning hulks left on the map each throw a wide, flickering orange glow over the ground, the wreck itself and anyone nearby; the light leaps and sags with the flames. When the flames die, the wreck smoulders a dull red for a minute or two before going dark.
 - The three biggest and nearest blazes are lit at once; when a new one flares up nearer you, the light passes to it smoothly without popping. Small fires on the ground keep their own lights. By day the glow hardly shows; at dusk it is stronger.

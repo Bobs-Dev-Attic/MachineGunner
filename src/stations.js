@@ -197,7 +197,7 @@ export class Station {
       if (!e.alive || e.isMedic || e.state === 'dragged') continue; // they leave stretcher parties alone
       if (e.team && e.team.kind === 'sniper' && e.state === 'mortarCrew' && !(e.team.revealT > 0)) continue; // a hidden sniper shows only when he fires
       const d = _v.copy(e.pos).sub(this.mount).length();
-      if (d > range) continue;
+      if (d > range && !(game.searchlights && game.searchlights.lit(e.pos))) continue; // a man in a searchlight is seen at any range
       const ly = this.localYaw(e.pos);
       if (Math.abs(ly) > YAW_ARC) continue;
       if (this.friendInLine(e.pos)) continue;
