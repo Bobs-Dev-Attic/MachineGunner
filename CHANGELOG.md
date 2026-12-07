@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.32.0
+- Muzzle flash lights up the ground at night. Every round from your gun throws a strobing orange light over the parapet and out across the field in front of you, reaching further and brighter the darker it is (some at dawn and dusk, little by day). The falloff is gentler, so it no longer just whites out the sandbags.
+- The other nests' guns light up their own sandbags, crews and the ground round them as they fire, so at night you can see where the line is shooting from. (Their lights are on at High quality only.)
+
 ## 0.31.0
 - Heat shimmer. Once the barrel is hot the air rising off it wavers: whatever you see through the column above the barrel (the field, the wire, the stream) ripples and bends, with the ripples rising. It strengthens as the barrel heats, is strongest close over the metal, and fades as the barrel cools. Part of the same post-processing pass as depth of field; off at Low quality.
 

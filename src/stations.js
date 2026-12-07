@@ -295,6 +295,8 @@ export class Station {
   update(dt) {
     const game = this.game, c = this.crew, g = this.gun;
     g.flash.visible = false;
+    const L = game.nestLights[this.idx];
+    if (L && L.intensity > 0) { L.intensity *= Math.pow(0.5, dt * 60); if (L.intensity < 0.3 || this.isPlayer) L.intensity = 0; }
     this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.burst > 0 ? 0.35 : 1));
     if (this.overheated && this.heat < 0.4) this.overheated = false;
     g.heatMat.emissive.setRGB(this.heat * 0.9, this.heat * 0.18, 0);
@@ -442,6 +444,14 @@ export class Station {
     if (this.burstLen > 15) this.plumeLoad = Math.min(1.6, (this.plumeLoad || 0) + 0.018 * (1 + this.heat));
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; game.radio.nest(this, 'hot'); }
     g.showFlash();
+    // The flash lights up the nest and the ground round it, most of all at night.
+    const L = game.nestLights[this.idx];
+    if (L && L.visible) {
+      const nk = game.nightDark();
+      g.muzzle.getWorldPosition(L.position);
+      L.intensity = (2.4 + Math.random() * 1.4) * (0.3 + nk * 2.2);
+      L.distance = 8 + nk * 22;
+    }
     this.yawObj.updateMatrixWorld(true);
     g.muzzle.getWorldPosition(_v);
     g.muzzle.getWorldQuaternion(_q);

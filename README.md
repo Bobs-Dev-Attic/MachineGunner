@@ -264,6 +264,9 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Muzzle flash at night**: each burst throws a flickering orange light over the sandbags
+  and the ground in front of the gun, reaching further the darker it is; the other nests'
+  guns light up their own pits as they fire (their lights at High quality only).
 - **Heat shimmer**: a hot barrel sets the air above it wavering: the field seen through the
   rising air ripples, more as the barrel heats and fading as it cools (High quality only).
 - **Barrel smoke**: after a long burst the hot barrel smokes: a column curls up off the

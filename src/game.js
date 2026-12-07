@@ -149,6 +149,9 @@ export class Game {
     // Explosion flash light
     this.boomLight = new THREE.PointLight(0xff9a40, 0, 40, 2);
     this.scene.add(this.boomLight);
+    // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
+    // their sandbags and the ground round them. A fixed set: the light count never changes.
+    this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
 
     this.grenadeGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5);
     this.grenadeMat = new THREE.MeshLambertMaterial({ color: 0x3a3a2a, flatShading: true });
@@ -194,6 +197,12 @@ export class Game {
     const c = _shC.addVectors(A, B).multiplyScalar(0.5); c.y += H / 2 + 0.025;
     _shZ.crossVectors(ax, _shY.set(0, 1, 0)).normalize();
     this.dof.shimBox.makeBasis(ax.multiplyScalar(half), _shY.multiplyScalar(H / 2), _shZ.multiplyScalar(W)).setPosition(c);
+  }
+
+  /** How dark it is for muzzle flashes to show up: 0 by day, some at dawn and dusk, 1 at night. */
+  nightDark() {
+    const c = this.weather.cur;
+    return Math.min(1, c.night + c.gold * 0.3 + (1 - c.night) * c.cover * 0.15);
   }
 
   /** Start a campaign mission (index into MISSIONS) or endless mode (null). */
@@ -864,7 +873,12 @@ export class Game {
 
     const g = this.gun;
     g.showFlash();
-    g.light.intensity = 7 + Math.random() * 4;
+    // At night the flash lights the parapet and throws a flicker of light over the ground ahead.
+    const nk = this.nightDark();
+    // A gentle falloff so it reaches out over the field instead of just whiting out the sandbags.
+    g.light.decay = 1;
+    g.light.intensity = (2.6 + Math.random() * 1.6) * (1 + nk * 1.8);
+    g.light.distance = 10 + nk * 26;
     g.muzzle.getWorldPosition(_v);
     this.camera.getWorldDirection(_v2);
     this.particles.muzzleSmoke(_v, _v2);
