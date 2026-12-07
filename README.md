@@ -264,6 +264,10 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Spent brass**: every round throws a casing out of the gun that tumbles, bounces with a
+  tinkle and stays where it lands; belt links drop under the gun. Over a fight the brass heaps
+  up in the pit beside each gun, the other nests' too, and slides out sideways as the pile
+  grows.
 - **Bullet holes and scorch marks**: rounds leave holes with chipped plaster, stone or paint
   round them in walls, buildings, rocks and wrecks, and tear the sacking of sandbags (yours
   too, when the enemy's fire comes in). Shells leave soot on the walls and bags round the
@@ -383,6 +387,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/casings.js` | Spent casings and belt links that bounce, settle and pile up round the guns |
 | `src/marks.js` | Bullet holes, torn sandbags and scorch marks on walls, rocks, wrecks and sandbags |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
 | `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |

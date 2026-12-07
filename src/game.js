@@ -10,6 +10,7 @@ import { RainFX } from './rainfx.js';
 import { Tracks } from './tracks.js';
 import { Blood } from './blood.js';
 import { WallMarks } from './marks.js';
+import { Casings } from './casings.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -81,6 +82,7 @@ export class Game {
     this.blood = new Blood(this);
     this.particles.onBlood = (pos, dir) => this.blood.spatter(pos, dir);
     this.marks = new WallMarks(this);
+    this.casings = new Casings(this);
     this.weather = new Weather(this);
     this.mortars = [];
     this.teams = []; // snipers and machine-gun nests
@@ -170,7 +172,7 @@ export class Game {
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear();
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
@@ -263,7 +265,7 @@ export class Game {
 
   reset() {
     this.radio.reset();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -850,8 +852,10 @@ export class Game {
     // Spent casing
     g.ejector.getWorldPosition(_v);
     this.yawObj.updateMatrixWorld();
-    _v2.set(1.5 + Math.random(), 1.2 + Math.random(), 0.3).applyQuaternion(this.yawObj.quaternion);
-    this.particles.casing(_v, _v2);
+    // Out to the right and a little back, so it falls in the pit beside the gun, not over the parapet.
+    _v2.set(0.8 + Math.random() * 0.6, 0.7 + Math.random() * 0.6, 0.35 + Math.random() * 0.3).applyQuaternion(this.yawObj.quaternion);
+    // It lands and stays: brass piles up beside the gun, belt links under it.
+    this.casings.eject(_v, _v2, true, this.shotCount % 2 === 0);
 
     // Hitscan from crosshair with spread from heat and sustained fire.
     const spread = 0.003 + this.sustained * 0.011 + this.heat * 0.012;
@@ -2089,6 +2093,7 @@ export class Game {
     this.tracks.update(dt);
     this.blood.update(dt);
     this.marks.update(dt);
+    this.casings.update(dt);
 
     // Wave flow
     if (!this.over) {

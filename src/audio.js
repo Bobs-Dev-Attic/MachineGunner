@@ -372,6 +372,12 @@ export class Audio {
     this._noise(0.6, { freq: 2200, type: 'bandpass', q: 0.7, gain: v * 0.35, decay: 0.5, pan, delay: delay + 0.03 }); // branches
   }
   /** Bullet or fragment slapping into a sandbag. */
+  /** Brass bouncing on the ground at the gun (each hop quieter). */
+  casing(hop = 1) {
+    const f = 3200 + Math.random() * 2200;
+    this._tone(f, 0.05, { type: 'triangle', gain: 0.022 / hop });
+    this._tone(f * 1.48, 0.035, { type: 'sine', gain: 0.012 / hop });
+  }
   sandbag(dist, pan) {
     const v = Math.max(0.04, 0.28 - dist / 80);
     this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / 340 });

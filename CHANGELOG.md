@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.29.0
+- Spent brass piles up round the guns. Every round throws a casing out to the right of the gun; it tumbles, bounces off the ground with a tinkle (the first hop of fresh brass sometimes trails a thread of smoke) and stays where it lands. Steel belt links drop under the gun.
+- Over a fight the brass heaps up in the pit beside each gun, the other nests' too, and slides out sideways as the pile grows. Casings vary from bright new brass to dull and smoked. A long fight's oldest are tidied away once there are a couple of thousand.
+
 ## 0.28.0
 - Arcade opens a setup screen: pick the battlefield (map, weather, time of day) for endless arcade waves, or fight any historical battle with arcade rules. Every battle is open; arcade wins keep their own best score and don't count toward campaign progress.
 - More artillery in arcade: the battery starts with 5 strikes, adds one every 4 s (up to 5), and each strike drops 16 shells instead of 8.

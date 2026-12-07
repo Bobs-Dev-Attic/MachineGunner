@@ -43,7 +43,7 @@ const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
 const YAW_ARC = 1.75; // ~100° each way: wide enough to fire across the front of the neighbouring nests
 const clamp = THREE.MathUtils.clamp;
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3();
 const usedNames = new Set();
 
 /** A surname not already in use on our line. */
@@ -446,6 +446,10 @@ export class Station {
     _d.normalize();
     const origin = _v.clone();
     if (Math.random() < 0.3) game.particles.muzzleSmoke(origin, _d);
+    // Spent brass out to the right of the gun, a link every other round.
+    g.ejector.getWorldPosition(_v2);
+    this.yawObj.getWorldQuaternion(_q);
+    game.casings.eject(_v2, _v3.set(0.8 + Math.random() * 0.6, 0.7 + Math.random() * 0.6, 0.35 + Math.random() * 0.3).applyQuaternion(_q), false, this.shot % 2 === 0);
     const hit = game.traceBullet(origin, _d);
     const end = hit ? hit.point : _v2.copy(origin).addScaledVector(_d, 250);
     if (this.shot % 3 === 0) game.spawnTracer(origin, end);
