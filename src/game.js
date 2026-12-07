@@ -14,6 +14,7 @@ import { Casings } from './casings.js';
 import { BoomLights } from './boomlight.js';
 import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
+import { EnemyArtillery } from './enemyarty.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -162,6 +163,8 @@ export class Game {
     this.searchlights = new Searchlights(this);
     // Buildings set alight by shellfire, lighting the field at night.
     this.houseFires = new HouseFires(this);
+    // The enemy's guns, shelling our line from the second wave on.
+    this.enemyArty = new EnemyArtillery(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -308,7 +311,7 @@ export class Game {
 
   reset() {
     this.radio.reset();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset();
+    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -2453,6 +2456,8 @@ export class Game {
     for (const sh of this.shells) {
       sh.t -= dt;
       if (sh.whistle && sh.t < 1.15 && !sh.whistled) { sh.whistled = true; if (sh.pos.distanceTo(this.playerPos) < 35) this.audio.mortarWhistle(); }
+      // Enemy shells coming in on our line: a rising shriek, loudest for the ones landing close.
+      if (sh.incoming && sh.t < 1.2 && !sh.whistled) { sh.whistled = true; const d = sh.pos.distanceTo(this.playerPos); if (d < 90) this.audio.shellShriek(d); }
       if (sh.t <= 0) this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
     }
     this.shells = this.shells.filter((sh) => sh.t > 0);
@@ -2466,6 +2471,7 @@ export class Game {
     this.booms.update(dt);
     this.searchlights.update(dt);
     this.houseFires.update(dt);
+    this.enemyArty.update(dt);
 
     // Physics
     this.world.step(1 / 60, dt, 4);

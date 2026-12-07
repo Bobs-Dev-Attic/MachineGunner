@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.41.0
+- Enemy artillery shells our trenches. From the second wave an enemy battery opens up on our line every 40-80 s at first, and every 25-45 s in later waves. Each shoot picks one nest, most often the one you are on, and brings down 4-10 shells.
+- You get warning: the radio calls the incoming fire and which nest it is on, and the guns thump far off a couple of seconds before each salvo lands. The first round lands wide while their observer ranges in; then the salvos walk onto the nest and the trench either side of it. Each shell coming in close is announced by a rising shriek.
+- A shell in the nest tears the sandbags apart and wounds the crew, so it pays to run to another gun when they range on yours. At night their gun flashes flicker red on the horizon. The guns lift once their own infantry gets close to our wire.
+
 ## 0.40.0
 - Bigger attacks. A wave now brings 20 men in the first wave, growing by about 6 a wave to 60 (the most in any wave, nights included). They come on in groups of 10–15 men from one part of the field, a new group every 5–14 s (sooner in later waves), and many more can be on the field at once.
 - Aircraft hit harder. From wave 3 most aircraft carry a stick of 2–4 bombs, dropped one after another to straddle the nest they attack. Their strafing runs walk through the nest, hitting the crew and tearing up the sandbags. A plane that survives its run banks round over our lines and comes back for a second pass from behind.

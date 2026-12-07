@@ -122,6 +122,12 @@ the sounds are made with WebAudio.
   a second pass from behind. The other nests fire back with tracers; hit planes trail smoke,
   then burn and wallow, and a badly damaged one dumps its bombs and flees. Shoot them down
   (the gun elevates high enough) and they crash. Engines are heard with a Doppler shift.
+- **Enemy artillery** (from wave 2): every minute or so (more often later) an enemy battery
+  shells our line. It picks a nest, most often yours: you hear its guns thump far off, the radio
+  warns which nest is being shelled, and the first rounds land wide while they range in. Then
+  the salvos walk onto the nest and the trench beside it, each shell announced by a rising
+  shriek. Get off that gun, or ride it out behind the sandbags. At night their gun flashes
+  flicker on the horizon. The guns lift once their own infantry is close to our wire.
 - **Rising difficulty**: every wave is a little harder than the last, and the wave's
   strength is announced as it starts (for example *Heavy assault: 61 men, 1 tank,
   2 mortars, 1 MG team*). Waves bring 20 men at first and grow to 60 by wave 8, and they
@@ -426,6 +432,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
 | `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |
 | `src/boomlight.js` | Light from explosions, burning vehicles and wrecks, and fires; the blasts' glow on the night sky |

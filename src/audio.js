@@ -251,6 +251,12 @@ export class Audio {
     const v = Math.max(0.06, 0.5 - dist / 200);
     for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / 340 });
   }
+  /** A shell coming in: a tearing shriek that drops in pitch, louder the nearer it will land. */
+  shellShriek(dist = 30) {
+    const v = Math.max(0.03, 0.14 - dist / 700);
+    this._tone(1500, 1.15, { type: 'sawtooth', gain: v * 0.35, slide: -950 });
+    this._noise(1.1, { freq: 1800, q: 2, type: 'bandpass', gain: v, attack: 0.6, decay: 1.0 });
+  }
   bombWhistle() { this._tone(1300, 1.4, { type: 'sine', gain: 0.07, slide: -800 }); }
 
   /**
