@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.36.0
+- Burning vehicles light up the ground at night. A jeep set on fire, a jeep or tank wreck in flames and the burning hulks left on the map each throw a wide, flickering orange glow over the ground, the wreck itself and anyone nearby; the light leaps and sags with the flames. When the flames die, the wreck smoulders a dull red for a minute or two before going dark.
+- The three biggest and nearest blazes are lit at once; when a new one flares up nearer you, the light passes to it smoothly without popping. Small fires on the ground keep their own lights. By day the glow hardly shows; at dusk it is stronger.
+- On Low quality one burning vehicle is lit.
+
 ## 0.35.0
 - Flares light up the battlefield more. Each burning flare now hangs in a wide halo of light in the night air, seen from far off and through fog and smoke; it is white while the flare burns well and turns orange as it dies.
 - While flares burn, the night haze and horizon turn a pale grey and the whole field brightens a little, so the land far out no longer sinks into black.

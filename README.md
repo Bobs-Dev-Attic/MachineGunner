@@ -264,6 +264,9 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Burning vehicles light the night**: a jeep on fire, a tank or jeep wreck in flames and the
+  burning hulks on the map throw a wide, flickering orange glow over the ground round them, and a
+  burnt-out wreck smoulders red for a minute or two. The three biggest and nearest fires are lit.
 - **Flares over the battlefield**: a burning flare hangs in a soft halo of light that shows
   through fog and smoke, and the night haze turns pale under it. Parachute flares swing
   under a canopy, so the light rocks to and fro across the field. Men caught in the open
@@ -405,7 +408,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
-| `src/boomlight.js` | Light from explosions and the fires they leave, and their glow on the night sky |
+| `src/boomlight.js` | Light from explosions, burning vehicles and wrecks, and fires; the blasts' glow on the night sky |
 | `src/tracerglow.js` | The glow of tracers at night: a streak along the path and a glowing head |
 | `src/casings.js` | Spent casings and belt links that bounce, settle and pile up round the guns |
 | `src/marks.js` | Bullet holes, torn sandbags and scorch marks on walls, rocks, wrecks and sandbags |
