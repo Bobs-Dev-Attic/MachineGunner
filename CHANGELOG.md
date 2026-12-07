@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.17.0
+- New historical campaign: Omaha Beach, four missions in Normandy from 6 to 8 June 1944. Easy Red: The Crest, Colleville, The Hedgerows (Formigny) and Pointe du Hoc, with dated orders for every wave and an epilogue. Opens from its own button on the home page.
+- New map, Omaha Bluffs: the line holds the crest of the bluff. Behind it the ground drops to the beach, with obstacles, burning landing craft, and ships and barrage balloons offshore. Captured concrete bunkers stand on the crest. Also playable in endless mode.
+- Naval gunfire: in most Omaha missions, destroyers fire a four-shell salvo about every half minute on tanks and men well out in the field.
+- Pointe du Hoc: cut off on the headland with artillery rationed, until a landing craft brings in food, ammunition and reinforcements.
+
 ## 0.16.0
 - New historical campaign: Battle of the Bulge, six missions in the Ardennes from 16 to 26 December 1944. The Losheim Gap, Lanzerath Ridge, The Twin Villages, St. Vith, Bastogne: The Perimeter and Christmas Day, each with its own map, weather, time of day and strength, unlocked in turn. Opens from its own button on the home page.
 - Dated orders open each wave ("05:30, 16 December: the barrage lifts...").

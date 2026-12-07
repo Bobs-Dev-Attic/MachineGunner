@@ -171,6 +171,12 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+- **Omaha Beach**: a historical campaign of four missions, Normandy, 6-8 June 1944: Easy
+  Red: The Crest, Colleville, The Hedgerows (Formigny) and Pointe du Hoc. It has its own map,
+  **Omaha Bluffs**: the line is on the crest, and behind it the bluff drops to a beach of
+  obstacles and burning landing craft, with the fleet and its barrage balloons offshore. In
+  most missions destroyers fire salvos on enemy tanks and men out in the field. On Pointe du
+  Hoc artillery is rationed until a landing craft brings in supplies.
 - **Battle of the Bulge**: a historical campaign of six missions in the Ardennes,
   16-26 December 1944, unlocked in turn: The Losheim Gap, Lanzerath Ridge, The Twin
   Villages (Krinkelt-Rocherath), St. Vith, Bastogne: The Perimeter and Christmas Day.
@@ -178,7 +184,8 @@ the sounds are made with WebAudio.
   each wave. The first mission starts with an opening barrage along the line; at Bastogne
   artillery is rationed (no extra strike between waves) until supplies are dropped by
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
-  **Endless** mode uses the map, weather, time of day and fog set on the **Options** page.
+  **Endless** mode uses the map (Omaha Bluffs included), weather, time of day and fog set on
+  the **Options** page.
 - **Arcade** mode: endless waves with the gun's limits taken off: endless ammo, no
   overheating, quick belt changes, artillery every 8 s, unlimited flares and health that
   regenerates. Each can be switched off on the Options page. Arcade keeps its own best score.
@@ -313,9 +320,9 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `src/campaign.js` | Campaigns (main and Battle of the Bulge), their missions and saved progress |
+| `src/campaign.js` | Campaigns (main, Omaha Beach and Battle of the Bulge), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

@@ -269,6 +269,7 @@ function toMenu() {
   $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));
+$('omaha-btn').addEventListener('click', () => showMissions('omaha'));
 $('bulge-btn').addEventListener('click', () => showMissions('bulge'));
 $('campaign-back').addEventListener('click', toMenu);
 $('next-btn').addEventListener('click', () => start(nextMission(lastMission)));

@@ -240,7 +240,7 @@ export class Game {
     for (const v of [...(this.vehicles || []), ...(this.planes || [])]) v.dispose();
     for (const b of this.bombs || []) this.scene.remove(b.mesh);
     this.vehicles = []; this.planes = []; this.bombs = []; this.wreckProps = [];
-    this.vq = []; this.planeT = Infinity; this.medicT = 4; this.armourHint = false;
+    this.vq = []; this.planeT = Infinity; this.navalT = Infinity; this.navalHint = false; this.medicT = 4; this.armourHint = false;
     for (const t of this.mortars || []) this.scene.remove(t.tube);
     this.mortars = [];
     for (const t of this.teams) t.dispose();
@@ -416,7 +416,10 @@ export class Game {
     this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
     if (spec.note) this.notify(spec.note, 'info');
     else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
-    if (spec.supply) this.supplyDrop();
+    if (spec.supply) this.supplyDrop(spec.supply);
+    // Destroyers offshore fire on what they can see (`naval`, for the mission or one wave).
+    const naval = this.mode === 'campaign' && (spec.naval ?? this.mission.naval);
+    this.navalT = naval ? 10 + Math.random() * 8 : Infinity;
     if (this.mode === 'campaign' && this.missionWave === 1 && this.mission.barrage) this.openingBarrage();
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
     if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
@@ -429,18 +432,34 @@ export class Game {
     this.audio.whistleBlow();
   }
 
-  /** Supplies by parachute: shells for the guns, flares and medical kit. */
-  supplyDrop() {
+  /** Supplies by parachute (or, with `kind` 'sea', by landing craft): shells for the guns, flares and medical kit. */
+  supplyDrop(kind) {
     this.arty += 3; this.weather.flareStock += 3;
     this.health = Math.min(100, this.health + 30);
     for (const st of this.stations) if (st.crew.alive) st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 40);
-    this.hud.banner('SUPPLY DROP', 2.4);
-    this.notify('Supplies dropped: 3 artillery strikes, flares and medical kit', 'good');
+    const sea = kind === 'sea';
+    this.hud.banner(sea ? 'RESUPPLY' : 'SUPPLY DROP', 2.4);
+    this.notify(`Supplies ${sea ? 'landed' : 'dropped'}: 3 artillery strikes, flares and medical kit`, 'good');
+    if (sea) return;
     // Parachuted bundles drifting down behind the line.
     for (let i = 0; i < 8; i++) {
       const x = (Math.random() - 0.5) * 90, z = 8 + Math.random() * 25;
       this.particles.haze.spawn({ x, y: 30 + Math.random() * 15, z }, { x: 0, y: -2.5, z: 0 }, 0.6, 0xe8e2d0, 8);
     }
+  }
+
+  /** A destroyer's salvo: a few heavy shells on a tank or a knot of men well out in the field. */
+  navalSalvo() {
+    const far = this.enemies.filter((e) => e.alive && !e.isMedic && e.pos.z < -40);
+    const tanks = this.vehicles.filter((v) => v.alive && v.kind === 'tank' && v.pos.z < -35);
+    if (!far.length && !tanks.length) return false;
+    const tgt = tanks.length ? tanks[(Math.random() * tanks.length) | 0].pos : far[(Math.random() * far.length) | 0].pos;
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 10, 0, Math.min(-30, tgt.z + (Math.random() - 0.5) * 10));
+      this.shells.push({ pos: p, t: 1.6 + i * 0.22 + Math.random() * 0.15, r: 6.5, p: 12, friendly: true });
+    }
+    if (!this.navalHint) { this.navalHint = true; this.notify('Naval gunfire: the destroyers are shooting for you', 'good'); }
+    return true;
   }
 
   /** The opening bombardment: shells walk along our line before the infantry comes. */
@@ -1978,6 +1997,7 @@ export class Game {
         }
         for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
         this.vq = this.vq.filter((q) => q.t > 0);
+        if ((this.navalT -= dt) <= 0) this.navalT = this.navalSalvo() ? 22 + Math.random() * 14 : 4;
         this.planeT -= dt;
         if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
         const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');

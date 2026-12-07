@@ -6,10 +6,17 @@
 // set: `winter` (snow smocks and winter kit), `barrage` (an opening bombardment of our line),
 // `artyRation` (no new artillery each wave: it comes only with a supply drop), `mods` (fixed
 // enemy numbers that override the usual per-wave ramp, see Game.difficulty), and per wave a
-// `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care).
+// `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care;
+// 'sea' brings the same by landing craft). `naval` (mission or wave): destroyers offshore fire
+// salvos on enemies and tanks out in the field.
 
 export const CAMPAIGNS = {
   main: { title: 'CAMPAIGN' },
+  omaha: {
+    title: 'OMAHA BEACH', place: 'Normandy · 6–8 June 1944',
+    intro: 'D-Day. The first waves were pinned on the sand below the bluffs for hours; by mid-morning small groups had climbed between the strongpoints. Now they have to hold the crest, and the villages and hedgerows beyond it, against the counterattacks, with the navy behind them.',
+    epilogue: 'By 8 June the beachhead was secure. Omaha had joined up with the British at Gold, the Rangers on Pointe du Hoc had been relieved, and the fight moved inland into the hedgerows.',
+  },
   bulge: {
     title: 'BATTLE OF THE BULGE', place: 'Ardennes · 16–26 December 1944',
     intro: 'Before dawn on 16 December 1944 a surprise offensive breaks over the thinly held, snowbound Ardennes. Hold the line from the first barrage to the relief of Bastogne.',
@@ -42,6 +49,52 @@ export const MISSIONS = [
     id: 'hill', map: 'hill', title: 'Hill 112', place: 'Normandy · July 1944', level: 5,
     brief: 'A shell-torn hilltop everyone wants. Everything they have will come up that slope.',
     waves: [{ w: 'clear', tod: 'dawn' }, { w: 'wind' }, { w: 'rain' }, { w: 'storm', night: true }, { w: 'fog' }, { w: 'clear', tod: 'dusk' }],
+  },
+
+  // ---- Omaha Beach
+  {
+    id: 'easyred', camp: 'omaha', map: 'bluffs', title: 'Easy Red: The Crest', place: '6 June 1944', level: 1,
+    mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, mgnests: 1 },
+    brief: 'The first wave hit the beach at 06:30. By nine a handful of men had climbed the bluff between two strongpoints. You hold the crest above Easy Red, with the beach and the burning landing craft behind you. Keep the way up open for everyone still below.',
+    waves: [
+      { w: 'wind', note: '09:00, 6 June: on top of the bluff at last. Grenadiers counterattack out of the hedgerows.' },
+      { w: 'clear', naval: true, note: '10:30: destroyers come in close to the beach and fire over your heads.' },
+      { w: 'clear', naval: true, note: '13:00: the draw below is open and men pour up it. Hold the crest.', mods: { mortars: 2 } },
+    ],
+  },
+  {
+    id: 'colleville', camp: 'omaha', map: 'town', title: 'Colleville', place: 'Colleville-sur-Mer · 6 June 1944', level: 2,
+    naval: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0 },
+    brief: 'A church tower and a cluster of stone houses a mile inland. A company has fought its way into the village; the defenders come back street by street, with mortars ranged on every crossroads. Hold until dark.',
+    waves: [
+      { w: 'clear', note: 'Noon, 6 June: into the village. Grenadiers in the houses beyond the church.' },
+      { w: 'wind', note: 'Afternoon: a counterattack from the south.', mods: { mortars: 2 } },
+      { w: 'clear', tod: 'dusk', note: 'Evening: they try to cut the road back to the beach.', mods: { mgnests: 2 } },
+      { w: 'clear', night: true, naval: false, note: 'Night: infiltrators in the dark. Flares up.' },
+    ],
+  },
+  {
+    id: 'formigny', camp: 'omaha', map: 'fields', title: 'The Hedgerows', place: 'Formigny · 7 June 1944', level: 3,
+    mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0, tanks: 1 },
+    brief: 'D+1. Out of the beachhead and into the bocage: small fields boxed in by earth banks and thick hedges, where every lane can hide a gun. Assault guns come down the lanes with the infantry.',
+    waves: [
+      { w: 'fog', tod: 'dawn', note: 'Dawn, 7 June: mist over the hedgerows. Movement in the next field.' },
+      { w: 'clear', note: 'Morning: assault guns on the lane.', mods: { tanks: 2 } },
+      { w: 'rain', note: 'Afternoon: rain, and a counterattack from the south.' },
+      { w: 'clear', tod: 'dusk', note: 'Evening: one more push before dark.', mods: { tanks: 2, mortars: 3 } },
+    ],
+  },
+  {
+    id: 'pointeduhoc', camp: 'omaha', map: 'bluffs', title: 'Pointe du Hoc', place: '6–8 June 1944', level: 4,
+    naval: true, artyRation: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, rush: 0.5, smg: 0.4 },
+    brief: 'West of Omaha, Rangers climbed a hundred-foot cliff on ropes and ladders and found the guns moved inland. Now they are cut off on the headland, short of ammunition, with the sea at their backs. The destroyers offshore are their artillery. Hold until relieved.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: 'Evening, 6 June: the first counterattack hits the perimeter.' },
+      { w: 'clear', night: true, note: 'Night: they come in the dark, again and again before dawn.' },
+      { w: 'fog', tod: 'dawn', supply: 'sea', note: '7 June: a landing craft gets in under the cliff with food, ammunition and reinforcements.' },
+      { w: 'clear', night: true, note: 'Night, 7 June: another night on the point.' },
+      { w: 'clear', tod: 'dawn', note: '8 June: the relief force is coming along the coast road. Hold on.' },
+    ],
   },
 
   // ---- Battle of the Bulge

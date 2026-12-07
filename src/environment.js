@@ -118,7 +118,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   const steel = lam(0x3d3b37);
   const beamGeo = new THREE.BoxGeometry(0.16, 2.2, 0.16);
   for (let i = 0; i < MAP.hedgehogs; i++) {
-    const x = (rng() - 0.5) * 120, z = -20 - rng() * 120;
+    // On the bluffs map they stand where they were meant to: on the beach below.
+    const x = MAP.sea ? (rng() - 0.5) * 250 : (rng() - 0.5) * 120, z = MAP.sea ? 39 + rng() * 9 : -20 - rng() * 120;
     const g = new THREE.Group();
     for (const [rx, rz] of [[0, 0.95], [0, -0.95], [0.95, 0]]) {
       const b = new THREE.Mesh(beamGeo, steel);
@@ -293,6 +294,22 @@ export function createEnvironment(scene, world, groundMaterial) {
     wrecks.push(new THREE.Vector3(wx + 0.3, g.position.y + 1.9, wz - 0.3));
   }
 
+  if (MAP.sea) addSeaFront(root, rng, wrecks, hullMat);
+  if (MAP.bunkers) {
+    // Captured concrete strongpoints on the crest either side of the line.
+    const conc = lam(0x8d8a80), dark = lam(0x1d1c1a);
+    for (const [bx, bz, ry] of [[-50, 9, 0.25], [52, 7, -0.2], [-88, 14, 0.4]]) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 5), conc); body.position.y = 1; g.add(body);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.5, 5.6), conc); roof.position.y = 2.5; g.add(roof);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.2), dark); slit.position.set(0, 1.7, -2.52); g.add(slit);
+      g.position.set(bx, heightAt(bx, bz) - 0.6, bz); g.rotation.y = ry;
+      root.add(g); g.updateMatrixWorld(true);
+      for (const c of g.children) props.push(c);
+      addStaticBox({ x: bx, y: g.position.y + 1.3, z: bz }, { x: 3.2, y: 1.5, z: 2.7 }, new THREE.Quaternion().setFromEuler(g.rotation));
+    }
+  }
+
   return {
     root, bodies, props, wrecks, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
     update(t, wind = 1) {
@@ -318,4 +335,47 @@ export function createEnvironment(scene, world, groundMaterial) {
       });
     },
   };
+}
+
+/**
+ * The sea behind the bluffs: water out to the horizon, landing craft burning at the waterline,
+ * and the fleet offshore with barrage balloons over it. Scenery only, nothing here is shot at.
+ */
+function addSeaFront(root, rng, wrecks, hullMat) {
+  const { level, z: z0 } = MAP.sea;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 900), new THREE.MeshLambertMaterial({ color: 0x4d6266 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, level, z0 + 440);
+  root.add(sea);
+  // Landing craft wrecked at the water's edge; some still burn.
+  const ramp = lam(0x55574d);
+  for (let i = 0; i < 7; i++) {
+    const x = (rng() - 0.5) * 230, z = 44 + rng() * 5;
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 10), hullMat); hull.position.y = 0.6; g.add(hull);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.7, 0.2), ramp); r.position.set(0, 0.2, -5.4); r.rotation.x = -1.1; g.add(r);
+    g.position.set(x, level - 0.3, z); g.rotation.set(0, Math.PI + (rng() - 0.5) * 0.8, (rng() - 0.5) * 0.25);
+    root.add(g);
+    if (rng() < 0.5) wrecks.push(new THREE.Vector3(x, level + 1.4, z));
+  }
+  // The fleet: transports and destroyers, barrage balloons on cables above them.
+  const grey = lam(0x5b6064), deck = lam(0x45494b), balloon = lam(0xa3a69c);
+  const cable = new THREE.LineBasicMaterial({ color: 0x3a3a3a, transparent: true, opacity: 0.5 });
+  for (let i = 0; i < 14; i++) {
+    const big = rng() < 0.4, L = big ? 120 : 80 + rng() * 30;
+    const x = (rng() - 0.5) * 900, z = z0 + 160 + rng() * 380;
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(L * 0.12, 4, L), grey); hull.position.y = 1; g.add(hull);
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(L * 0.08, big ? 8 : 6, L * 0.22), deck); sup.position.set(0, big ? 6 : 5, -L * 0.08); g.add(sup);
+    for (let f = 0; f < (big ? 1 : 2); f++) {
+      const fun = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, 5, 6), deck); fun.position.set(0, 7, L * 0.1 + f * 7); g.add(fun);
+    }
+    g.position.set(x, level, z); g.rotation.y = Math.PI / 2 + (rng() - 0.5) * 0.4;
+    root.add(g);
+    if (rng() < 0.6) {
+      const by = level + 45 + rng() * 25;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), balloon); b.scale.set(3, 3, 7);
+      b.position.set(x + 6, by, z); root.add(b);
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, level + 6, z), new THREE.Vector3(x + 6, by - 2, z)]), cable));
+    }
+  }
 }

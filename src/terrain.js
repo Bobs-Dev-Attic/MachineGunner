@@ -62,6 +62,17 @@ export const MAPS = {
     weather: ['rain', 'fog', 'clear', 'wind'],
     water: { streams: [], ponds: 0.4 }, // flooded shell holes
   },
+  bluffs: {
+    name: 'Omaha Bluffs', seed: 1906, craters: 48, amp: 0.8, dunes: 0,
+    palette: [0x667640, 0x7a7448, 0x4c4130],
+    trees: { n: 60, kind: 'broadleaf', field: 0.15, fallen: 0.35 }, hedgehogs: 46, houses: 'farm', rocks: 12,
+    wrecks: [[-36, -74, 0.7, 0.1], [30, -52, -1.1, -0.06]],
+    weather: ['wind', 'clear', 'fog', 'rain'],
+    // The line is on the crest: behind it the bluff drops to the beach, the sea and the fleet.
+    // `bluff` is the height of the sand below; the obstacles stand on the beach (environment.js).
+    bluff: -13, sea: { level: -13.3, z: 44 }, bunkers: true,
+    water: { streams: [], ponds: 0.3 },
+  },
 };
 export let MAP = MAPS.fields;
 export const craters = [];
@@ -145,6 +156,13 @@ function baseHeight(x, z) {
   // Distant ridges framing the battlefield.
   h += Math.max(0, Math.abs(x) - 70) * 0.25;
   h += Math.max(0, -z - 165) * 0.3;
+  // The bluff: from an uneven crest behind our line the ground falls away to the beach.
+  if (MAP.bluff) {
+    const crest = 21 + Math.sin(x * 0.05) * 2.5 + Math.sin(x * 0.13 + 1) * 1.2;
+    let s = Math.min(1, Math.max(0, (z - crest) / 17));
+    s = s * s * (3 - 2 * s);
+    if (s > 0) h = h * (1 - s) + (MAP.bluff - Math.max(0, z - 40) * 0.05 + Math.sin(x * 0.3 + z * 0.2) * 0.4 * (1 - s)) * s;
+  }
   for (const c of craters) {
     const dx = x - c.x, dz = z - c.z;
     const q = (dx * dx + dz * dz) / (c.r * c.r);
@@ -156,6 +174,7 @@ function baseHeight(x, z) {
   return h;
 }
 
+const SAND = new THREE.Color(0xb3a37a), BARE = new THREE.Color(0x7d6b4c);
 let terrainGeo = null;
 const T = { minX: -140, maxX: 140, minZ: -230, maxZ: 50, es: 2.5 };
 
@@ -186,6 +205,8 @@ export function createTerrain(scene, world, groundMaterial) {
         }
         tmp.copy(c1).lerp(c2, Math.min(1, r() * 0.6 + (cz < -10 && cz > -150 ? 0.25 : 0)));
         tmp.lerp(c3, Math.min(1, mud));
+        // Sand down on the beach, bare earth on the face of the bluff.
+        if (MAP.bluff && cz > 18) tmp.lerp(cy < MAP.bluff + 1.2 ? SAND : BARE, Math.min(1, (cz - 18) / 10));
         tmp.offsetHSL(0, 0, (r() - 0.5) * 0.04);
         for (let k = 0; k < 3; k++) colors.push(tmp.r, tmp.g, tmp.b);
       }
