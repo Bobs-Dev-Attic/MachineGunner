@@ -774,16 +774,20 @@ export class Tank extends GroundVehicle {
 
 // ======================================================================== plane
 export class Plane {
-  constructor(game, target, bomb) {
-    this.game = game; this.kind = 'plane'; this.target = target; this.bomb = bomb;
+  /** `bombs`: how many bombs it carries (0: guns only). */
+  constructor(game, target, bombs) {
+    this.game = game; this.kind = 'plane'; this.target = target; this.bombs = bombs === true ? 2 : bombs | 0;
     this.alive = true; this.done = false; this.falling = false;
-    this.hp = 90; this.radius = 6.5;
+    this.hp = 90; this.maxHp = 90; this.radius = 6.5;
+    this.luck = 0.6 + Math.random() * 0.9;   // how hard it is for the ground fire to hit (some get lucky)
     this.hitMeshes = [];
     const side = (Math.random() - 0.5) * 50;
     this.pos = new THREE.Vector3(target.pos.x + side, 60, -330);
     this.vel = new THREE.Vector3(0, 0, 62);
+    this.dir = 1;            // +1: coming in from the enemy side; -1: the return pass from behind our line
+    this.pass = 1; this.phase = 'run';
     this.strafeX = (Math.random() - 0.5) * 3;
-    this.gunT = 0; this.gunSnd = 0; this.bombDropped = false; this.roll = 0; this.smokeT = 0; this.hitT = new Map();
+    this.gunT = 0; this.gunSnd = 0; this.stickT = 0; this.dropping = 0; this.roll = 0; this.smokeT = 0; this.hitT = new Map(); this.aaT = 0;
     const G = this.group = new THREE.Group();
     G.rotation.order = 'YXZ';
     const skin = lam(0x5e6653), belly = lam(0x8c938a), dark = lam(0x262624);
@@ -794,6 +798,13 @@ export class Plane {
     box(3.4, 0.1, 0.9, skin, 0, 0.1, -3.2, G, 'wing', this);
     box(0.1, 1.2, 1.0, skin, 0, 0.65, -3.3, G, 'wing', this);
     box(0.6, 0.45, 1.3, dark, 0, 0.55, 0.6, G);  // canopy
+    // Bombs slung under the wings and belly, released one by one.
+    this.bombMeshes = [];
+    for (let b = 0; b < this.bombs; b++) {
+      const x = [0, -1.6, 1.6, -2.6][b % 4];
+      const m = cyl(0.16, 0.16, 1.0, 6, dark, x, -0.6, 0.7, G); m.rotation.x = Math.PI / 2;
+      this.bombMeshes.push(m);
+    }
     this.prop = new THREE.Group(); this.prop.position.set(0, 0, 4.4); G.add(this.prop);
     for (let i = 0; i < 3; i++) { const b = box(0.12, 1.5, 0.05, dark, 0, 0, 0, this.prop); b.rotation.z = (i / 3) * Math.PI * 2; b.geometry.translate(0, 0.75, 0); }
     this.guns = [new THREE.Object3D(), new THREE.Object3D()];
@@ -803,51 +814,79 @@ export class Plane {
     game.scene.add(G);
   }
 
+  get damaged() { return this.hp < this.maxHp * 0.65; }
+  get crippled() { return this.hp < this.maxHp * 0.33; }
+
   update(dt) {
     const g = this.game, p = this.pos, v = this.vel;
     const tz = this.target.pos.z, tx = this.target.pos.x + this.strafeX;
-    if (!this.falling) {
-      // Cruise in, dive onto the nest, strafe, then climb away over our lines.
+    const dir = this.dir, s = (p.z - tz) * dir;   // along the run: negative short of the nest
+    if (!this.falling && this.phase === 'turn') {
+      // A climbing bank round over our rear areas, to come back for another pass.
+      const a = this.turnRate * this.turnSign * dt, c = Math.cos(a), sn = Math.sin(a);
+      const vx = v.x * c - v.z * sn, vz = v.x * sn + v.z * c; v.x = vx; v.z = vz;
+      v.y = clamp((66 - p.y) * 1.2, -10, 14);
+      this.roll = THREE.MathUtils.lerp(this.roll, -this.turnSign * 0.85, dt * 2);
+      if (v.z * this.dir < -50) { this.dir = -this.dir; this.phase = 'run'; this.pass++; this.hitT.clear(); this.strafeX = (Math.random() - 0.5) * 3; }
+    } else if (!this.falling) {
+      // Cruise in, dive onto the nest, strafe, then climb away.
       let wantY;
-      if (p.z < tz - 170) wantY = 60;
-      else if (p.z < tz - 80) wantY = THREE.MathUtils.lerp(60, 13, (p.z - (tz - 170)) / 90);
-      else if (p.z < tz + 5) wantY = 13;
-      else wantY = 13 + (p.z - tz - 5) * 0.5;
+      if (s < -170) wantY = 60;
+      else if (s < -80) wantY = THREE.MathUtils.lerp(60, 13, (s + 170) / 90);
+      else if (s < 5) wantY = 13;
+      else wantY = 13 + (s - 5) * 0.5;
+      if (this.crippled) wantY = Math.max(wantY, 22);   // badly hit: it won't press the attack low
       v.y = clamp((wantY - p.y) * 1.6, -26, 22);
-      v.x = p.z < tz - 30 ? clamp((tx - p.x) * 0.6, -10, 10) : v.x * 0.98;
-      v.z = 62;
-      this.roll = -v.x * 0.06 + Math.sin(g.time * 1.3) * 0.04;
-      // Wing guns: impacts walk along the ground ahead of the plane, across the nest.
-      const head = p.z + 42;
-      if (head > tz - 48 && head < tz + 10) {
-        this.gunT += dt * 32;
+      v.x = s < -30 ? clamp((tx - p.x) * 0.6, -30, 30) : v.x * 0.98;
+      v.z = Math.sqrt(Math.max(0, 62 * 62 - v.x * v.x)) * dir;
+      this.roll = -v.x * dir * 0.03 + Math.sin(g.time * 1.3) * 0.04;
+      // Wing guns: impacts walk along the ground ahead of the plane, across the nest and the men
+      // in it; the sandbags are torn up as the burst goes through.
+      const head = p.z + 42 * dir, hs = (head - tz) * dir;
+      if (hs > -48 && hs < 10 && !this.crippled) {
+        this.gunT += dt * 34;
         while (this.gunT >= 1) {
           this.gunT--;
           const gi = Math.random() < 0.5 ? 0 : 1;
           const ix = p.x + (gi ? 1.3 : -1.3) + (Math.random() - 0.5) * 1.6, iz = head + (Math.random() - 0.5) * 4;
           const ip = new THREE.Vector3(ix, heightAt(ix, iz) + 0.05, iz);
           g.particles.dirt(ip);
-          if (Math.random() < 0.15) { this.guns[gi].getWorldPosition(_v); g.spawnTracer(_v, ip); }
+          if (Math.random() < 0.18) { this.guns[gi].getWorldPosition(_v); g.spawnTracer(_v, ip, true); }
           for (const st of g.stations) {
-            if (Math.hypot(st.pos.x - ix, st.pos.z - iz) < 2.4) {
+            const d = Math.hypot(st.pos.x - ix, st.pos.z - iz);
+            if (d < 2.8) {
               const last = this.hitT.get(st) || 0;
-              if (g.time - last > 0.12) { this.hitT.set(st, g.time); g.hitStation(st, 6); }
-            }
+              if (g.time - last > 0.1) { this.hitT.set(st, g.time); g.hitStation(st, 8); }
+            } else if (d < 4.5 && Math.random() < 0.3 && g.bagHit) g.bagHit(st, 1, p);
           }
         }
         this.gunSnd -= dt;
         if (this.gunSnd <= 0) { this.gunSnd = 0.13; g.audio.planeGuns(p.distanceTo(g.playerPos), g.panOf(p)); }
       }
-      // Bomb release: thrown forward, timed to land on the nest.
-      if (this.bomb && !this.bombDropped) {
+      // Bombs: a stick released one after another, timed to straddle the nest.
+      if (this.bombs > 0 && !this.dropping) {
         const fall = Math.sqrt(2 * Math.max(1, p.y - heightAt(p.x, p.z)) / 9.8);
-        if (p.z + v.z * fall >= tz - 2 + (Math.random() - 0.5) * 6) {
-          this.bombDropped = true;
-          g.dropBomb(p.clone().add(_v.set(0, -0.7, 0.5)), v.clone());
+        const lead = (this.bombs - 1) * 0.07 * 62;   // the stick is centred on the nest
+        if (this.crippled && s < -20) { this.dropping = this.bombs; this.stickT = 0; this.jettison = true; }
+        else if (Math.abs(p.x - tx) < 4 && s + 62 * fall >= -2 - lead + (Math.random() - 0.5) * 6) { this.dropping = this.bombs; this.stickT = 0; v.x *= 0.3; }
+      }
+      if (this.dropping > 0) {
+        this.stickT -= dt;
+        if (this.stickT <= 0) {
+          this.stickT = 0.14;
+          this.dropping--; this.bombs--;
+          const m = this.bombMeshes.pop(); if (m) m.visible = false;
+          g.dropBomb(p.clone().add(_v.set((Math.random() - 0.5) * 2, -0.7, 0.5 * dir)), v.clone().multiplyScalar(this.jettison ? 0.6 : 1));
         }
       }
-      if (p.z > 280) { this.done = true; this.dispose(); return; }
-    } else {
+      // Past the nest and out over the far side: come round again (once), or go home.
+      if (s > 230 && this.pass < 2 && !this.crippled && Math.abs(p.z) < 400) {
+        this.phase = 'turn'; this.turnSign = Math.random() < 0.5 ? -1 : 1; this.turnRate = Math.PI / 3.2;
+      }
+      if (s > 340 || Math.abs(p.z) > 420) { this.done = true; this.dispose(); return; }
+      this.returnFire(dt, s);
+    }
+    if (this.falling) {
       // Shot down: trailing smoke and fire, rolling into the ground.
       v.y -= 9.8 * dt;
       this.roll += dt * this.rollRate;
@@ -857,9 +896,9 @@ export class Plane {
         g.particles.smoke.spawn(p, { x: 0, y: 0.5, z: 0 }, 0.7 + Math.random() * 0.4, Math.random() < 0.5 ? 0x2a2725 : 0x3d3936, 4 + Math.random() * 2);
         g.particles.fire.spawn(p, { x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 }, 0.5, 0xff8a2a, 0.3);
       }
-      if (p.y < heightAt(p.x, p.z) + 0.6 || p.z > 280) {
+      if (p.y < heightAt(p.x, p.z) + 0.6 || Math.abs(p.z) > 420) {
         this.done = true;
-        if (p.z < 280) {
+        if (Math.abs(p.z) < 420) {
           p.y = heightAt(p.x, p.z);
           g.particles.explosion(p, 1.7);
           g.explode(p.clone(), 6, 11, null, false, true);
@@ -868,30 +907,67 @@ export class Plane {
         this.dispose();
         return;
       }
+    } else if (this.damaged) {
+      // Hit: a smoke trail from the engine, and with heavy damage fire and a wallowing flight.
+      this.smokeT -= dt;
+      if (this.smokeT <= 0) {
+        this.smokeT = this.crippled ? 0.035 : 0.07;
+        this.group.localToWorld(_v.set(0, 0.2, 3.4));
+        g.particles.smoke.spawn(_v, { x: 0, y: 0.3, z: 0 }, this.crippled ? 0.6 : 0.4, this.crippled ? 0x24211f : 0x5a5652, this.crippled ? 4 : 3);
+        if (this.crippled) g.particles.fire.spawn(_v, { x: (Math.random() - 0.5), y: 0, z: (Math.random() - 0.5) }, 0.35, 0xff8a2a, 0.25);
+      }
+      if (this.crippled) this.roll += Math.sin(g.time * 3.1) * 0.25 * dt * 4;
     }
     p.addScaledVector(v, dt);
     const horiz = Math.hypot(v.x, v.z);
     this.group.position.copy(p);
     this.group.rotation.set(-Math.atan2(v.y, horiz), Math.atan2(v.x, v.z), this.roll);
     this.prop.rotation.z += dt * 60;
-    // Engine drone with Doppler shift relative to the listener.
+    // Engine drone with Doppler shift relative to the listener (rough when it's hit).
     const d = p.distanceTo(g.playerPos);
     const radial = _v.copy(g.playerPos).sub(p).normalize().dot(v);
-    const rate = clamp(340 / (340 - radial), 0.6, 1.6) * (this.falling ? 1.25 : 1);
+    const rate = clamp(340 / (340 - radial), 0.6, 1.6) * (this.falling ? 1.25 : 1) * (this.crippled ? 0.92 + Math.random() * 0.1 : 1);
     this.engine.set(Math.pow(clamp(1 - d / 420, 0, 1), 1.6), g.panOf(p), rate);
+  }
+
+  /** The other nests' crews turn their guns on it as it comes down to strafe. */
+  returnFire(dt, s) {
+    const g = this.game, p = this.pos;
+    if (p.y > 48 || Math.abs(s) > 160) return;
+    for (const st of g.stations) {
+      if (st.isPlayer || st.overrun || !st.crew || !st.crew.alive) continue;
+      const d = p.distanceTo(st.mount || st.pos);
+      if (d > 170) continue;
+      // Tracers climbing after it, most of them behind (deflection shooting is hard).
+      if (Math.random() < dt * 7) {
+        const lag = 0.12 + Math.random() * 0.3;
+        _v2.copy(p).addScaledVector(this.vel, -lag).add(_v.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, 0));
+        g.spawnTracer(st.aimPos || st.pos, _v2);
+        if (g.audio.rifle && Math.random() < 0.3) g.audio.rifle(st.pos.distanceTo(g.playerPos), g.panOf(st.pos));
+      }
+      const skill = st.crew.skill ?? 0.5;
+      const dmg = dt * (4 + skill * 6) * clamp(1.3 - d / 170, 0.2, 1) / this.luck;
+      this.hp -= dmg;
+      if (Math.random() < dt * 3) g.particles.spark(p.clone().add(_v.set((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3)));
+      if (this.hp <= 0) { this.shotDown(false); return; }
+    }
+  }
+
+  shotDown(byPlayer) {
+    if (this.falling) return;
+    const g = this.game;
+    this.alive = false; this.falling = true; this.rollRate = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 2);
+    this.vel.y = Math.min(this.vel.y, 2);
+    g.vehicleDestroyed(this, byPlayer ? 800 : 250, byPlayer ? 'AIRCRAFT DOWN' : 'Our gunners shot down an aircraft');
   }
 
   onBullet(part, point, dir, byPlayer) {
     const g = this.game;
     g.particles.spark(point);
     this.hp -= part === 'engine' ? 12 : 7;
-    if (part === 'engine' || this.hp < 45) g.particles.smoke.spawn(point, { x: 0, y: 0.3, z: 0 }, 0.5, 0x3a3734, 2);
+    if (part === 'engine' || this.damaged) g.particles.smoke.spawn(point, { x: 0, y: 0.3, z: 0 }, 0.5, 0x3a3734, 2);
     if (byPlayer) { g.audio.hitMarker(); g.hud.hitMarker(this.hp <= 0); }
-    if (this.hp <= 0 && !this.falling) {
-      this.alive = false; this.falling = true; this.rollRate = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 2);
-      this.vel.y = Math.min(this.vel.y, 2);
-      g.vehicleDestroyed(this, byPlayer ? 800 : 250, 'AIRCRAFT DOWN');
-    }
+    if (this.hp <= 0 && !this.falling) this.shotDown(byPlayer);
   }
 
   onBlast() {}

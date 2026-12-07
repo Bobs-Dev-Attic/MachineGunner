@@ -41,6 +41,12 @@ const SPARE_BELTS = 3;
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
 const HEAT_PER_SHOT = 0.0105, COOL_RATE = 0.24;
+// Barrel soak: every round fired soaks a little more heat into the whole barrel and jacket, and it
+// drains away only slowly. A soaked barrel heats up faster with every shot and sheds heat more
+// slowly, so a gun that has been firing all battle runs hot far sooner than a fresh one.
+export const SOAK_PER_SHOT = 0.0032, SOAK_DRAIN = 0.01;
+export const soakHeat = (soak) => 1 + soak * 1.3;       // heat per shot multiplier
+export const soakCool = (soak) => 1 - soak * 0.65;      // cooling rate multiplier
 const YAW_ARC = 1.75; // ~100° each way: wide enough to fire across the front of the neighbouring nests
 const clamp = THREE.MathUtils.clamp;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3();
@@ -113,7 +119,7 @@ export class Station {
 
   reset(expHint) {
     this.overrun = false; this.isPlayer = false;
-    this.ammo = AI_BELT; this.heat = 0; this.overheated = false; this.reloading = 0;
+    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;
@@ -297,7 +303,8 @@ export class Station {
     g.flash.visible = false;
     const L = game.nestLights[this.idx];
     if (L && L.intensity > 0) { L.intensity *= Math.pow(0.5, dt * 60); if (L.intensity < 0.3 || this.isPlayer) L.intensity = 0; }
-    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.burst > 0 ? 0.35 : 1));
+    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.burst > 0 ? 0.35 : 1) * soakCool(this.soak || 0));
+    if (!(this.burst > 0)) this.soak = Math.max(0, (this.soak || 0) - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
     g.heatMat.emissive.setRGB(this.heat * 0.9, this.heat * 0.18, 0);
     if (this.heat > 0.3 && Math.random() < dt * this.heat * 10) {
@@ -438,7 +445,7 @@ export class Station {
   fireShot() {
     const game = this.game, c = this.crew, g = this.gun;
     this.ammo--; this.shot++;
-    this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
+    this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak || 0)); this.soak = Math.min(1, (this.soak || 0) + SOAK_PER_SHOT);
     this.afterSmoke = Math.min(1.4, (this.afterSmoke || 0) + 0.03);
     this.burstLen = (this.burstLen || 0) + 1;
     if (this.burstLen > 15) this.plumeLoad = Math.min(1.6, (this.plumeLoad || 0) + 0.018 * (1 + this.heat));

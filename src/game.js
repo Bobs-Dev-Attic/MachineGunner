@@ -19,7 +19,7 @@ import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LO
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
-import { createStations, crewLabel } from './stations.js';
+import { createStations, crewLabel, SOAK_PER_SHOT, SOAK_DRAIN, soakHeat, soakCool } from './stations.js';
 import { Jeep, Tank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
@@ -39,6 +39,7 @@ const RELOAD_LOADER = 1.9;   // with a loader feeding the new belt
 const SWITCH_TIME = 1.1;
 const HEAT_PER_SHOT = 0.0105;
 const COOL_RATE = 0.24;
+
 const MAX_CORPSES = 28;
 const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
@@ -270,8 +271,10 @@ export class Game {
     const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
     return {
       tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
-      men: Math.round((14 + w * 7) * (1 + k * 0.06)),         // how many come on foot
-      maxAlive: Math.min(Math.round(16 + w * 3), 46),         // how many can be out there at once
+      men: Math.min(60, Math.round(20 + k * 6)),              // how many come on foot: 20 in the first wave, up to 60
+      maxAlive: Math.min(Math.round(30 + w * 3), 56),         // how many can be out there at once
+      groupMin: 10, groupMax: 15,                              // they come on in groups of 10-15
+      groupGap: Math.max(5, 14 - w * 0.9),                     // seconds between groups
       gap: Math.max(0.22, 1.5 - w * 0.13),                     // seconds between men joining
       hp: Math.min(1.7, 1 + k * 0.04),                         // better kit, more determined men
       speed: Math.min(1.3, 1 + k * 0.02),
@@ -357,7 +360,7 @@ export class Game {
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
-    this.heat = 0; this.overheated = false;
+    this.heat = 0; this.soak = 0; this.overheated = false;
     this.fireAcc = 0; this.shotCount = 0; this.sustained = 0;
     this.shake = 0;
     this.wave = this.mode === 'campaign' ? this.mission.level - 1 : 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
@@ -403,10 +406,10 @@ export class Game {
     if (!to || to === this.station) return;
     if (to.overrun) { this.notify(`${to.name} is overrun`, 'bad'); return; }
     const from = this.station;
-    Object.assign(from, { ammo: this.ammo, heat: this.heat, overheated: this.overheated, reloading: this.reloading > 0 ? 2 : 0 });
+    Object.assign(from, { ammo: this.ammo, heat: this.heat, soak: this.soak, overheated: this.overheated, reloading: this.reloading > 0 ? 2 : 0 });
     from.yaw = this.yaw; from.pitch = this.pitch;
     from.setPlayer(false);
-    this.ammo = to.reloading > 0 ? BELT : to.ammo; this.heat = to.heat; this.overheated = to.overheated; this.reloading = 0;
+    this.ammo = to.reloading > 0 ? BELT : to.ammo; this.heat = to.heat; this.soak = to.soak || 0; this.overheated = to.overheated; this.reloading = 0;
     to.setPlayer(true);
     this.station = to; this.stationIdx = i;
     this.switchFrom = this.yawObj.position.clone(); this.switchT = SWITCH_TIME;
@@ -458,25 +461,33 @@ export class Game {
     tr.bounce = bounce && Math.random() < 0.3;
     return tr;
   }
+  /** Where the player's gun is pointing on the ground (the sky: as far as a shell would reach). */
+  aimPoint(out) {
+    const cam = this.camera;
+    cam.getWorldPosition(_v2);
+    const dir = _v3.set(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
+    for (let d = 8; d <= 260; d += 2) {
+      const x = _v2.x + dir.x * d, y = _v2.y + dir.y * d, z = _v2.z + dir.z * d;
+      if (y <= heightAt(x, z)) return out.set(x, 0, z);
+    }
+    // Aimed above the horizon: the shells land out where the line of sight would come down.
+    const flat = Math.hypot(dir.x, dir.z) || 1;
+    return out.set(_v2.x + dir.x / flat * 170, 0, _v2.z + dir.z / flat * 170);
+  }
+
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
-    const alive = this.enemies.filter((e) => e.alive && e.pos.z < -15);
-    for (const v of this.vehicles) if (v.alive && v.pos.z < -20) alive.push(v);
-    if (!alive.length) return;
     this.arty--;
-    const c = new THREE.Vector3();
-    for (const e of alive) c.add(e.pos);
-    c.divideScalar(alive.length);
+    // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
+    const c = this.aimPoint(new THREE.Vector3());
     c.z = Math.min(c.z, -22); // never on our own trench
     this.audio.whistle();
-    const tanks = this.vehicles.filter((v) => v.alive && v.kind === 'tank' && v.pos.z < -20);
     // Arcade batteries fire a heavier barrage.
     const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
+    // The further out, the wider the shells spread.
+    const spread = 9 + Math.max(0, -c.z - 40) * 0.06;
     for (let i = 0; i < rounds; i++) {
-      // Bias shells toward actual enemy positions, and onto any tank.
-      const tgt = tanks.length && Math.random() < 0.55 ? tanks[(Math.random() * tanks.length) | 0].pos
-        : Math.random() < 0.6 ? alive[(Math.random() * alive.length) | 0].pos : c;
-      const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 12, 0, Math.min(-18, tgt.z + (Math.random() - 0.5) * 12));
+      const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
       this.shells.push({ pos: p, t: 1.3 + i * gap + Math.random() * 0.2, friendly: true });
     }
     this.hud.banner('ARTILLERY INBOUND', 1.5);
@@ -491,9 +502,9 @@ export class Game {
     // A historical mission fixes what the enemy brought that day.
     const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
     if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
-    this.toSpawn = D.men;
+    this.toSpawn = D.men; this.nextGroup = 0;
     // Night attacks run longer: more men come on through the dark.
-    if (this.weather.night) this.toSpawn = Math.round(this.toSpawn * 1.35);
+    if (this.weather.night) this.toSpawn = Math.min(60, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
     // Ammunition bearers top up every gun's spare belts between waves.
     for (const st of this.stations) { st.belts = Math.max(st.belts, st.beltLoad); st.dry = false; }
@@ -788,7 +799,9 @@ export class Game {
   spawnPlane() {
     const pool = this.stations.filter((st) => !st.overrun);
     const target = Math.random() < 0.45 ? this.station : pool[(Math.random() * pool.length) | 0];
-    this.planes.push(new Plane(this, target, this.wave >= 5 && Math.random() < 0.45));
+    // From the third wave most aircraft carry a stick of bombs, bigger as the war goes on.
+    const w = this.wave, bombs = w >= 3 && Math.random() < Math.min(0.9, 0.5 + (w - 3) * 0.08) ? 2 + Math.min(2, Math.floor((w - 3) / 3)) : 0;
+    this.planes.push(new Plane(this, target, bombs));
     this.hud.banner('AIRCRAFT!', 1.6);
   }
 
@@ -879,7 +892,7 @@ export class Game {
   fireShot() {
     if (!this.cheat('infAmmo')) this.ammo--;
     this.shotCount++;
-    if (!this.cheat('noHeat')) this.heat = Math.min(1, this.heat + HEAT_PER_SHOT);
+    if (!this.cheat('noHeat')) { this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak)); this.soak = Math.min(1, this.soak + SOAK_PER_SHOT); }
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; this.audio.overheat(); this.hud.banner('BARREL OVERHEATED', 1.2); }
     this.sustained = Math.min(1, this.sustained + 0.045);
     this.audio.mgShot();
@@ -2170,19 +2183,21 @@ export class Game {
         this.spawnTimer -= dt;
         const alive = this.enemies.filter((e) => e.alive).length + this.dogs.filter((d) => d.alive).length;
         const D = this.diff || this.difficulty(Math.max(1, this.wave));
-        if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive < D.maxAlive) {
-          if (D.rush && this.toSpawn >= 4 && Math.random() < D.rush) {
-            // A group rushes together from one spot, spread a little: a section early on, half a
-            // platoon later. The radio calls it in.
-            const big = D.group || 6, n = Math.min(this.toSpawn, D.maxAlive - alive + 2, 3 + ((Math.random() * (big - 2)) | 0)), x = (Math.random() - 0.5) * 90, z = -90 - Math.random() * 20;
-            for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * (6 + n), z: z - Math.random() * (4 + n * 0.6) });
-            this.toSpawn -= n;
-            if (n >= 4) this.radio.group(n, { x, z: z + 20 });
-            this.spawnTimer = D.gap * (1.5 + Math.random() * 1.5);
-          } else {
-            this.spawnEnemy(); this.toSpawn--;
-            this.spawnTimer = D.gap * (0.5 + Math.random());
-          }
+        // The infantry come on a platoon section at a time: groups of 10-15 men from one part
+        // of the field, spread out a little. The last few left over join the final group.
+        const gMin = D.groupMin || 10, gMax = D.groupMax || 15;
+        if (!this.nextGroup) {
+          const left = this.toSpawn;
+          this.nextGroup = left <= gMax ? left : left < 2 * gMin ? Math.ceil(left / 2)
+            : gMin + ((Math.random() * (Math.min(gMax, left - gMin) - gMin + 1)) | 0);
+        }
+        const n = Math.min(this.toSpawn, this.nextGroup);
+        if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive + Math.min(n, gMin) <= D.maxAlive) {
+          const x = (Math.random() - 0.5) * 100, z = -95 - Math.random() * 20;
+          for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * (8 + n * 1.2), z: z - Math.random() * (5 + n * 0.7) });
+          this.toSpawn -= n; this.nextGroup = 0;
+          this.radio.group(n, { x, z: z + 20 });
+          this.spawnTimer = (D.groupGap || 10) * (0.8 + Math.random() * 0.5);
         }
         for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
         this.vq = this.vq.filter((q) => q.t > 0);
@@ -2215,7 +2230,8 @@ export class Game {
       this.reloading -= dt;
       if (this.reloading <= 0) { this.reloading = 0; this.ammo = BELT; }
     }
-    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1));
+    this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak));
+    if (!this.firing) this.soak = Math.max(0, this.soak - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
     // Running between nests: crouched dash along the line.
     if (this.switchT > 0) {

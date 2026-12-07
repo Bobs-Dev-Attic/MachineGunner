@@ -15,15 +15,18 @@ the sounds are made with WebAudio.
   Short bursts are more accurate.
 - **Barrel heat**: sustained fire heats the barrel. It glows, starts smoking (and keeps
   smoking as it cools), and locks up if it overheats. Even after a short burst thin wisps
-  of smoke curl from the muzzle and jacket for a few seconds.
+  of smoke curl from the muzzle and jacket for a few seconds. The more a gun has fired the
+  more heat soaks into it: a soaked barrel heats up faster with every shot and cools more
+  slowly, and takes a couple of minutes' rest to recover (the label shows WARM, then SOAKED).
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.
 - **Wide traverse**: every gun swings about 100° either side of straight ahead, so a nest
   can fire across the front of its neighbours. AI gunners turn on attackers closing on
   another nest, and hold fire when one of our own nests is in the line of fire.
-- **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage (one charge
-  per wave cleared).
+- **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage onto the
+  spot your gun is aimed at (never closer than about 20 m in front of our line); one charge
+  per wave cleared.
 - **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
   flat under fire, crawl, and fire from prone. A leg hit can drop a soldier, who then
   keeps crawling forward.
@@ -111,16 +114,19 @@ the sounds are made with WebAudio.
   it explodes, flips and burns.
 - **Tanks** (from wave 4) roll up to about 60 m and shell a nest. The first rounds land wide,
   then walk onto the nest, so move or kill it. Bullets glance off with sparks and ricochets;
-  hit the **driver's visor** or bring artillery down on it (ARTY aims at armour). A wrecked
+  hit the **driver's visor** or aim at it and call artillery. A wrecked
   tank loses its turret and burns. Tanks pull back once their infantry is beaten.
-- **Aircraft** (from wave 3) dive on a nest and strafe it; impacts walk across the ground
-  toward the guns. From wave 5 some drop a bomb. Shoot them down (the gun elevates high
-  enough) and they trail smoke and crash. Engines are heard with a Doppler shift.
+- **Aircraft** (from wave 3) dive on a nest and strafe it: impacts walk across the ground
+  and through the nest, hitting the crew and tearing the sandbags. Most carry a stick of 2–4
+  bombs that straddles the nest. A plane that survives banks round over our lines and makes
+  a second pass from behind. The other nests fire back with tracers; hit planes trail smoke,
+  then burn and wallow, and a badly damaged one dumps its bombs and flees. Shoot them down
+  (the gun elevates high enough) and they crash. Engines are heard with a Doppler shift.
 - **Rising difficulty**: every wave is a little harder than the last, and the wave's
   strength is announced as it starts (for example *Heavy assault: 61 men, 1 tank,
-  2 mortars, 1 MG team*). Waves grow from 21 men to around 130 by wave 10, with more of
-  them on the field at once and arriving faster. From wave 2 groups of men, a section early on and up to a platoon of 12 later,
-  rush together. The men get tougher and quicker and shoot straighter, there are more
+  2 mortars, 1 MG team*). Waves bring 20 men at first and grow to 60 by wave 8, and they
+  come on in groups of 10–15 from one part of the field, the groups following each other
+  faster as the war goes on. The men get tougher and quicker and shoot straighter, there are more
   grenadiers and flamethrowers, and there are more jeeps, tanks (up to 3), mortars (up to
   4), sniper and MG teams, dog packs and air attacks. Enemy smoke screens come more
   often, and the pause between waves shortens from 10 s to 6 s. The tiers are probing
@@ -132,7 +138,7 @@ the sounds are made with WebAudio.
   The current conditions show next to the wave number.
 - **Night battles** (from wave 3; every fourth wave, sometimes others): the field goes
   dark and only muzzle flashes, tracers and fires show where the enemy is. A night usually
-  holds for a second wave, and night attacks bring about a third more men.
+  holds for a second wave, and night attacks bring a quarter more men (still at most 60).
   Fire a **FLARE** (3 per night wave) to light the ground for about 20 seconds.
   It goes up ahead of where you're aiming and drifts down swinging its shadows.
   Our line keeps the dark at bay with flares of its own every 5–12 s: mostly Very-pistol

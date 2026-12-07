@@ -42,7 +42,7 @@ const hud = {
     $('ammo').classList.toggle('low', !inf && g.ammo < 40);
     setStyle('heat', 'width', (g.heat * 100).toFixed(0) + '%');
     $('heat').parentElement.classList.toggle('over', g.overheated);
-    setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : 'BARREL HEAT');
+    setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : g.soak > 0.6 ? 'BARREL HEAT · SOAKED' : g.soak > 0.3 ? 'BARREL HEAT · WARM' : 'BARREL HEAT');
     setText('arty-n', String(g.arty));
     $('zoom-btn').classList.toggle('on', !!g.zoom);
     $('arty-btn').classList.toggle('empty', g.arty <= 0);
