@@ -5,6 +5,7 @@ import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './environment.js';
 import { Radio } from './radio.js';
+import { DepthOfField } from './dof.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -40,6 +41,7 @@ const raycaster = new THREE.Raycaster();
 export class Game {
   constructor(renderer, audio, hud) {
     this.renderer = renderer; this.audio = audio; this.hud = hud;
+    this.dof = new DepthOfField(renderer);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(68, 1, 0.03, 320);
 
@@ -2323,6 +2325,11 @@ export class Game {
     this.hud.update(this);
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() {
+    // Far ground goes soft; through the sights the focus moves out to where you're aiming.
+    const z = this.zoomT || 0;
+    this.dof.focus = 60 + z * 150; this.dof.range = 150 - z * 30; this.dof.amount = 0.9 - z * 0.2;
+    this.dof.render(this.scene, this.camera);
+  }
   resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
 }

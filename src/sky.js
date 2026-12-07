@@ -41,6 +41,10 @@ void main() {
   // Haze: fog flattens the sky toward the horizon colour.
   col = mix(uHorizon, col, smoothstep(-0.02, uHaze, d.y));
   gl_FragColor = vec4(col, 1.0);
+  // Its colours are meant as they appear on screen: pass them through the renderer's output
+  // encoding (a no-op on screen, correct when the frame goes through depth of field).
+  gl_FragColor.rgb = mix(gl_FragColor.rgb / 12.92, pow((gl_FragColor.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, gl_FragColor.rgb));
+  #include <colorspace_fragment>
 }`;
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _c = new THREE.Color();

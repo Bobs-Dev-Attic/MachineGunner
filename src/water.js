@@ -61,6 +61,11 @@ void main() {
   float a = mix(0.84, 0.96, uIce) * (1.0 - smoothstep(0.9, 1.0, vUv.y) * 0.5);
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
+  gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0);
+  // Its colours are meant as they appear on screen: pass them through the renderer's output
+  // encoding (a no-op on screen, correct when the frame goes through depth of field).
+  gl_FragColor.rgb = mix(gl_FragColor.rgb / 12.92, pow((gl_FragColor.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, gl_FragColor.rgb));
+  #include <colorspace_fragment>
 }`;
 
 function makeMat(flow, ice) {

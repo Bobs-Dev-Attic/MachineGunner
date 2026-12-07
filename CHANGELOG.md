@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.22.0
+- Depth of field: the near field and the wire stay sharp while the far distance (hills, tree lines, smoke columns, clouds) goes soft. Looking through the sights moves the focus out to where you are aiming. Switch it off on the Options page under Graphics; it is off at Low quality.
+
 ## 0.21.0
 - Trees of the place and season. Every tree is grown on its own, with its own trunk, limbs and crown: spreading oaks, maples, tall poplars, white birches, Scots and umbrella pines, snow-laden firs, dark cypresses, grey olives, flat-topped acacias and date palms. Each campaign has its own mix (birch and pine in Russia, olive and cypress in Italy and Sicily, palms and acacias in the desert, oak and poplar in Normandy). Broadleaf trees stand bare in winter and turn red and gold in autumn missions.
 - Trees move: each sways at its own pace, gusts roll across the field, a hit tree shudders, and rounds through the crown bring down leaves. Trees already felled lie as bare deadwood.
