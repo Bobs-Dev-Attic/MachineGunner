@@ -250,6 +250,10 @@ the sounds are made with WebAudio.
   again after the rain. Sand drinks most of it; frozen ground holds none.
   Rounds and shells that land in a puddle throw up muddy water and set rings spreading
   instead of kicking up dirt.
+- **Tracks on the ground**: soldiers leave boot prints (left, right), men crawling leave drag
+  marks, dogs leave paw prints, and tanks and jeeps leave tread and tyre tracks. Deep blue-grey
+  prints in snow that last for minutes, dark wet ruts in mud, soft prints in sand, faint ones
+  on dry earth; they fade over time.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
   infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
   spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
@@ -362,6 +366,7 @@ also deletes saved progress.
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
 | `src/teams.js` | Sniper teams (hides, scope glint, relocation) and enemy machine-gun nests (digging in, bursts) |
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
+| `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |
 | `src/dof.js` | Post-processing: depth of field (blurred at half size, mixed by distance) and motion blur from fast turns (reprojected through last frame's camera) |
 | `src/sky.js` | Sky dome with sun and moon, stars, clouds, ground mist, sun glare overlay |

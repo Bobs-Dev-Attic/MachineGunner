@@ -7,6 +7,7 @@ import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './envi
 import { Radio } from './radio.js';
 import { DepthOfField } from './dof.js';
 import { RainFX } from './rainfx.js';
+import { Tracks } from './tracks.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -69,6 +70,7 @@ export class Game {
     for (const b of this.world.bodies) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     this.water = createWater(this.scene);
     this.rainfx = new RainFX(this);
+    this.tracks = new Tracks(this);
     this.wind = new THREE.Vector3(1.1, 0, 0.35);
     this.particles = new Particles(this.scene, this.wind);
     this.weather = new Weather(this);
@@ -160,6 +162,7 @@ export class Game {
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
+    this.tracks.clear();
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
@@ -249,6 +252,7 @@ export class Game {
 
   reset() {
     this.radio.reset();
+    this.tracks.clear();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -2065,6 +2069,7 @@ export class Game {
     if (this.over) dt *= 0.35;
     this.time += dt;
     this.radio.update(dt);
+    this.tracks.update(dt);
 
     // Wave flow
     if (!this.over) {

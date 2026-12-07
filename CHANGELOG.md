@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.25.0
+- Tracks on the ground. Soldiers on both sides leave alternating boot prints as they walk and run, men crawling leave drag marks, attack dogs leave paw prints, tanks leave the cleated tread of both tracks, and jeeps leave tyre tracks. Marks lie on the slope of the ground and fade with time.
+- The ground decides how they look: deep blue-grey prints in snow that last for minutes, dark wet ruts in mud, soft prints in sand, faint ones on dry earth and rubble. None in water or on the bridge.
+
 ## 0.24.1
 - Bullets that hit a puddle throw up a spray of muddy water and set rings spreading across it, instead of kicking up dirt. Shells bursting in a puddle throw a sheet of water. Raindrops falling into puddles ring the water instead of splashing.
 
