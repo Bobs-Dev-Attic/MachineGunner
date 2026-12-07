@@ -471,7 +471,7 @@ export class Station {
     game.casings.eject(_v2, _v3.set(0.8 + Math.random() * 0.6, 0.7 + Math.random() * 0.6, 0.35 + Math.random() * 0.3).applyQuaternion(_q), false, this.shot % 2 === 0);
     const hit = game.traceBullet(origin, _d);
     const end = hit ? hit.point : _v2.copy(origin).addScaledVector(_d, 250);
-    if (this.shot % 3 === 0) game.spawnTracer(origin, end);
+    if (this.shot % 3 === 0) game.spawnTracer(origin, end, !!hit && (hit.kind === 'ground' || hit.kind === 'prop'));
     game.resolveHit(hit, _d.clone(), origin, this);
     // Rounds cracking overhead pin men down; covering fire is meant to do just that.
     game.suppressNear(origin, _d, hit ? hit.distance : 250, cov ? 2.2 : 0.8, cov ? 4.5 : 3);

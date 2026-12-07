@@ -264,6 +264,9 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Glowing tracers**: at night tracers burn as bright streaks with a glowing head, ours
+  orange-red and the enemy's green, and the darkness and fog don't swallow them; some of
+  ours ricochet off the ground and walls and go spinning up into the sky. Faint by day.
 - **Muzzle flash at night**: each burst throws a flickering orange light over the sandbags
   and the ground in front of the gun, reaching further the darker it is; the other nests'
   guns light up their own pits as they fire (their lights at High quality only).
@@ -395,6 +398,7 @@ also deletes saved progress.
 | `src/rainfx.js` | Rain splashes, rings on water, and puddles that fill and dry with the ground's wetness |
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
+| `src/tracerglow.js` | The glow of tracers at night: a streak along the path and a glowing head |
 | `src/casings.js` | Spent casings and belt links that bounce, settle and pile up round the guns |
 | `src/marks.js` | Bullet holes, torn sandbags and scorch marks on walls, rocks, wrecks and sandbags |
 | `src/weather.js` | Weather presets, time of day, fog options, ground wetness (mud), rain and snow, lightning, flares, ambience |

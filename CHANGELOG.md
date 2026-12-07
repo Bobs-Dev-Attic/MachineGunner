@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.33.0
+- Tracers glow at night. Every tracer now carries a soft streak of light along its path and a glowing head: ours burn orange-red, the enemy's green. At night they stand out as bright lines across the dark field and the fog no longer swallows them; at dawn and dusk they glow less, and by day only faintly. The streak keeps about the same width on screen near or far, so a round cracking past stays a thin line.
+- Ricochets. About a third of the tracers that hit the ground or a wall skip off it and go spinning up into the sky, from your gun and the other nests'.
+
 ## 0.32.0
 - Muzzle flash lights up the ground at night. Every round from your gun throws a strobing orange light over the parapet and out across the field in front of you, reaching further and brighter the darker it is (some at dawn and dusk, little by day). The falloff is gentler, so it no longer just whites out the sandbags.
 - The other nests' guns light up their own sandbags, crews and the ground round them as they fire, so at night you can see where the line is shooting from. (Their lights are on at High quality only.)

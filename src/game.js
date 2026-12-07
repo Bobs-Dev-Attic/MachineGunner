@@ -11,6 +11,7 @@ import { Tracks } from './tracks.js';
 import { Blood } from './blood.js';
 import { WallMarks } from './marks.js';
 import { Casings } from './casings.js';
+import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
@@ -126,14 +127,17 @@ export class Game {
     this.feedT = 0;
     this.bombGeo = new THREE.CylinderGeometry(0.16, 0.12, 1.1, 6); this.bombGeo.rotateX(Math.PI / 2);
 
-    // Tracer pool
+    // Tracer pool (each with a glow that shows up at night)
+    this.tracerGlow = new TracerGlow(this.scene);
     this.tracers = [];
     const tracerGeo = new THREE.BoxGeometry(0.035, 0.035, 2.6);
     const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffc46b });
     for (let i = 0; i < 40; i++) {
       const m = new THREE.Mesh(tracerGeo, tracerMat);
       m.visible = false; this.scene.add(m);
-      this.tracers.push({ mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false });
+      const t = { mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false };
+      this.tracerGlow.attach(t, false);
+      this.tracers.push(t);
     }
     // Incoming fire: pale green tracers that streak toward (and past) the guns.
     this.etracers = [];
@@ -142,7 +146,9 @@ export class Game {
     for (let i = 0; i < 48; i++) {
       const m = new THREE.Mesh(etGeo, etMat);
       m.visible = false; this.scene.add(m);
-      this.etracers.push({ mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false, whizzed: false });
+      const t = { mesh: m, from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, len: 0, active: false, whizzed: false };
+      this.tracerGlow.attach(t, true);
+      this.etracers.push(t);
     }
     this.gibs = []; // severed limbs trailing blood
     this.fovPunch = 0;
@@ -302,7 +308,7 @@ export class Game {
     this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
     this.gibs = [];
-    for (const t of this.etracers) { t.active = false; t.mesh.visible = false; }
+    for (const t of [...this.etracers, ...this.tracers]) { t.active = false; t.mesh.visible = false; t.streak.visible = t.head.visible = false; }
     this.restoreBags();
     for (const e of this.enemies || []) this.scene.remove(e.rig.root);
     for (const r of this.ragdolls || []) r.dispose();
@@ -437,10 +443,13 @@ export class Game {
     return THREE.MathUtils.clamp((dx * Math.cos(a) - dz * Math.sin(a)) / len, -1, 1);
   }
 
-  spawnTracer(from, to) {
+  /** A tracer from `from` to `to`. `bounce`: it may ricochet off whatever it hits. */
+  spawnTracer(from, to, bounce = false) {
     const tr = this.tracers.find((t) => !t.active);
-    if (!tr) return;
+    if (!tr) return null;
     tr.from.copy(from); tr.to.copy(to); tr.t = 0; tr.len = tr.from.distanceTo(to); tr.active = true; tr.mesh.visible = true;
+    tr.bounce = bounce && Math.random() < 0.3;
+    return tr;
   }
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
@@ -901,8 +910,7 @@ export class Game {
     const end = hit ? hit.point : origin.clone().addScaledVector(_dir, 250);
 
     if (this.shotCount % 3 === 0) {
-      const tr = this.tracers.find((t) => !t.active);
-      if (tr) { g.muzzle.getWorldPosition(tr.from); tr.to.copy(end); tr.t = 0; tr.len = tr.from.distanceTo(end); tr.active = true; tr.mesh.visible = true; }
+      this.spawnTracer(g.muzzle.getWorldPosition(_v), end, !!hit && (hit.kind === 'ground' || hit.kind === 'prop'));
     }
     this.resolveHit(hit, _dir, origin);
     this.suppressNear(origin, _dir, hit ? hit.distance : 250);
@@ -2311,13 +2319,27 @@ export class Game {
       if (this.screenT <= 0) { this.screenT = 35 + Math.random() * 30; this.smokeScreen(); }
     }
 
-    // Tracers
+    // Tracers (glowing at night)
+    this.tracerGlow.setDark(this.nightDark());
     for (const t of this.tracers) {
-      if (!t.active) continue;
+      if (!t.active) { if (t.streak.visible) this.tracerGlow.place(t, this.camera, 1.3); continue; }
       t.t += dt * 420;
-      if (t.t >= t.len) { t.active = false; t.mesh.visible = false; continue; }
+      if (t.t >= t.len) {
+        t.active = false; t.mesh.visible = false;
+        this.tracerGlow.place(t, this.camera, 1.3);
+        // Some skip off the ground or a wall and go spinning up into the sky.
+        if (t.bounce) {
+          t.bounce = false;
+          _v.subVectors(t.to, t.from).normalize();
+          _v2.set(_v.x * 0.6 + (Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.8, _v.z * 0.6 + (Math.random() - 0.5) * 0.9).normalize();
+          const p0 = t.to.clone();
+          this.spawnTracer(p0, _v2.multiplyScalar(25 + Math.random() * 50).add(p0));
+        }
+        continue;
+      }
       t.mesh.position.lerpVectors(t.from, t.to, Math.min(1, (t.t + 1.3) / t.len));
       t.mesh.lookAt(t.to);
+      this.tracerGlow.place(t, this.camera, 1.3);
     }
 
     // Incoming tracers: whine and crack as they pass close by.
@@ -2325,9 +2347,10 @@ export class Game {
     for (const t of this.etracers) {
       if (!t.active) continue;
       t.t += dt * 330;
-      if (t.t >= t.len) { t.active = false; t.mesh.visible = false; continue; }
+      if (t.t >= t.len) { t.active = false; t.mesh.visible = false; this.tracerGlow.place(t, this.camera, 1.6); continue; }
       t.mesh.position.lerpVectors(t.from, t.to, Math.min(1, (t.t + 1.6) / t.len));
       t.mesh.lookAt(t.to);
+      this.tracerGlow.place(t, this.camera, 1.6);
       if (!t.whizzed && t.mesh.position.distanceToSquared(_v2) < 9) {
         t.whizzed = true;
         if (Math.random() < 0.5) this.audio.snap(); else this.audio.whiz();
