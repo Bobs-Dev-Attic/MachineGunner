@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.31.0
+- Heat shimmer. Once the barrel is hot the air rising off it wavers: whatever you see through the column above the barrel (the field, the wire, the stream) ripples and bends, with the ripples rising. It strengthens as the barrel heats, is strongest close over the metal, and fades as the barrel cools. Part of the same post-processing pass as depth of field; off at Low quality.
+
 ## 0.30.0
 - Smoke from a hot barrel. After a long burst (more than about 15 rounds) the barrel gives off a column of smoke that curls up off the cooling jacket and the muzzle and drifts away downwind. The longer the burst and the hotter the barrel, the thicker it is and the longer it lasts, thinning over ten seconds or so as the barrel cools; a little trails from the gun while it keeps firing.
 - In rain a hot barrel steams: whiter and fuller. The other nests' guns smoke after their long bursts too.

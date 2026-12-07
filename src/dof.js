@@ -22,7 +22,37 @@ const COMPOSITE_FS = `
   uniform sampler2D sharp; uniform sampler2D blurred; uniform sampler2D depth;
   uniform float near; uniform float far; uniform float focus; uniform float range; uniform float amount;
   uniform mat4 invViewProj; uniform mat4 prevViewProj; uniform float motion;
+  uniform mat4 shimBox; uniform float shimmer; uniform float time;
   varying vec2 vUv;
+  float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hsh(i), hsh(i + vec2(1, 0)), f.x), mix(hsh(i + vec2(0, 1)), hsh(i + vec2(1, 1)), f.x), f.y);
+  }
+  vec3 unproj(vec2 uv, float z) { vec4 w = invViewProj * vec4(uv * 2.0 - 1.0, z, 1.0); return w.xyz / w.w; }
+  // Heat shimmer: the air rising off a hot barrel, a box of it standing on the barrel. Where a
+  // pixel's view ray passes through the box (in front of whatever it lands on), the picture
+  // behind wobbles, more where the air is thicker and closer to the metal.
+  vec2 shimmerOffset(vec2 uv, float sceneDepth) {
+    vec3 p0 = unproj(uv, -1.0), dir = normalize(unproj(uv, 1.0) - p0);
+    vec3 o = (shimBox * vec4(p0, 1.0)).xyz, d = (shimBox * vec4(dir, 0.0)).xyz;
+    vec3 inv = 1.0 / (d + sign(d) * 1e-6 + vec3(equal(d, vec3(0.0))) * 1e-6);
+    vec3 t0 = (-1.0 - o) * inv, t1 = (1.0 - o) * inv;
+    vec3 tn = min(t0, t1), tf = max(t0, t1);
+    float tin = max(max(tn.x, tn.y), max(tn.z, 0.0)), tout = min(min(tf.x, tf.y), tf.z);
+    // Only air in front of the surface seen behind it.
+    vec3 sp = unproj(uv, sceneDepth * 2.0 - 1.0);
+    tout = min(tout, length(sp - p0));
+    if (tout <= tin) return vec2(0.0);
+    vec3 mid = o + d * (0.5 * (tin + tout));
+    float up = mid.y * 0.5 + 0.5;                       // 0 at the barrel, 1 at the top of the column
+    float k = clamp((tout - tin) / 0.12, 0.0, 1.0) * smoothstep(0.0, 0.12, up) * pow(1.0 - up, 1.4);
+    // Ripples that rise; finer and fainter the further away the barrel is.
+    float sc = 1.0 / max(0.6, tin);
+    vec2 q = uv * vec2(55.0, 32.0) / max(0.4, sc * 0.6) + vec2(0.0, -time * 4.0);
+    vec2 n = vec2(vnoise(q) - 0.5, vnoise(q + 17.3 + time * 0.7) - 0.5);
+    return n * k * shimmer * 0.012 * min(1.5, sc);
+  }
   float distAt(vec2 uv, out float d) { d = texture2D(depth, uv).x; return -perspectiveDepthToViewZ(d, near, far); }
   vec3 colAt(vec2 uv) {
     float d; float dist = distAt(uv, d);
@@ -32,7 +62,9 @@ const COMPOSITE_FS = `
   }
   void main() {
     float d; float dist = distAt(vUv, d);
-    vec3 c = colAt(vUv);
+    vec2 uv0 = vUv;
+    if (shimmer > 0.001) uv0 = clamp(vUv + shimmerOffset(vUv, d), 0.001, 0.999);
+    vec3 c = colAt(uv0);
     // Motion blur from turning: where this point was on screen last frame, then smear along
     // the path. The gun in your hands (within a couple of metres) turns with you and stays crisp.
     if (motion > 0.001 && dist > 2.5) {
@@ -78,12 +110,15 @@ export class DepthOfField {
       vertexShader: QUAD_VS, fragmentShader: COMPOSITE_FS, depthTest: false, depthWrite: false,
       uniforms: { sharp: { value: this.rt.texture }, blurred: { value: this.a.texture }, depth: { value: this.rt.depthTexture },
         near: { value: 0.1 }, far: { value: 300 }, focus: { value: 70 }, range: { value: 140 }, amount: { value: 0.9 },
-        invViewProj: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, motion: { value: 0 } },
+        invViewProj: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, motion: { value: 0 },
+        shimBox: { value: new THREE.Matrix4() }, shimmer: { value: 0 }, time: { value: 0 } },
     });
     this.w = 0; this.h = 0;
     // Motion blur when the view swings round fast.
     this.motionEnabled = true; this.motion = 0;
     this.prevVP = new THREE.Matrix4(); this.prevQ = null; this.lastT = 0;
+    // Heat shimmer over the gun barrel: strength (0..1) and the box of hot air (set by the game).
+    this.shimmerEnabled = true; this.shimmer = 0; this.shimBox = new THREE.Matrix4();
   }
 
   setSize(w, h) {
@@ -123,7 +158,12 @@ export class DepthOfField {
     const r = this.renderer;
     this.trackMotion(camera);
     const dof = this.enabled && this.amount > 0.01, blur = this.motion > 0.02;
-    if (!dof && !blur) { r.setRenderTarget(null); r.render(scene, camera); return; }
+    const shim = this.shimmerEnabled && this.shimmer > 0.01;
+    const cu = this.comp.uniforms;
+    cu.shimmer.value = shim ? this.shimmer : 0;
+    cu.time.value = performance.now() / 1000;
+    if (shim) cu.shimBox.value.copy(this.shimBox).invert();
+    if (!dof && !blur && !shim) { r.setRenderTarget(null); r.render(scene, camera); return; }
     const size = r.getDrawingBufferSize(_v2);
     this.setSize(size.x, size.y);
     r.setRenderTarget(this.rt); r.render(scene, camera);

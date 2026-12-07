@@ -248,6 +248,7 @@ function applyOptions() {
   game.weather.sky.enabled.glare = settings.glare;
   game.dof.enabled = settings.dof && settings.quality !== 'low';
   game.dof.motionEnabled = settings.motionBlur && settings.quality !== 'low';
+  game.dof.shimmerEnabled = settings.quality !== 'low';
   $('minimap').classList.toggle('off', !settings.minimap);
   const pr = settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2);
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }

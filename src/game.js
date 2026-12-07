@@ -40,6 +40,7 @@ const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
 const MAX_FIRES = 26;
 
+const _shA = new THREE.Vector3(), _shB = new THREE.Vector3(), _shC = new THREE.Vector3(), _shX = new THREE.Vector3(), _shY = new THREE.Vector3(), _shZ = new THREE.Vector3();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(); // scratch that must not alias _v/_v2
@@ -176,6 +177,23 @@ export class Game {
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
+  }
+
+  /** Hot air wavering over the barrel: a box of it standing on the jacket, for the post pass. */
+  heatShimmer() {
+    const k = THREE.MathUtils.smoothstep(this.heat, 0.22, 0.75) * (this.switchT > 0 ? 0 : 1);
+    this.dof.shimmer = k;
+    if (k <= 0.01) return;
+    const gn = this.gun;
+    gn.group.updateMatrixWorld(true);
+    const A = gn.vents[0].getWorldPosition(_shA), B = gn.muzzle.getWorldPosition(_shB);
+    const ax = _shX.subVectors(B, A), len = ax.length();
+    ax.normalize();
+    A.addScaledVector(ax, -0.08);                       // the jacket runs a little behind the first vent
+    const half = (len + 0.08) / 2, H = 0.28 + this.heat * 0.3, W = 0.07;
+    const c = _shC.addVectors(A, B).multiplyScalar(0.5); c.y += H / 2 + 0.025;
+    _shZ.crossVectors(ax, _shY.set(0, 1, 0)).normalize();
+    this.dof.shimBox.makeBasis(ax.multiplyScalar(half), _shY.multiplyScalar(H / 2), _shZ.multiplyScalar(W)).setPosition(c);
   }
 
   /** Start a campaign mission (index into MISSIONS) or endless mode (null). */
@@ -2385,6 +2403,7 @@ export class Game {
     // Far ground goes soft; through the sights the focus moves out to where you're aiming.
     const z = this.zoomT || 0;
     this.dof.focus = 60 + z * 150; this.dof.range = 150 - z * 30; this.dof.amount = 0.9 - z * 0.2;
+    this.heatShimmer();
     this.dof.render(this.scene, this.camera);
   }
   resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }

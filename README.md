@@ -264,6 +264,8 @@ the sounds are made with WebAudio.
   as they go and smears where they crawl or are dragged off. Fresh blood is wet red and dries to
   brown; it stands out on snow, darkens in mud, washes away in water and puddles, and fades
   after a few minutes.
+- **Heat shimmer**: a hot barrel sets the air above it wavering: the field seen through the
+  rising air ripples, more as the barrel heats and fading as it cools (High quality only).
 - **Barrel smoke**: after a long burst the hot barrel smokes: a column curls up off the
   jacket and the muzzle and drifts away downwind, thicker the longer the burst, thinning as
   the barrel cools; in rain it steams. The other nests' guns smoke the same way.
