@@ -21,7 +21,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   reloadFast: Array.from({ length: 5 }, (_, i) => `mgreload_fast${i + 1}`),
   reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`),
   planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
-  tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`) };
+  tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`),
+  rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -765,6 +766,26 @@ export class Audio {
     }
     n.start();
     const base = kind === 'rain' ? 0.22 : kind === 'stream' ? 0.12 : 0.3;
-    return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
+    if (kind !== 'rain') return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
+    // Rain: the recording once it has loaded, two different takes layered at slightly different
+    // speeds so the pattern never repeats; the synthesized hiss until then.
+    const au = this, rg = ctx.createGain(); rg.gain.value = 0; rg.connect(this.master);
+    let rec = false;
+    return {
+      set(v) {
+        const now = ctx.currentTime;
+        if (!rec && au.samples.rainLoop) {
+          rec = true;
+          const set = au.samples.rainLoop, a = (Math.random() * set.length) | 0;
+          [[a, 0.97], [(a + 1 + ((Math.random() * (set.length - 1)) | 0)) % set.length, 1.03]].forEach(([i, r]) => {
+            const src = ctx.createBufferSource(); src.buffer = set[i]; src.loop = true; src.playbackRate.value = r;
+            src.connect(rg); src.start(now, Math.random() * src.buffer.duration);
+          });
+          g.gain.setTargetAtTime(0, now, 0.4);
+        }
+        if (rec) rg.gain.setTargetAtTime(Math.max(0, v) * 0.42, now, 0.4);
+        else g.gain.setTargetAtTime(Math.max(0, v) * base, now, 0.4);
+      },
+    };
   }
 }

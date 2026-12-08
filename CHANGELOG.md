@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.10
+- Rain is recorded: two different recordings of falling rain play together at slightly different speeds, so the sound never repeats exactly. It rises and falls with the weather.
+
 ## 0.49.9
 - Tank engines are recorded: tanks and flame tanks use one of five recorded engines, louder and less muffled as they close in, revving harder as they speed up. Aircraft engines now muffle with distance too. Jeeps still use the generated engine.
 
