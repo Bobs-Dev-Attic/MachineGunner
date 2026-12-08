@@ -129,7 +129,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'formigny', camp: 'omaha', map: 'fields', title: 'The Hedgerows', place: 'Formigny · 7 June 1944', level: 3,
+    id: 'formigny', nest: 'wall', camp: 'omaha', map: 'fields', title: 'The Hedgerows', place: 'Formigny · 7 June 1944', level: 3,
     mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0, tanks: 1 },
     brief: 'D+1. Out of the beachhead and into the bocage: small fields boxed in by earth banks and thick hedges, where every lane can hide a gun. Assault guns come down the lanes with the infantry.',
     waves: [
@@ -222,7 +222,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'leport', camp: 'pegasus', map: 'town', title: 'Le Port', place: 'Bénouville · 6 June 1944', level: 2,
+    id: 'leport', nest: 'hasty', camp: 'pegasus', map: 'town', title: 'Le Port', place: 'Bénouville · 6 June 1944', level: 2,
     airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0, snipers: 2 },
     brief: 'At dawn a parachute battalion holds the villages west of the bridge. Panzer grenadiers attack from the south; snipers work from the church tower and the rooftops. Hold the houses until the troops from the beaches get through.',
     waves: [
@@ -243,7 +243,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'orneridge', camp: 'pegasus', map: 'hill', title: 'The Orne Ridge', place: 'Bréville–Le Mesnil · 7–12 June 1944', level: 4,
+    id: 'orneridge', nest: 'hasty', camp: 'pegasus', map: 'hill', title: 'The Orne Ridge', place: 'Bréville–Le Mesnil · 7–12 June 1944', level: 4,
     airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0 },
     brief: 'The bridges are held; the high ground east of the Orne must be too. Paratroopers and commandos dig in along the wooded ridge between Bréville and Le Mesnil, and for a week the enemy throws everything at it.',
     waves: [
@@ -267,7 +267,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'lanzerath', camp: 'bulge', map: 'hill', title: 'Lanzerath Ridge', place: '16 December 1944', level: 3,
+    id: 'lanzerath', nest: 'pit', camp: 'bulge', map: 'hill', title: 'Lanzerath Ridge', place: '16 December 1944', level: 3,
     winter: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: Infinity, smg: 0.5, rush: 0.5, mgnests: 1 },
     brief: 'An eighteen-man reconnaissance platoon dug in on a ridge above a village on the road the armoured spearhead needs. Paratroopers come up the open, snowy slope again and again. Hold until dark: every hour you hold costs the offensive.',
     waves: [
@@ -289,7 +289,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'stvith', camp: 'bulge', map: 'fields', title: 'St. Vith', place: '17–21 December 1944', level: 5,
+    id: 'stvith', nest: 'pit', camp: 'bulge', map: 'fields', title: 'St. Vith', place: '17–21 December 1944', level: 5,
     winter: true, mods: { mortars: 3, mgnests: 2, dogPacks: 0 },
     brief: 'A road junction the offensive cannot do without. An armoured division holds a horseshoe of snowy hills east of the town for five days against assault guns, mortars and wave after wave of infantry.',
     waves: [
@@ -312,7 +312,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'christmas', camp: 'bulge', map: 'fields', title: 'Christmas Day', place: 'Bastogne · 24–26 December 1944', level: 6,
+    id: 'christmas', nest: 'pit', camp: 'bulge', map: 'fields', title: 'Christmas Day', place: 'Bastogne · 24–26 December 1944', level: 6,
     winter: true, artyRation: true, mods: { tanks: 3, planeGap: 22, dogPacks: 0 },
     brief: 'Christmas Eve: bombers hit the town. Before dawn on Christmas Day tanks and grenadiers come over the open snow on the west side of the perimeter. Hold until the relief column breaks through.',
     waves: [
@@ -372,7 +372,7 @@ export const MISSIONS = [
 
   // ---- North Africa
   {
-    id: 'tobruk', camp: 'africa', map: 'desert', title: 'Tobruk', place: '13–14 April 1941', level: 2,
+    id: 'tobruk', nest: 'deep', camp: 'africa', map: 'desert', title: 'Tobruk', place: '13–14 April 1941', level: 2,
     kit: 'aussie', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
     brief: 'The fortress port is surrounded. Australian infantry hold the perimeter posts in the sand. When the tanks come through the wire, they let them pass and fight the infantry behind, and leave the tanks to the guns.',
     waves: [
@@ -382,7 +382,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'birhakeim', camp: 'africa', map: 'desert', title: 'Bir Hakeim', place: '27 May – 10 June 1942', level: 3,
+    id: 'birhakeim', nest: 'deep', camp: 'africa', map: 'desert', title: 'Bir Hakeim', place: '27 May – 10 June 1942', level: 3,
     kit: 'french', foe: 'italian', artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
     brief: 'A minefield box at the southern end of the Gazala line, held by a Free French brigade. For two weeks it is shelled, bombed and assaulted, and it does not break. On the last night the garrison breaks out through the minefields.',
     waves: [
@@ -459,7 +459,7 @@ export const MISSIONS = [
 
   // ---- Russia
   {
-    id: 'brest', camp: 'russia', map: 'town', title: 'Brest Fortress', place: '22–29 June 1941', level: 1,
+    id: 'brest', nest: 'deep', camp: 'russia', map: 'town', title: 'Brest Fortress', place: '22–29 June 1941', level: 1,
     kit: 'soviet', barrage: true, artyRation: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 30 },
     brief: 'At dawn on the first day the guns open up on the old fortress on the frontier river. The garrison is caught in its barracks and cut off within hours, and fights on in the casemates and ruins long after the front has moved east.',
     waves: [
@@ -470,7 +470,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'pulkovo', camp: 'russia', map: 'hill', title: 'Pulkovo Heights', place: 'Leningrad · September 1941', level: 3,
+    id: 'pulkovo', nest: 'deep', camp: 'russia', map: 'hill', title: 'Pulkovo Heights', place: 'Leningrad · September 1941', level: 3,
     kit: 'soviet', naval: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 25 },
     brief: 'The last high ground before Leningrad: from the Pulkovo Heights you can see the city. Militia, sailors and the remnants of shattered divisions dig in on the slopes, and the guns of the fleet fire from the harbour. If the heights fall, the city is under the enemy\'s guns.',
     waves: [
@@ -492,7 +492,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'kursk', camp: 'russia', map: 'fields', title: 'Kursk', place: 'Ponyri · 5–12 July 1943', level: 5,
+    id: 'kursk', nest: 'wall', camp: 'russia', map: 'fields', title: 'Kursk', place: 'Ponyri · 5–12 July 1943', level: 5,
     kit: 'soviet', rockets: true, mods: { jeeps: 0, dogPacks: 0, planeGap: 20 },
     brief: 'A year of preparation for one week. On the northern face of the Kursk salient the defence is dug in line behind line: minefields, anti-tank strongpoints, trenches. At Ponyri station the heaviest tanks the enemy has come straight at it.',
     waves: [
@@ -570,7 +570,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'biazzo', camp: 'sicily', map: 'hill', title: 'Biazzo Ridge', place: '11 July 1943', level: 3,
+    id: 'biazzo', nest: 'hasty', camp: 'sicily', map: 'hill', title: 'Biazzo Ridge', place: '11 July 1943', level: 3,
     kit: 'us', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'A few hundred paratroopers, scattered by the wind and gathered up by their colonel on the way to the coast, meet a battlegroup with Tiger tanks on a low ridge among the olive trees. They have bazookas, a few pack howitzers and orders to hold.',
     waves: [

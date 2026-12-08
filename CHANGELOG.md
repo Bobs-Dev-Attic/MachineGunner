@@ -4,6 +4,27 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.54.0
+- Nests are built differently from map to map and battle to battle. There are six styles:
+  - **Horseshoe:** the usual open-backed ring of sandbags.
+  - **Full ring:** closed all round, and it also takes blasts behind the gun.
+  - **Deep:** three layers high and two thick, for a position held for weeks. Less gets through.
+  - **Hasty:** a thin, gappy layer thrown down by men with no time to dig. More gets through.
+  - **Pit:** the gun dug in below a low lip of bags. A smaller target, but a lower view.
+  - **Breastwork:** a straight wall of bags along the line with short returns at the ends.
+- Each map has its usual style:
+  - Full rings on Hill 112 and Desert Ridge.
+  - Pits on Frozen Forest and Pacific Island.
+  - Deep nests at Stalingrad and Monte Cassino.
+  - Hasty nests on the Caen Canal.
+  - Horseshoes elsewhere.
+- Some battles use their own style:
+  - Hasty for the airborne landings at Le Port, the Orne Ridge and Biazzo Ridge.
+  - Breastworks along the trench lines at Kursk and the hedgerow banks of The Hedgerows.
+  - Deep nests at Pulkovo, Brest, Tobruk and Bir Hakeim.
+  - Pits for the foxholes at St. Vith, Christmas Day and Lanzerath Ridge.
+- Nests inside a house, dugout or bunker stay horseshoes.
+
 ## 0.53.0
 - Frozen Forest: the line holds the edge of the woods on a low rise, with trees close beside the guns and thick behind them, and the snowfield open in front.
   - **Dugout** (centre): a log dugout roofed with logs and snow, firing through the slit under the roof.

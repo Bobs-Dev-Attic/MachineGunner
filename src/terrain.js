@@ -22,6 +22,14 @@ const DEFAULT_SITES = [
 ];
 export const STATION_SITES = DEFAULT_SITES.map((s) => ({ ...s }));
 
+// How the nests are built (environment.js): 'horseshoe' (the usual open-backed ring of bags),
+// 'ring' (closed all round), 'deep' (thick and high, for a position held for weeks), 'hasty' (a
+// thin, gappy layer: no time to dig), 'pit' (the gun dug in below a low lip) or 'wall' (a straight
+// breastwork, as along a trench line). A site's own `nest` wins, then the mission's (set here
+// before the map loads), then the map's; a nest inside a shelter is always a horseshoe.
+export const NEST = { style: null };
+export const NEST_STYLES = ['horseshoe', 'ring', 'deep', 'hasty', 'pit', 'wall'];
+
 // ---- maps: each one shapes the ground, colours it and decides what stands on it (environment.js).
 export const MAPS = {
   fields: {
@@ -34,7 +42,7 @@ export const MAPS = {
     water: { streams: [{ z: -41, a1: 4.5, k1: 0.031, a2: 2, k2: 0.083, ph: 0.7, w: 4, d: 1.15, flow: 0.55 }], ponds: 0.35 },
   },
   desert: {
-    name: 'Desert Ridge', seed: 1943, craters: 16, amp: 0.7, dunes: 1.6,
+    nest: 'ring', name: 'Desert Ridge', seed: 1943, craters: 16, amp: 0.7, dunes: 1.6,
     palette: [0xc9a96e, 0xbb9659, 0x8a6a44],
     trees: { n: 14, kind: 'palm', field: 0.3, fallen: 0 }, hedgehogs: 10, houses: 'adobe', rocks: 40,
     wrecks: [[-38, -80, 0.4, 0.1], [30, -58, -1.2, -0.06]],
@@ -56,7 +64,7 @@ export const MAPS = {
     ],
   },
   forest: {
-    name: 'Frozen Forest', seed: 1945, craters: 18, amp: 1.35, dunes: 0,
+    nest: 'pit', name: 'Frozen Forest', seed: 1945, craters: 18, amp: 1.35, dunes: 0,
     palette: [0xc4cacb, 0xaeb6b8, 0x5a5346],
     trees: { n: 165, kind: 'pine', field: 0.38, fallen: 0.15 }, hedgehogs: 8, houses: 'cabin', rocks: 10,
     wrecks: [[-30, -86, 0.9, 0.08]],
@@ -92,7 +100,7 @@ export const MAPS = {
     ],
   },
   hill: {
-    name: 'Hill 112', seed: 1947, craters: 75, amp: 1.15, dunes: 0,
+    nest: 'ring', name: 'Hill 112', seed: 1947, craters: 75, amp: 1.15, dunes: 0,
     palette: [0x4d4636, 0x5b4e39, 0x2f2920],
     trees: { n: 55, kind: 'stump', field: 0.35, fallen: 0.5 }, hedgehogs: 14, houses: 'farm', rocks: 0,
     wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2], [-8, -112, 2.6, 0.15]],
@@ -132,7 +140,7 @@ export const MAPS = {
     ],
   },
   canal: {
-    name: 'Caen Canal', seed: 1916, craters: 10, amp: 0.55, dunes: 0,
+    nest: 'hasty', name: 'Caen Canal', seed: 1916, craters: 10, amp: 0.55, dunes: 0,
     palette: [0x5f7238, 0x6d6a3c, 0x4a3f2a],
     trees: { n: 80, kind: 'broadleaf', field: 0.22, fallen: 0.2 }, hedgehogs: 0, houses: 'farm', rocks: 0,
     wrecks: [],
@@ -143,7 +151,7 @@ export const MAPS = {
     bridge: { x: 0, z: -40, half: 3.2, len: 9 }, gliders: true,
   },
   ruins: {
-    name: 'Stalingrad', seed: 1942, craters: 70, amp: 0.3, dunes: 0,
+    nest: 'deep', name: 'Stalingrad', seed: 1942, craters: 70, amp: 0.3, dunes: 0,
     palette: [0x6d675c, 0x7b7366, 0x403b34],
     trees: { n: 24, kind: 'stump', field: 0.3, fallen: 0.6 }, hedgehogs: 30, houses: 'ruins', rocks: 70,
     wrecks: [[-18, -70, 1.1, 0.1], [36, -96, -0.7, -0.08], [-40, -118, 2.4, 0.12]],
@@ -154,7 +162,7 @@ export const MAPS = {
     water: { streams: [], ponds: 0.25 },
   },
   cassino: {
-    name: 'Monte Cassino', seed: 1949, craters: 85, amp: 1.5, dunes: 0,
+    nest: 'deep', name: 'Monte Cassino', seed: 1949, craters: 85, amp: 1.5, dunes: 0,
     palette: [0x5f5e45, 0x6c644a, 0x3a332a],
     trees: { n: 45, kind: 'stump', field: 0.3, fallen: 0.5 }, hedgehogs: 0, houses: 'town', rocks: 90,
     wrecks: [[-34, -88, 0.8, 0.12]],
@@ -178,7 +186,7 @@ export const MAPS = {
     ],
   },
   island: {
-    name: 'Pacific Island', seed: 1950, craters: 30, amp: 0.9, dunes: 0,
+    nest: 'pit', name: 'Pacific Island', seed: 1950, craters: 30, amp: 0.9, dunes: 0,
     palette: [0x4f6a2c, 0x5f7234, 0x4a3e28],
     // Jungle: palms and broad-leaved trees thick out in front, the line on a coral ridge above
     // the beach where the landing came ashore, and the fleet lying off it.
@@ -241,7 +249,10 @@ function streamDist(s, x, z) {
 export function setMap(id) {
   MAP = MAPS[id] || MAPS.fields;
   MAP.id = id in MAPS ? id : 'fields';
-  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], { arc: 0, shelter: null }, d));
+  (MAP.sites || DEFAULT_SITES).forEach((d, i) => {
+    Object.assign(STATION_SITES[i], { arc: 0, shelter: null }, d);
+    STATION_SITES[i].nest = d.nest || (d.shelter ? 'horseshoe' : NEST.style || MAP.nest || 'horseshoe');
+  });
   craters.length = 0;
   const water = MAP.water || NO_WATER;
   streams = water.streams;
@@ -305,6 +316,7 @@ function baseHeight(x, z) {
   for (let i = 0; i < STATION_SITES.length; i++) {
     const st = STATION_SITES[i], m = st.mound;
     h += m[0] * Math.exp(-((x - st.x) ** 2 + (z - st.z) ** 2) / m[1]);
+    if (st.nest === 'pit') h -= 0.55 * Math.exp(-((x - st.x) ** 2 + (z - st.z) ** 2) / 4.5); // dug in
   }
   if (MAP.features) for (const f of MAP.features) h += feature(f, x, z);
   if (MAP.summit) {

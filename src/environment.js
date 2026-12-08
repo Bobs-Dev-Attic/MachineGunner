@@ -315,7 +315,39 @@ export function createEnvironment(scene, world, groundMaterial) {
   const sandy = MAP.id === 'forest' ? 0x9a8c6c : MAP.id === 'desert' ? 0xb49c6a : 0x8c7b55;
   // On rocky ground (`sangar` maps) the nests are walls of stacked stones instead: same places,
   // tracked the same way, but bigger, grey and harder to knock down. Coloured per instance.
-  const bags = new THREE.InstancedMesh(bagGeo, lam(0xffffff), STATION_SITES.length * 28);
+  // Where each bag of a nest goes, by its style (terrain.js NEST): local x and z (the enemy toward
+  // -z), the layer, `ang` (the bag lies across the radius at that angle, as in the horseshoe), and
+  // `lie` for a loose bag dropped on the ground; `rim` puts it on the ground where it lies.
+  const layouts = STATION_SITES.map((st, si) => {
+    const out = [], lr = mulberry32(MAP.seed + 300 + si);
+    const arc = (layers, n, R, span, z0 = -0.2, opts = {}) => {
+      for (let layer = opts.layer0 || 0; layer < (opts.layer0 || 0) + layers; layer++) for (let i = 0; i < n; i++) {
+        const ang = Math.PI + (span >= Math.PI * 2 ? i / n : i / (n - 1) - 0.5) * span + (layer % 2) * 0.08;
+        if (opts.skip && opts.skip(ang, i)) continue;
+        out.push({ x: Math.sin(ang) * R, z: Math.cos(ang) * R + z0, layer, ang, rim: !!opts.rim });
+      }
+    };
+    const back = (ang) => Math.cos(ang) > 0.96; // the way in, at the back
+    switch (st.nest) {
+      case 'ring': arc(2, 24, 1.6, Math.PI * 2, -0.1, { skip: back }); break;
+      case 'deep': arc(3, 15, 1.6, Math.PI * 1.3); arc(2, 17, 1.95, Math.PI * 1.3); break;
+      case 'hasty':
+        arc(1, 11, 1.55, Math.PI, -0.2, { skip: () => lr() < 0.3 });
+        for (const sx of [-1, 1]) out.push({ x: sx * (1.9 + lr() * 0.3), z: 0.2 + lr() * 0.6, layer: 0, ang: lr() * 6, lie: true });
+        break;
+      case 'pit': arc(1, 28, 1.85, Math.PI * 2, 0, { skip: back, rim: true }); break;
+      case 'wall':
+        for (let layer = 0; layer < 3; layer++) {
+          const w = layer === 2 ? 2.2 : 2.5;
+          for (let x = -w; x <= w + 0.01; x += 0.38) out.push({ x: x + (layer % 2) * 0.19, z: -1.7, layer, ang: Math.PI });
+          for (const sx of [-1, 1]) for (let k = 0; k < (layer === 2 ? 2 : 3); k++) out.push({ x: sx * (w + 0.35), z: -1.35 + k * 0.38, layer, ang: sx * Math.PI / 2 });
+        }
+        break;
+      default: arc(2, 14, 1.55, Math.PI * 1.15); // horseshoe
+    }
+    return out;
+  });
+  const bags = new THREE.InstancedMesh(bagGeo, lam(0xffffff), layouts.reduce((n, l) => n + l.length, 0));
   const stoneCol = (MAP.id === 'desert' ? [0xa89a80, 0x9a8b70, 0xb3a68c, 0x8c7f68] : [0x8b8478, 0x7a746a, 0x9a9488, 0x6c665d]).map((c) => new THREE.Color(c)), bagCol = new THREE.Color(sandy);
   const srng = mulberry32(MAP.seed + 7);
   const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.25, 0.3), lam(0x5d5a35), STATION_SITES.length * 3);
@@ -420,15 +452,19 @@ export function createEnvironment(scene, world, groundMaterial) {
     const g0 = heightAt(st.x, st.z);
     const cf = Math.cos(st.facing), sf = Math.sin(st.facing);
     const put = (lx, ly, lz) => tmp.position.set(st.x + lx * cf + lz * sf, g0 + ly, st.z - lx * sf + lz * cf);
-    for (let layer = 0; layer < 2; layer++) {
-      const n = 14;
-      for (let i = 0; i < n; i++) {
-        const ang = Math.PI + (i / (n - 1) - 0.5) * Math.PI * 1.15 + (layer % 2) * 0.08;
-        const R = 1.55;
+    // The horseshoe draws its jitter from the scenery's numbers as it always has; the other styles
+    // from their own (and use up as many of the scenery's), so the rest of the map stays put.
+    const horse = st.nest === 'horseshoe', jr = horse ? rng : mulberry32(MAP.seed + 500 + si);
+    if (!horse) for (let k = 0; k < 56; k++) rng();
+    for (const b of layouts[si]) {
+      {
+        const { ang, layer } = b;
         const stone = !!MAP.sangar;
-        put(Math.sin(ang) * R, -0.02 + layer * (stone ? 0.24 : 0.18), Math.cos(ang) * R - 0.2);
-        tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (rng() - 0.5) * 0.15, 0);
-        tmp.scale.set(1, 1 + (rng() - 0.5) * 0.2, 1);
+        put(b.x, -0.02 + layer * (stone ? 0.24 : 0.18), b.z);
+        if (b.rim) tmp.position.y = heightAt(tmp.position.x, tmp.position.z) - 0.04 + layer * (stone ? 0.24 : 0.18);
+        tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (jr() - 0.5) * 0.15, 0);
+        tmp.scale.set(1, 1 + (jr() - 0.5) * 0.2, 1);
+        if (b.lie) { tmp.position.y = heightAt(tmp.position.x, tmp.position.z) - 0.03; tmp.rotation.z = (jr() - 0.5) * 0.3; }
         if (stone) {
           tmp.rotation.x = (srng() - 0.5) * 0.25; tmp.rotation.z = (srng() - 0.5) * 0.3; tmp.rotation.y += (srng() - 0.5) * 0.4;
           tmp.scale.set(0.95 + srng() * 0.35, 1.3 + srng() * 0.5, 1.1 + srng() * 0.4);

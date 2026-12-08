@@ -165,6 +165,10 @@ the sounds are made with WebAudio.
   strafe or bomb. They come in high, roll over into a steep, weaving dive and fly straight into
   a nest, with a big bomb under the belly. Shoot one down before it gets there: a badly hit
   machine can't hold its aim and goes wide, into the ground or the sea.
+- **The nests** are built for the place and the battle: an open horseshoe of sandbags, a full
+  ring, a deep nest three bags high, a hasty scatter of bags, a gun dug into a pit, or a straight
+  breastwork; stone sangars on rocky ground; a house, log dugout or bunker on some maps. Deep
+  nests and pits let less through, hasty ones more.
 - **Our side of the line**: foxholes and short sandbag walls dug in between and beside the
   nests, where our riflemen fight (much harder to hit there); two of our own mortar pits just
   behind the line, whose crews drop bombs on bunched-up attackers out in the open every so
@@ -586,7 +590,7 @@ also deletes saved progress.
 | `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
-| `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`), landforms (`features`: ridges, terraces, gullies), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
+| `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`) and how they're built (`NEST`: horseshoe, ring, deep, hasty, pit, wall; per map, per mission or per site), landforms (`features`: ridges, terraces, gullies), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, craters, MAP, MAPS } from './terrain.js';
+import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, craters, MAP, MAPS, NEST } from './terrain.js';
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './environment.js';
@@ -54,6 +54,8 @@ const COOL_RATE = 0.24;
 
 const MAX_CORPSES = 28;
 const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
+// How much of what hits a nest gets through, by how it is built (terrain.js NEST).
+const NEST_GUARD = { hasty: 1.25, deep: 0.8, pit: 0.85, wall: 0.95 };
 const JUMP_TIME = 0.55;
 // Arcade difficulty: how the waves are scaled on each level.
 export const ARCADE_LEVELS = {
@@ -212,7 +214,7 @@ export class Game {
   loadMap(id) {
     if (!MAPS[id]) id = 'fields';
     // The same map is rebuilt when its trees change (another campaign's species or season).
-    const key = id + '|' + JSON.stringify(FLORA);
+    const key = id + '|' + JSON.stringify(FLORA) + '|' + NEST.style;
     if (this.mapKey === key) return;
     this.mapId = id; this.mapKey = key;
     this.scene.remove(this.terrain);
@@ -267,6 +269,7 @@ export class Game {
       this.arcadeOn = this.mode === 'arcade';
       const map = this.endless.map || 'fields';
       FLORA.mix = null; FLORA.season = map === 'forest' ? 'winter' : 'summer'; FLORA.snow = map === 'forest';
+      NEST.style = null; // the map's own nests
       this.loadMap(map);
     } else {
       this.mode = 'campaign'; this.missionIdx = missionIdx; this.mission = MISSIONS[missionIdx];
@@ -276,6 +279,7 @@ export class Game {
       FLORA.mix = m.flora || floraFor(m.camp, m.map);
       FLORA.season = m.winter ? 'winter' : seasonOf(m.place);
       FLORA.snow = !!m.winter;
+      NEST.style = m.nest || null; // how this battle's nests were built (terrain.js)
       this.loadMap(m.map);
     }
     // Winter kit for a winter battle (and on the snowbound forest map).
@@ -509,8 +513,8 @@ export class Game {
 
   /** Damage to a nest: the player if he is there (his loader sometimes catches it), else its crew. */
   hitStation(st, n, burn = false) {
-    // Gaps in the sandbags let more through.
-    if (!burn) n = Math.round(n * (1 + (1 - st.cover) * 0.9));
+    // Gaps in the sandbags let more through; so does a thin, hasty nest, less a deep one or a pit.
+    if (!burn) n = Math.round(n * (1 + (1 - st.cover) * 0.9) * (NEST_GUARD[st.site.nest] || 1));
     if (st.isPlayer) {
       if (st.crew.alive && !burn && Math.random() < 0.15) st.hurt(n);
       else this.damage(n, burn);
@@ -1419,7 +1423,9 @@ export class Game {
       }
       // A nest in a house or a dugout: a blast off to the side or behind it lands on the other side
       // of a wall, and a roof takes some of one in front.
-      const sh = st.site.shelter, walled = !sh ? 1 : Math.abs(st.localYaw(pos)) > st.site.arc + 0.2 ? 0.3 : sh === 'house' ? 1 : 0.6;
+      const sh = st.site.shelter, ly = Math.abs(st.localYaw(pos));
+      // A closed ring of bags also takes a blast behind the gun.
+      const walled = sh ? (ly > st.site.arc + 0.2 ? 0.3 : sh === 'house' ? 1 : 0.6) : st.site.nest === 'ring' && ly > 1.9 ? 0.6 : 1;
       if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * walled * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
         this.hitStation(st, 6 + Math.round(Math.random() * 8)); // fragments
         if (st.isPlayer) this.notify('Hit by shrapnel', 'bad');
@@ -1566,7 +1572,8 @@ export class Game {
     for (let i = 0; i < 8; i++) this.particles.debris.spawn(b.pos, { x: d.x * 3 + (Math.random() - 0.5) * 2, y: 2 + Math.random() * 2, z: d.z * 3 + (Math.random() - 0.5) * 2 }, 0.04 + Math.random() * 0.05, C[1], 1);
     this.particles.debris.spawn(b.pos, { x: d.x * 4, y: 3.5, z: d.z * 4 }, b.stone ? 0.36 : 0.3, C[2], 2.2, 6);
     const st = this.stations[b.st];
-    st.cover = this.env.nestBags.filter((x) => x.st === b.st && x.alive).length / 28;
+    const mine = this.env.nestBags.filter((x) => x.st === b.st);
+    st.cover = mine.filter((x) => x.alive).length / mine.length;
     if (st.isPlayer && st.cover < 0.5 && !st.coverWarned) { st.coverWarned = true; this.notify(b.stone ? 'The stone wall is shot to pieces!' : 'The sandbags are shot to pieces!', 'bad'); }
   }
 
