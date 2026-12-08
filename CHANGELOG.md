@@ -4,6 +4,21 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.56.0
+- Storm towers are much easier to see. They are taller and broader, with tops lit like real
+  thunderheads, so they show up against a dark storm sky. The overcast breaks open toward them on
+  the horizon.
+  - A storm builds as one great mass of cells, standing somewhere different each battle, with a
+    grey curtain of rain hanging under it. An anvil spreads from it downwind, sometimes right
+    overhead.
+- Clouds are modelled on the cloud atlas, with flat grey bases and lit tops:
+  - **Cumulus:** fair-weather heaps, tall towering heaps, and ragged torn scraps.
+  - **Low layer:** lumpy stratocumulus rolls, and a smooth featureless stratus veil.
+  - **Scud:** dark rags racing low under rain and storm cloud.
+  - **Storm cells:** the anvil-topped kind and the bald-domed kind.
+  - **Mid-level:** rows of small tufts, parallel billows, and smooth stacked lens clouds.
+  - **High ice cloud:** long fibrous strands, hooked tails, and fine-grained ripples.
+
 ## 0.55.0
 - The sky has five kinds of cloud, and no two battles share the same sky:
   - **Cumulus:** fair-weather heaps.

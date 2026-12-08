@@ -48,7 +48,8 @@ void main() {
 }`;
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _c = new THREE.Color();
-const CLOUD_N = 34, MIST_N = 22;
+const MIST_N = 22;
+const TOWER_TOP = new THREE.Color(0xf4f1ea);
 
 export class Sky {
   constructor(scene) {
@@ -78,71 +79,139 @@ export class Sky {
     this.stars.renderOrder = -9; this.stars.frustumCulled = false;
     this.dome.add(this.stars);
 
-    // Clouds of five kinds, each its own shapes, height, speed and shade (one draw call per shape):
-    //   cumulus  fair-weather heaps, low-middle;      strato  broad flat sheets, low, grey (overcast);
-    //   tower    storm towers with an anvil, far off;  alto    patches of small puffs in rows, middle;
-    //   cirrus   thin streaks high up, drawn out along the upper wind.
+    // Clouds, by the families of the cloud atlas. Each kind is a few shapes (one draw call each):
+    //   cumulus  heaps with flat grey bases: mediocris, towering congestus, ragged fractus.
+    //   strato   the low layer: lumpy stratocumulus rolls, smooth featureless stratus.
+    //   scud     low dark rags (pannus) racing under rain cloud.
+    //   tower    cumulonimbus off on the horizon: the bald dome (calvus) and the anvil (incus),
+    //            each with a grey curtain of rain hanging from its base.
+    //   alto     mid-level: rows of tufts (floccus), parallel rolls (stratiformis), stacked lenses.
+    //   cirrus   high ice: fibrous strands, hooked tails (uncinus), fine-grained cirrocumulus.
+    // Shapes are built with x along the wind. Vertex shades darken their undersides.
     // How much of each is out (and how thick) comes from plan(), per battle and weather.
-    const puffs = (seed, n, place) => {
+    const puffs = (seed, n, place, detail = 1) => {
       const r = mulberry32(seed), parts = [];
       for (let i = 0; i < n; i++) {
-        const g = new THREE.IcosahedronGeometry(1, 1);
-        place(g, i, n, r);
+        const g = new THREE.IcosahedronGeometry(1, detail);
+        if (place(g, i, n, r) === false) { g.dispose(); continue; }
         parts.push(g);
       }
       return mergeGeometries(parts);
     };
-    const heap = (seed) => puffs(seed, 5 + Math.floor(mulberry32(seed)() * 4), (g, i, n, r) => {
-      const s = 0.45 + r() * 0.55;
-      g.scale(s * (1.1 + r() * 0.5), s * 0.62, s);
-      g.translate((i / (n - 1) - 0.5) * 2.4 + (r() - 0.5) * 0.4, r() * 0.3 + (1 - Math.abs(i / (n - 1) - 0.5) * 2) * 0.25, (r() - 0.5) * 0.9);
-    });
-    const sheet = (seed) => puffs(seed, 16, (g, i, n, r) => {
-      const s = 0.6 + r() * 0.5;
-      g.scale(s * 1.4, s * 0.32, s * 1.1);
-      g.translate((r() - 0.5) * 5.2, r() * 0.25, (r() - 0.5) * 3.2);
-    });
-    const tower = (seed) => puffs(seed, 13, (g, i, n, r) => {
-      if (i < 9) { // the boiling column, narrowing as it climbs
-        const t = i / 8, s = 1.25 - t * 0.45 + r() * 0.2;
-        g.scale(s, s * 0.85, s); g.translate((r() - 0.5) * 0.7, t * 5.2, (r() - 0.5) * 0.7);
-      } else {     // the anvil spreading out at the top, swept downwind
-        g.scale(1.6 + r() * 0.6, 0.22, 1.1 + r() * 0.4); g.translate(0.6 + (i - 9) * 0.9 + (r() - 0.5) * 0.4, 5.7 + r() * 0.3, (r() - 0.5) * 0.8);
+    // Shade by height (dark base lo, lit top hi) and cut the bottom flat at `flat` (0..1 of height).
+    const shade = (g, lo, hi = 1, flat = -1) => {
+      g.computeBoundingBox();
+      const b = g.boundingBox, P = g.attributes.position, h = b.max.y - b.min.y, cut = b.min.y + flat * h;
+      const col = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) {
+        let y = P.getY(i);
+        if (y < cut) { y = cut - (cut - y) * 0.12; P.setY(i, y); }
+        const t = Math.max(0, Math.min(1, (y - b.min.y) / h)), k = lo + (hi - lo) * t * t * (3 - 2 * t);
+        col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
       }
-    });
-    const rows = (seed) => puffs(seed, 24, (g, i, n, r) => {
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    const heap = (seed) => shade(puffs(seed, 5 + Math.floor(mulberry32(seed)() * 4), (g, i, n, r) => {
+      const s = 0.45 + r() * 0.55, u = i / (n - 1) - 0.5;
+      g.scale(s * (1.1 + r() * 0.5), s * 0.7, s);
+      g.translate(u * 2.4 + (r() - 0.5) * 0.4, r() * 0.25 + (1 - Math.abs(u) * 2) * 0.35, (r() - 0.5) * 0.9);
+    }), 0.62, 1.04, 0.3);
+    const congestus = (seed) => shade(puffs(seed, 14, (g, i, n, r) => { // a broad base, turrets boiling up
+      if (i < 6) { const s = 0.7 + r() * 0.3; g.scale(s * 1.3, s * 0.7, s); g.translate((i / 5 - 0.5) * 2.8, 0, (r() - 0.5) * 0.8); }
+      else { const t = (i - 6) / 7, s = 0.75 - t * 0.3 + r() * 0.15; g.scale(s, s * 0.9, s); g.translate((r() - 0.5) * 1.5 * (1 - t * 0.5), 0.5 + t * 2.2, (r() - 0.5) * 0.7); }
+    }), 0.55, 1.06, 0.22);
+    const fractus = (seed) => shade(puffs(seed, 7, (g, i, n, r) => { // torn, wispy rags
+      const s = 0.25 + r() * 0.35;
+      g.scale(s * (1.5 + r()), s * 0.45, s * 0.8); g.rotateY(r() * 3);
+      g.translate((r() - 0.5) * 3.6, (r() - 0.5) * 0.35, (r() - 0.5) * 1.6);
+    }), 0.72, 1);
+    const sheet = (seed) => shade(puffs(seed, 18, (g, i, n, r) => { // stratocumulus: rolls in a layer
+      const s = 0.55 + r() * 0.45;
+      g.scale(s * 0.9, s * 0.34, s * 1.7);
+      g.translate(((i % 6) - 2.5) * 0.95 + (r() - 0.5) * 0.3, r() * 0.2, (Math.floor(i / 6) - 1) * 1.5 + (r() - 0.5) * 0.4);
+    }), 0.66, 1);
+    const stratus = (seed) => shade(puffs(seed, 5, (g, i, n, r) => { // nebulosus: one smooth grey veil
+      g.scale(2.2 + r(), 0.16, 1.6 + r() * 0.8); g.translate((r() - 0.5) * 3, r() * 0.08, (r() - 0.5) * 2);
+    }, 2), 0.78, 1);
+    const tower = (seed, anvil) => shade(puffs(seed, anvil ? 27 : 17, (g, i, n, r) => {
+      const col = 16;
+      if (i < col) { // the boiling column, cauliflower turrets narrowing as it climbs
+        const t = i / (col - 1), s = 1.15 - t * 0.4 + r() * 0.2;
+        g.scale(s, s * 0.8, s);
+        g.translate((r() - 0.5) * 1.0 * (1 - t * 0.4) + t * 0.4, t * (anvil ? 5 : 4.4), (r() - 0.5) * 0.9);
+      } else if (!anvil) { // calvus: a bald, rounded crown
+        g.scale(1.1, 0.75, 1.0); g.translate(0.3, 4.9, 0);
+      } else if (i < n - 1) { // the anvil: a flat icy plate fanning out downwind, a little upwind too
+        const k = i - col, f = k / 9;
+        g.scale(1.3 + f * 0.6, 0.17 + r() * 0.05, 1 + f * 1.4 + r() * 0.3);
+        g.translate(-1.2 + f * 6.4 + (r() - 0.5) * 0.3, 5.5 + f * 0.25 + r() * 0.1, (r() - 0.5) * (0.6 + f * 1.6));
+      } else { g.scale(0.8, 0.5, 0.75); g.translate(0.5, 5.75, 0); } // the overshooting top
+    }), 0.3, 1.1, 0.06);
+    const curtain = () => { // rain under a storm cloud: a tapering grey column, ragged at the foot
+      const g = new THREE.CylinderGeometry(0.9, 1.25, 1, 9, 3, true); g.translate(0, -0.5, 0);
+      const P = g.attributes.position, r = mulberry32(77);
+      for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (0.85 + r() * 0.3) + (P.getY(i) < -0.9 ? (r() - 0.5) * 0.3 : 0));
+      return shade(g, 0.85, 1);
+    };
+    const rows = (seed) => shade(puffs(seed, 24, (g, i, n, r) => { // altocumulus floccus: rows of tufts
       const s = 0.22 + r() * 0.12;
-      g.scale(s * 1.3, s * 0.5, s);
-      g.translate(((i % 6) - 2.5) * 0.75 + (r() - 0.5) * 0.2, r() * 0.06, (Math.floor(i / 6) - 1.5) * 0.65 + (r() - 0.5) * 0.15);
-    });
-    const streaks = (seed) => puffs(seed, 4, (g, i, n, r) => { // wisps of uneven length, staggered
+      g.scale(s * 1.3, s * 0.55, s);
+      g.translate(((i % 6) - 2.5) * 0.75 + (r() - 0.5) * 0.2, r() * 0.08, (Math.floor(i / 6) - 1.5) * 0.65 + (r() - 0.5) * 0.15);
+    }), 0.72, 1.04);
+    const bands = (seed) => shade(puffs(seed, 14, (g, i, n, r) => { // stratiformis: parallel billows
+      g.scale(0.28 + r() * 0.08, 0.13, 1.4 + r() * 0.6);
+      g.translate((i - 6.5) * 0.42 + (r() - 0.5) * 0.08, r() * 0.05, (r() - 0.5) * 0.8);
+    }), 0.74, 1.02);
+    const lens = (seed) => shade(puffs(seed, 3, (g, i, n, r) => { // lenticularis: smooth stacked lenses
+      const s = 1 - i * 0.22; g.scale(2.4 * s, 0.22, 1.3 * s); g.translate((r() - 0.5) * 0.3, i * 0.3, 0);
+    }, 2), 0.7, 1.05);
+    const streaks = (seed) => shade(puffs(seed, 4, (g, i, n, r) => { // fibratus: long strands
       g.scale(0.45 + r() * 0.55, 0.05, 0.06 + r() * 0.08); g.rotateY((r() - 0.5) * 0.25);
       g.translate((r() - 0.5) * 1.1, (r() - 0.5) * 0.1, (i - 1.5) * 0.45 + (r() - 0.5) * 0.3);
-    });
-    // kind: geometry builders, how many of each, height band, size ranges (x along the wind), drift
-    // speed (times the wind), shade (x the cloud colour), opacity, and how far the shape may turn
-    // away from the wind.
+    }), 0.92, 1);
+    const hooks = (seed) => shade(puffs(seed, 12, (g, i, n, r) => { // uncinus: thin tails ending in a tuft
+      const row = i % 3, k = Math.floor(i / 3), z = (row - 1) * 0.55;
+      if (k < 3) { g.scale(0.32, 0.045, 0.035); g.translate(-0.8 + k * 0.5, k * 0.03, z + k * k * 0.03); }
+      else { g.scale(0.16, 0.08, 0.12); g.translate(0.62, 0.12, z + 0.3); }
+    }), 0.9, 1);
+    const grains = (seed) => shade(puffs(seed, 40, (g, i, n, r) => { // cirrocumulus: fine ripples of grains
+      const s = 0.07 + r() * 0.04; g.scale(s * 1.4, s * 0.5, s);
+      g.translate(((i % 10) - 4.5) * 0.2 + (r() - 0.5) * 0.06, 0, (Math.floor(i / 10) - 1.5) * 0.24 + Math.sin(i % 10) * 0.05);
+    }, 0), 0.9, 1);
+    // kind: shapes, how many of each, height band, size ranges (x along the wind), drift speed (times
+    // the wind), shade (x the cloud colour), opacity, and how far the shape may turn off the wind.
     const KINDS = this.KINDS = {
-      cumulus: { geos: [heap(3), heap(11)], n: CLOUD_N, y: [88, 128], sx: [16, 36], sy: [8, 15], sz: [11, 22], speed: 2.2, shade: 1, op: 0.92, turn: 0.7 },
-      strato: { geos: [sheet(21), sheet(29)], n: 14, y: [62, 82], sx: [26, 40], sy: [6, 10], sz: [20, 30], speed: 1.8, shade: 0.8, op: 0.95, turn: 0.4 },
-      tower: { geos: [tower(41)], n: 6, y: [55, 65], sx: [16, 24], sy: [11, 15], sz: [14, 20], speed: 1.2, shade: 0.68, op: 0.97, turn: 0.2, far: true },
-      alto: { geos: [rows(51), rows(57)], n: 10, y: [128, 148], sx: [34, 52], sy: [6, 9], sz: [28, 42], speed: 3, shade: 1.02, op: 0.72, turn: 0.3 },
-      cirrus: { geos: [streaks(61), streaks(67)], n: 12, y: [165, 210], sx: [70, 130], sy: [6, 8], sz: [26, 40], speed: 4.5, shade: 1.12, op: 0.34, turn: 0.15 },
+      cumulus: { geos: [heap(3), heap(11), congestus(13), fractus(17)], n: 16, y: [80, 120], sx: [16, 34], sy: [9, 15], sz: [11, 22], speed: 2.2, shade: 1, op: 0.94, turn: 0.7 },
+      strato: { geos: [sheet(21), sheet(29), stratus(33)], n: 10, y: [62, 82], sx: [26, 40], sy: [6, 10], sz: [20, 30], speed: 1.8, shade: 0.82, op: 0.95, turn: 0.4 },
+      scud: { geos: [fractus(37), fractus(39)], n: 9, y: [40, 54], sx: [12, 22], sy: [5, 8], sz: [8, 14], speed: 3.2, shade: 0.62, op: 0.85, turn: 0.4 },
+      tower: { geos: [tower(41, true), tower(47, false), tower(43, true)], n: 1, y: [32, 40], sx: [24, 30], sy: [17, 20], sz: [22, 27], speed: 0.08, shade: 1, op: 1, turn: 0.15, far: true },
+      alto: { geos: [rows(51), rows(57), bands(53), lens(59)], n: 6, y: [128, 148], sx: [34, 52], sy: [6, 9], sz: [28, 42], speed: 3, shade: 1.02, op: 0.74, turn: 0.3 },
+      cirrus: { geos: [streaks(61), streaks(67), hooks(63), grains(69)], n: 7, y: [165, 210], sx: [70, 130], sy: [6, 8], sz: [26, 40], speed: 4.5, shade: 1.12, op: 0.4, turn: 0.15 },
     };
     this.clouds = []; this.cloudMeshes = []; this.cloudMats = {};
+    const mkMat = () => new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, transparent: true, opacity: 0.95, fog: false, depthWrite: false, emissive: 0x404448 });
     const cr = mulberry32(5);
     for (const [kind, K] of Object.entries(KINDS)) {
-      const mat = this.cloudMats[kind] = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, transparent: true, opacity: 0.95, fog: false, depthWrite: false, emissive: 0x404448 });
-      K.meshes = K.geos.map((g) => { const m = new THREE.InstancedMesh(g, mat, K.n); m.frustumCulled = false; m.renderOrder = -8; scene.add(m); this.cloudMeshes.push(m); return m; });
+      const mat = this.cloudMats[kind] = mkMat();
+      K.meshes = K.geos.map((g) => { const m = new THREE.InstancedMesh(g, mat, K.n); m.frustumCulled = false; m.renderOrder = K.far ? -9 : -8; scene.add(m); this.cloudMeshes.push(m); return m; });
       for (let i = 0; i < K.n * K.geos.length; i++) {
         const R = (a) => a[0] + cr() * (a[1] - a[0]);
         let x = (cr() - 0.5) * 520, z = -250 + cr() * 330;
-        if (K.far) { z = -250 + cr() * 90; } // storm towers stand off on the horizon
-        this.clouds.push({ kind, mesh: i % K.geos.length, x, z, y: R(K.y), sx: R(K.sx), sy: R(K.sy), sz: R(K.sz), rot: (cr() - 0.5) * 2 * K.turn, order: cr() });
+        // Storm towers stand off on the horizon in front, inside the camera's reach.
+        if (K.far) { x = ((i + 0.5) / (K.n * K.geos.length) - 0.5) * 260 + (cr() - 0.5) * 30; z = -225 + cr() * 50; }
+        // Towers come out middle first and grow into one storm mass (see plan()).
+        const order = K.far ? [0.6, 0.05, 0.35][i % 3] : cr();
+        this.clouds.push({ kind, mesh: i % K.geos.length, x, z, y: R(K.y), sx: R(K.sx), sy: R(K.sy), sz: R(K.sz), rot: (cr() - 0.5) * 2 * K.turn, order });
       }
     }
+    // The rain curtains under the towers.
+    this.curtainMat = mkMat(); this.curtainMat.depthWrite = false;
+    this.curtain = new THREE.InstancedMesh(curtain(), this.curtainMat, KINDS.tower.n * KINDS.tower.geos.length);
+    this.curtain.frustumCulled = false; this.curtain.renderOrder = -9.5; // under the tower body, never over it scene.add(this.curtain); this.cloudMeshes.push(this.curtain);
     // Shares of each kind out now and wanted (plan), and how thick the low cloud is.
-    const none = () => ({ cumulus: 0.4, strato: 0, tower: 0, alto: 0, cirrus: 0, thick: 1 });
+    const none = () => ({ cumulus: 0.4, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, thick: 1 });
     this.mix = none(); this.mixT = none();
 
     // Ground mist: low, wide banks drifting across no-man's land.
@@ -175,20 +244,27 @@ export class Sky {
    */
   plan(kind, instant) {
     const r = Math.random, pick = (p, lo, hi) => (r() < p ? lo + r() * (hi - lo) : 0);
-    const m = { cumulus: 0, strato: 0, tower: 0, alto: 0, cirrus: 0, thick: 0.6 + r() * 0.8 };
+    const m = { cumulus: 0, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, thick: 0.6 + r() * 0.8 };
     switch (kind) {
-      case 'rain': Object.assign(m, { strato: 0.75 + r() * 0.25, cumulus: pick(0.6, 0.2, 0.6), tower: pick(0.3, 0.2, 0.5) }); break;
-      case 'storm': Object.assign(m, { strato: 0.9 + r() * 0.1, tower: 0.5 + r() * 0.5, cumulus: pick(0.5, 0.2, 0.5), thick: 1.2 + r() * 0.2 }); break;
-      case 'snow': Object.assign(m, { strato: 0.7 + r() * 0.3, cumulus: pick(0.4, 0.1, 0.4), alto: pick(0.3, 0.3, 0.7) }); break;
+      case 'rain': Object.assign(m, { strato: 0.75 + r() * 0.25, scud: 0.3 + r() * 0.5, cumulus: pick(0.6, 0.2, 0.6), tower: pick(0.35, 0.25, 0.5) }); break;
+      case 'storm': Object.assign(m, { strato: 0.8 + r() * 0.2, scud: 0.5 + r() * 0.5, tower: 0.45 + r() * 0.4, cumulus: pick(0.5, 0.2, 0.5), thick: 1.2 + r() * 0.2 }); break;
+      case 'snow': Object.assign(m, { strato: 0.7 + r() * 0.3, scud: pick(0.4, 0.1, 0.4), cumulus: pick(0.4, 0.1, 0.4), alto: pick(0.3, 0.3, 0.7) }); break;
       case 'blizzard': Object.assign(m, { strato: 1, thick: 1.2 + r() * 0.2 }); break;
       case 'fog': Object.assign(m, { strato: 0.3 + r() * 0.5, cumulus: pick(0.4, 0.1, 0.4), thick: 0.5 + r() * 0.5 }); break;
       case 'wind': Object.assign(m, { cumulus: 0.4 + r() * 0.5, strato: pick(0.5, 0.15, 0.5), cirrus: pick(0.8, 0.4, 1), alto: pick(0.3, 0.3, 0.7) }); break;
       case 'sandstorm': Object.assign(m, { cumulus: pick(0.4, 0.05, 0.25), cirrus: pick(0.7, 0.3, 0.9) }); break;
       default: // clear: anything from a bare blue sky to a sky full of fair-weather heaps
-        Object.assign(m, { cumulus: 0.05 + r() * 0.85, cirrus: pick(0.65, 0.25, 1), alto: pick(0.35, 0.3, 0.8), tower: pick(0.12, 0.2, 0.5), strato: pick(0.12, 0.1, 0.35) });
+        Object.assign(m, { cumulus: 0.05 + r() * 0.85, cirrus: pick(0.65, 0.25, 1), alto: pick(0.35, 0.3, 0.8), tower: pick(0.15, 0.15, 0.35), strato: pick(0.12, 0.1, 0.35) });
     }
     Object.assign(this.mixT, m);
     if (instant) Object.assign(this.mix, m);
+    // The storm stands somewhere new each battle; its cells overlap into one mass, so no slivers
+    // of dark sky open between them.
+    if (instant || !(m.tower > 0 && this.mix.tower > 0.05)) {
+      const cx = (r() - 0.5) * 170;
+      let k = 0;
+      for (const c of this.clouds) if (c.kind === 'tower') { c.x = cx + (k - 1) * 36 + (r() - 0.5) * 8; c.z = -215 + r() * 30; k++; }
+    }
   }
 
   /**
@@ -213,13 +289,20 @@ export class Sky {
     for (const k in this.mix) this.mix[k] += (this.mixT[k] - this.mix[k]) * Math.min(1, dt * 0.25);
     const mix = this.mix;
     _c.copy(s.cloudCol).lerp(s.horizon, 0.3 + s.night * 0.4);
+    const day = 1 - s.night;
     for (const [kind, K] of Object.entries(this.KINDS)) {
       const mat = this.cloudMats[kind];
-      mat.color.copy(_c).multiplyScalar(kind === 'strato' || kind === 'tower' ? K.shade * (1.12 - mix.thick * 0.18) : K.shade);
+      if (kind === 'tower') {
+        // Far off and standing above the murk, the tops catch the sun: lighter than the cloud
+        // overhead, so they stand out against a dark storm sky. The vertex shade darkens the base.
+        mat.color.copy(_c).lerp(TOWER_TOP, 0.55 * day);
+      } else mat.color.copy(_c).multiplyScalar(kind === 'strato' || kind === 'scud' ? K.shade * (1.12 - mix.thick * 0.18) : K.shade);
       mat.emissive.copy(mat.color).multiplyScalar(0.3 + s.night * 0.5);
       const op = kind === 'strato' ? 0.62 + mix.thick * 0.3 : kind === 'cumulus' ? 0.45 + cover * 0.47 : K.op;
-      mat.opacity = Math.min(0.95, op) * s.cloudVis * (1 - s.night * 0.45);
+      mat.opacity = Math.min(kind === 'tower' ? 1 : 0.95, op) * s.cloudVis * (1 - s.night * 0.45);
     }
+    this.curtainMat.color.copy(_c).multiplyScalar(0.82); this.curtainMat.emissive.copy(this.curtainMat.color).multiplyScalar(0.35);
+    this.curtainMat.opacity = 0.26 * s.cloudVis * (1 - s.night * 0.45);
     const heading = Math.atan2(s.wind.z, s.wind.x), ws = Math.hypot(s.wind.x, s.wind.z);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const counts = new Map();
@@ -227,10 +310,17 @@ export class Sky {
       const K = this.KINDS[c.kind], high = c.kind === 'cirrus' || c.kind === 'alto';
       const a = heading + (high ? 0.3 : 0); // the wind aloft veers
       c.x += Math.cos(a) * ws * K.speed * dt; c.z += Math.sin(a) * ws * K.speed * dt;
-      if (c.x > 260) c.x -= 520; else if (c.x < -260) c.x += 520;
-      if (c.z > 80) c.z -= 330; else if (c.z < -250) c.z += 330;
-      // How much of this kind is out: cumulus follow the overall cover as before.
-      const share = c.kind === 'cumulus' ? Math.min(cover, mix.cumulus) : mix[c.kind] * (this.enabled.clouds ? 1 : 0);
+      if (K.far) { // towers keep to their band on the horizon ahead
+        if (c.x > 140) c.x -= 280; else if (c.x < -140) c.x += 280;
+        if (c.z > -175) c.z -= 50; else if (c.z < -225) c.z += 50;
+      } else {
+        if (c.x > 260) c.x -= 520; else if (c.x < -260) c.x += 520;
+        if (c.z > 80) c.z -= 330; else if (c.z < -250) c.z += 330;
+      }
+      // How much of this kind is out: cumulus follow the overall cover as before. When storm towers
+      // stand on the horizon the overcast breaks up toward them, so they can be seen.
+      let share = c.kind === 'cumulus' ? Math.min(cover, mix.cumulus) : mix[c.kind] * (this.enabled.clouds ? 1 : 0);
+      if (c.kind !== 'tower' && c.z < -20 && c.y < 130) share *= 1 - Math.min(1, mix.tower * 3) * Math.min(1, (-20 - c.z) / 70);
       if (c.order >= share) continue;
       const big = c.kind === 'cumulus' ? 0.75 + cover * 0.5 : 1;
       const thick = c.kind === 'strato' || c.kind === 'cumulus' ? 0.7 + mix.thick * 0.3 : 1;
@@ -238,6 +328,10 @@ export class Sky {
       m4.compose(p.set(c.x, c.y - (c.kind === 'cumulus' ? cover * 12 : 0), c.z), q, sc.set(c.sx * big, c.sy * big * thick, c.sz * big));
       const mesh = K.meshes[c.mesh], n = counts.get(mesh) || 0;
       mesh.setMatrixAt(n, m4); counts.set(mesh, n + 1);
+      if (c.kind === 'tower') { // its rain curtain, from the base to the ground
+        m4.compose(p.set(c.x + c.sx * 0.3, c.y, c.z), q, sc.set(c.sx * 0.8, c.y + 2, c.sz * 0.7));
+        const k = counts.get(this.curtain) || 0; this.curtain.setMatrixAt(k, m4); counts.set(this.curtain, k + 1);
+      }
     }
     for (const m of this.cloudMeshes) { m.count = counts.get(m) || 0; m.instanceMatrix.needsUpdate = true; }
 
