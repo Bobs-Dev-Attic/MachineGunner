@@ -35,16 +35,18 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   cryJpCharge: [...Array.from({ length: 5 }, (_, i) => `cry_jpbanzai${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_jp${i + 1}`)], // "Banzai!", "Kougekida!"
   cryJpRetreat: Array.from({ length: 4 }, (_, i) => `cry_jpretreat${i + 1}`), // "Tettai!" (retreat)
   cryFr: Array.from({ length: 5 }, (_, i) => `cry_fr${i + 1}`),               // "Attaque!" (Vichy French)
+  cryFrCharge: [...Array.from({ length: 5 }, (_, i) => `cry_frcharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_fr${i + 1}`)], // "Charge!", "Attaque!"
+  cryFrRetreat: Array.from({ length: 5 }, (_, i) => `cry_frretreat${i + 1}`), // "Retraite!"
   cryIt: Array.from({ length: 5 }, (_, i) => `cry_it${i + 1}`),               // "Attacca!"
   cryItCharge: [...Array.from({ length: 5 }, (_, i) => `cry_itcharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_it${i + 1}`)], // "Avanti!", "Attacca!"
   cryItRetreat: Array.from({ length: 5 }, (_, i) => `cry_itretreat${i + 1}`) }; // "Ritirata!"
 
 // Which recordings each nationality shouts: German (and the Afrika Korps) "Angriff!",
 // "Angreifen!", "Rückzug!"; Japanese "Kougekida!", "Tettai!" (banzai attacks never fall back);
-// Italian "Attacca!", "Avanti!", "Ritirata!"; Vichy French "Attaque!".
+// Italian "Attacca!", "Avanti!", "Ritirata!"; Vichy French "Attaque!", "Charge!", "Retraite!".
 const DE = { attack: 'cryDe', charge: 'cryDeCharge', retreat: 'cryDeRetreat' };
 const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge: 'cryJpCharge', retreat: 'cryJpRetreat' },
-  vichy: { attack: 'cryFr', charge: 'cryFr' },
+  vichy: { attack: 'cryFr', charge: 'cryFrCharge', retreat: 'cryFrRetreat' },
   italian: { attack: 'cryIt', charge: 'cryItCharge', retreat: 'cryItRetreat' } };
 
 export class Audio {
