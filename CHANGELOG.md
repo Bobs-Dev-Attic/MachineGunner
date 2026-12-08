@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.15
+- "Tettai!": when a Japanese attack breaks and falls back (on the island in Endless and Arcade; banzai attacks in the campaign never do), their officer or the nearest man calls the retreat.
+
 ## 0.49.14
 - Japanese voices for the attackers on the island and in the Pacific campaign: "Kougekida!" from an officer as each wave goes in, and from men as they charge your line. Recorded, pitched to the man, fainter and duller with distance.
 

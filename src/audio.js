@@ -31,12 +31,13 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   // "Angreifen!" and "Angriff!" together: what men shout as they rush the line.
   cryDeCharge: [...Array.from({ length: 5 }, (_, i) => `cry_decharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_de${i + 1}`)],
   cryDeRetreat: Array.from({ length: 5 }, (_, i) => `cry_deretreat${i + 1}`), // "Rückzug!"
-  cryJp: Array.from({ length: 5 }, (_, i) => `cry_jp${i + 1}`) };            // "Kougekida!" (attack)
+  cryJp: Array.from({ length: 5 }, (_, i) => `cry_jp${i + 1}`),            // "Kougekida!" (attack)
+  cryJpRetreat: Array.from({ length: 4 }, (_, i) => `cry_jpretreat${i + 1}`) }; // "Tettai!" (retreat)
 
 // Which recordings each nationality shouts: German (and the Afrika Korps) "Angriff!",
-// "Angreifen!", "Rückzug!"; Japanese "Kougekida!" (banzai attacks don't fall back).
+// "Angreifen!", "Rückzug!"; Japanese "Kougekida!", "Tettai!" (banzai attacks never fall back).
 const DE = { attack: 'cryDe', charge: 'cryDeCharge', retreat: 'cryDeRetreat' };
-const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge: 'cryJp' } };
+const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge: 'cryJp', retreat: 'cryJpRetreat' } };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
