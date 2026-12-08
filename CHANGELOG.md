@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.48.0
+- Pacific. A new historical campaign: Alligator Creek, Edson's Ridge and Henderson Field on Guadalcanal in 1942, and Off Okinawa in 1945. Two new maps, also playable in Endless and Arcade:
+  - **Pacific Island**: palms and jungle in front, the line on a ridge above the beach, the fleet offshore. The attackers wear Japanese tropical kit, and their banzai attacks in the campaign never fall back.
+  - **Battleship**: the three guns are anti-aircraft mounts on a battleship's deck, a turret forward and the bridge tower aft, escorts all round. Every wave is an air raid that ends when the last aircraft is down or gone; a ship's alarm sounds at the start.
+- Kamikazes: at sea (and on the island from wave 3) some aircraft come in high and dive straight into a nest. Shoot them down before they reach you; a badly hit one goes wide. Aircraft and bombs that miss the ship go into the sea.
+- Our side of the line: foxholes and sandbag walls between the nests (our riflemen fight from them, and are much harder to hit there), two of our own mortar pits behind the line that bomb bunched-up attackers, and a battery of field guns dug in on a flank. When you call artillery, you see and hear those guns fire it.
+- The air war overhead: flak bursts, far-off dogfights, and bomber formations droning over with flak around them.
+- Trees take visible damage: rounds through a crown bring leaves and twigs fluttering down, then whole branches, and the crown thins out. Rounds striking rock, concrete, brick and steel throw sparks, chips and dust, and many ricochet with a whine and a skipping streak of light.
+- A reload timer for flares: at night spent flares are brought up one at a time (20, 40, 60 or 90 s on the Options page, or off; 40 s by default, up to 3), with a countdown on the FLARE button.
+
 ## 0.47.1
 - Reload timers on the ARTY and AIR buttons: a clock (m:ss) under the number of strikes in hand, and the button filling from the bottom (amber for artillery, blue for air) as the next strike gets ready. It shows in Arcade too, and goes away when the battery or the squadron has all it can hold. An empty button stays bright enough to read while its timer runs.
 

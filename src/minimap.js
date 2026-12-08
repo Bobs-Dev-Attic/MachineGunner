@@ -70,7 +70,7 @@ export class Minimap {
     }
     // Wire.
     c.strokeStyle = 'rgba(40,36,30,.7)'; c.setLineDash([s * 1.5, s * 1.2]); c.lineWidth = Math.max(1, s * 0.4);
-    for (const wz of WIRE_LINES) { c.beginPath(); c.moveTo(0, this.pz(wz)); c.lineTo(W, this.pz(wz)); c.stroke(); }
+    for (const wz of MAP.noWire ? [] : WIRE_LINES) { c.beginPath(); c.moveTo(0, this.pz(wz)); c.lineTo(W, this.pz(wz)); c.stroke(); }
     c.setLineDash([]);
     // Trees.
     c.fillStyle = MAP.id === 'forest' ? 'rgba(40,64,44,.75)' : 'rgba(34,54,28,.7)';

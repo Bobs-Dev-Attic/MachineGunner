@@ -19,6 +19,9 @@ import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
 import { Gliders } from './gliders.js';
+import { Impacts } from './impacts.js';
+import { SkyWar } from './skywar.js';
+import { OurLine } from './ourline.js';
 import { AirSupport } from './airsupport.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
@@ -36,7 +39,8 @@ import { Rifleman, squadSize } from './squad.js';
 /** Arcade toggles (options page); they only apply in arcade mode. */
 /** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
 const ARCADE_ARTY = 5;
-const ARTY_HELD = 3;          // strikes the battery keeps ready at most (outside Arcade)
+const ARTY_HELD = 3;
+const FLARES_HELD = 3;        // flares in hand at most          // strikes the battery keeps ready at most (outside Arcade)
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
 
 const FIRE_RATE = 14;        // rounds per second
@@ -188,6 +192,9 @@ export class Game {
     this.cover = new Cover(this);
     this.paras = new Paradrops(this);
     this.gliders = new Gliders(this);
+    this.impacts = new Impacts(this);
+    this.skyWar = new SkyWar(this);
+    this.ourLine = new OurLine(this); this.ourLine.build();
     this.air = new AirSupport(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
@@ -213,6 +220,7 @@ export class Game {
     setMap(id);
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     this.env = createEnvironment(this.scene, this.world, this.groundMat);
+    this.ourLine.build();
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
@@ -220,7 +228,7 @@ export class Game {
     for (const b of [this.terrain.userData.body, ...this.env.bodies]) { b.collisionFilterGroup = GROUP.GROUND; b.collisionFilterMask = GROUP.RAGDOLL | GROUP.DEBRIS; }
     for (const st of this.stations) st.place();
     this.searchlights.place(); this.houseFires.reset();
-    this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a] }[id] || [0x3d3222, 0x55462f];
+    this.particles.dirtC = { desert: [0xa88b5a, 0xc2a46e], forest: [0x6e675a, 0xdfe3e2], town: [0x5f5b52, 0x7a756a], battleship: [0x5e5a50, 0x6c675b], island: [0x5a4a30, 0x8a7a58] }[id] || [0x3d3222, 0x55462f];
   }
 
   /** Hot air wavering over the barrel: a box of it standing on the jacket, for the post pass. */
@@ -276,7 +284,7 @@ export class Game {
     const m = this.mission, map = m ? m.map : this.endless.map || 'fields';
     LOOK.kit = m ? m.kit || (m.airborne ? 'airborne' : m.soviet ? 'soviet' : 'us') : map === 'canal' ? 'airborne' : map === 'ruins' ? 'soviet' : 'us';
     LOOK.airborne = LOOK.kit === 'airborne'; LOOK.soviet = LOOK.kit === 'soviet';
-    LOOK.foe = this.missionFoe = m ? m.foe || 'german' : map === 'desert' ? 'afrika' : 'german';
+    LOOK.foe = this.missionFoe = m ? m.foe || 'german' : map === 'desert' ? 'afrika' : map === 'island' || map === 'battleship' ? 'japanese' : 'german';
     LOOK.desert = map === 'desert';
     LOOK.smocks = !(m && m.smocks === false);
   }
@@ -334,6 +342,15 @@ export class Game {
       if (w >= 2) D.jeeps = Math.max(0, D.jeeps + L.armour);
       if (w >= 3) { D.mortars = Math.max(0, D.mortars + L.extra); D.snipers = Math.max(0, D.snipers + L.extra); }
     }
+    // At sea there is nobody to come across the field: every wave is an air raid, more aircraft
+    // each time and more of them kamikazes. On a Pacific island some of the aircraft are too.
+    if (MAP.ship) {
+      const L = this.arcadeOn ? this.arcadeLevel : null;
+      Object.assign(D, { men: 0, menCap: 0, jeeps: 0, tanks: 0, mortars: 0, snipers: 0, mgnests: 0, dogPacks: 0, planeGap: Infinity,
+        raid: Math.round((3 + w * 2) * (L ? L.men : 1)), raidGap: Math.max(3.5, 10 - w * 0.6) * (L ? L.air : 1), kamikaze: Math.min(0.85, 0.25 + w * 0.07) });
+    } else if (MAP.id === 'island') {
+      D.kamikaze = w >= 3 ? 0.2 : 0; D.dogPacks = 0; D.tanks = Math.min(D.tanks, 1);
+    }
     return D;
   }
 
@@ -357,7 +374,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.air.reset();
+    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -366,7 +383,7 @@ export class Game {
     for (const r of this.squad || []) r.dispose();
     this.squad = [];
     for (const st of this.stations || []) st.reliefT = 12;
-    this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.artyReloadT = 0; this.calmT = 0;
+    this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.artyReloadT = 0; this.flareT = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
     this.gibs = [];
     for (const t of [...this.etracers, ...this.tracers]) { t.active = false; t.mesh.visible = false; t.streak.visible = t.head.visible = false; }
@@ -416,8 +433,8 @@ export class Game {
     this.shake = 0;
     this.wave = this.mode === 'campaign' ? this.mission.level - 1 : 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
     // Riflemen already in position along the line.
-    if (this.opts.squad !== false) for (let i = 0; i < squadSize(this.wave + 1); i++) this.squad.push(new Rifleman(this));
-    this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
+    if (this.opts.squad !== false && !MAP.noSquad) for (let i = 0; i < squadSize(this.wave + 1); i++) this.squad.push(new Rifleman(this));
+    this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true; this.raid = 0; this.raidLeft = 0;
     this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
     this.fallBack = false; this.moraleT = 1; this.stuckT = 0; this.shock = 0;
     this.arty = this.cheat('infArty') ? ARCADE_ARTY : 1; this.ambientTimer = 8;
@@ -542,6 +559,13 @@ export class Game {
     if (T <= 0 || this.arty >= ARTY_HELD) return null;
     return Math.max(0, T - this.artyReloadT);
   }
+  get flareReloadTime() { return this.opts.flareReload ?? 40; }
+  /** Seconds until another flare is brought up, or null. */
+  get flareNext() {
+    const T = this.flareReloadTime;
+    if (this.cheat('infFlares') || T <= 0 || this.weather.cur.night <= 0.5 || this.weather.flareStock >= FLARES_HELD) return null;
+    return Math.max(0, T - this.flareT);
+  }
   /** The whole reload time the countdown is running down from. */
   get artyPeriod() { return this.cheat('infArty') ? 4 : this.artyReloadTime; }
 
@@ -561,6 +585,8 @@ export class Game {
       const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
       this.shells.push({ pos: p, t: 1.3 + i * gap + Math.random() * 0.2, friendly: true });
     }
+    // Our battery on the flank fires the barrage: flashes and the roar of the guns, gun by gun.
+    this.ourLine.salvo(rounds, gap);
     this.hud.banner('ARTILLERY INBOUND', 1.5);
   }
 
@@ -577,8 +603,8 @@ export class Game {
     // The attack's morale (see updateMorale) and the last-wave stalemate clock start afresh.
     this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
     this.fallBack = false; this.moraleT = 1; this.stuckT = 0;
-    this.paras.wave(this.wave);
-    this.gliders.wave(this.wave);
+    if (!MAP.noAirborne) { this.paras.wave(this.wave); this.gliders.wave(this.wave); }
+    else { this.paras.t = Infinity; this.gliders.reset(); }
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
@@ -601,6 +627,7 @@ export class Game {
     // Attack dogs from wave 3, more packs as the war goes on.
     if (this.opts.dogs) for (let i = 0; i < D.dogPacks; i++) this.vq.push({ kind: 'dogs', t: 6 + i * 16 + Math.random() * 14 });
     this.planeT = this.wave >= 3 && D.planeGap < 1e6 ? Math.min(14 + Math.random() * 20, D.planeGap) : Infinity;
+    this.raid = D.raid || 0; this.raidLeft = this.raid; this.raidT = 3;
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
     this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
@@ -618,14 +645,16 @@ export class Game {
     if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
     if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
     // What's coming, so the player can see the war getting harder.
-    const parts = [`${this.toSpawn} men`];
+    const parts = this.toSpawn ? [`${this.toSpawn} men`] : [];
+    if (this.raid) parts.push(`${this.raid} aircraft` + (D.kamikaze ? ' (kamikazes among them)' : ''));
     const nt = this.vq.filter((q) => q.kind === 'tank').length, nf = this.vq.filter((q) => q.kind === 'flametank').length;
     if (nt) parts.push(nt === 1 ? '1 tank' : `${nt} tanks`);
     if (nf) parts.push(nf === 1 ? '1 flame tank' : `${nf} flame tanks`);
     if (D.mortars) parts.push(D.mortars === 1 ? '1 mortar' : `${D.mortars} mortars`);
     if (D.mgnests) parts.push(D.mgnests === 1 ? '1 MG team' : `${D.mgnests} MG teams`);
     this.notify(`${D.tier}: ${parts.join(', ')}`, this.wave >= 5 ? 'warn' : 'info');
-    this.audio.whistleBlow();
+    if (!this.raid || this.toSpawn) this.audio.whistleBlow();
+    else this.audio.siren?.();
   }
 
   /** Supplies by parachute (or, with `kind` 'sea', by landing craft): shells for the guns, flares and medical kit. */
@@ -890,8 +919,10 @@ export class Game {
     const target = Math.random() < 0.45 ? this.station : pool[(Math.random() * pool.length) | 0];
     // From the third wave most aircraft carry a stick of bombs, bigger as the war goes on.
     const w = this.wave, bombs = w >= 3 && Math.random() < Math.min(0.9, 0.5 + (w - 3) * 0.08) ? 2 + Math.min(2, Math.floor((w - 3) / 3)) : 0;
-    this.planes.push(new Plane(this, target, bombs));
-    this.hud.banner('AIRCRAFT!', 1.6);
+    // In the Pacific some come down on the guns themselves (`kamikaze`: the chance each one does).
+    const kamikaze = Math.random() < (this.diff?.kamikaze || 0);
+    this.planes.push(new Plane(this, target, bombs, { kamikaze }));
+    this.hud.banner(kamikaze ? 'KAMIKAZE!' : 'AIRCRAFT!', 1.6);
   }
 
   dropBomb(pos, vel) {
@@ -1103,9 +1134,11 @@ export class Game {
 
   /** Apply a bullet hit. `by` is the AI nest that fired it (null for the player). */
   resolveHit(hit, dir, origin, by = null) {
+    const mine = !by;
+    // Rounds cut through leafy tree tops on the way: only near the player, or the player's own.
+    if (origin && (mine || origin.distanceTo(this.playerPos) < 160)) this.impacts.crowns(origin, dir, hit ? hit.distance : 250, mine);
     if (!hit) return;
     const p = hit.point;
-    const mine = !by;
     if (hit.kind === 'ground') {
       // Rounds into a stream, a flooded shell hole or a rain puddle throw up water, not earth.
       const deep = waterLevel(p.x, p.z), pud = this.rainfx.puddleAt(p.x, p.z);
@@ -1135,7 +1168,8 @@ export class Game {
         // Splinters: rounds chew through the trunk until it gives way.
         for (let i = 0; i < 4; i++) this.particles.debris.spawn(p, { x: -dir.x * 3 + (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: -dir.z * 3 + (Math.random() - 0.5) * 3 }, 0.03 + Math.random() * 0.04, 0x8a6a40, 0.8);
         this.damageTree(tree, mine ? 7 : 4, dir.x, dir.z);
-      } else { this.particles.spark(p); this.particles.dirt(p, 0.3); this.marks.bullet(hit, dir); }
+        this.impacts.trunk(tree, p, dir, mine);
+      } else this.impacts.surface(hit, dir, mine);
       return;
     }
     const obj = hit.object, ud = obj.userData;
@@ -1259,7 +1293,7 @@ export class Game {
   explode(pos, radius, power, source, incendiary = false, _armour = false, spare = null) {
     const gh = heightAt(pos.x, pos.z);
     pos.y = Math.max(pos.y, gh);
-    const wl = waterLevel(pos.x, pos.z), wet = wl > pos.y;
+    const wl = waterLevel(pos.x, pos.z), wet = wl > pos.y - 0.05;
     if (wet) {
       // A shell in the stream: a tall column of water.
       this.particles.splash(new THREE.Vector3(pos.x, wl, pos.z), 4.5);
@@ -1414,8 +1448,8 @@ export class Game {
     if (t.leaf != null && Math.random() < 0.6) {
       const top = t.pos.y + t.h * (0.6 + Math.random() * 0.3);
       for (let i = 0; i < 2 + (dmg > 20 ? 6 : 0); i++)
-        this.particles.debris.spawn({ x: t.pos.x + (Math.random() - 0.5) * 2.5, y: top, z: t.pos.z + (Math.random() - 0.5) * 2.5 },
-          { x: (Math.random() - 0.5) * 1.5 + this.wind.x * 0.5, y: 0.3 + Math.random() * 0.8, z: (Math.random() - 0.5) * 1.5 + this.wind.z * 0.5 }, 0.05 + Math.random() * 0.05, t.leaf, 2.2);
+        this.particles.leaves.spawn({ x: t.pos.x + (Math.random() - 0.5) * 2.5, y: top, z: t.pos.z + (Math.random() - 0.5) * 2.5 },
+          { x: (Math.random() - 0.5) * 1.5 + this.wind.x * 0.5, y: 0.3 + Math.random() * 0.8, z: (Math.random() - 0.5) * 1.5 + this.wind.z * 0.5 }, 0.05 + Math.random() * 0.05, t.leaf, 3.5, 8);
     }
     if (t.hp > 0) return;
     t.alive = false;
@@ -1535,14 +1569,14 @@ export class Game {
   }
 
   missionComplete() {
-    this.won = true; this.over = true; this.firing = false;
+    this.won = true; this.over = true; this.firing = false; this.skyWar.silence();
     this.score += 1000 * this.missionWave;
     this.hud.banner('MISSION COMPLETE', 4);
     this.hud.missionComplete(this);
   }
 
   gameOver() {
-    this.over = true;
+    this.over = true; this.skyWar.silence();
     this.firing = false;
     const key = this.bestKey;
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
@@ -2337,6 +2371,8 @@ export class Game {
     this.shock = Math.max(0, this.shock - dt * 0.012);
     if ((this.moraleT -= dt) > 0) return;
     this.moraleT = 1;
+    // A banzai attack (`banzai` mission) never falls back: they come on until the last man.
+    if (this.mode === 'campaign' && this.mission.banzai) return;
     const lost = this.waveLost / Math.max(1, this.waveMen);
     this.morale = 1 - lost * 0.95 - (this.officerLost ? 0.15 : 0) - Math.min(0.3, this.armourLost * 0.12) - this.shock;
     const OK = ['advance', 'aim', 'crouch', 'kneel', 'prone', 'flame', 'flee'];
@@ -2399,7 +2435,7 @@ export class Game {
       else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
     }
     // More riflemen come up from the rear to fill gaps in the line.
-    if (this.opts.squad !== false) {
+    if (this.opts.squad !== false && !MAP.noSquad) {
       const need = squadSize(this.wave + 1) - this.squad.filter((r) => r.alive).length;
       for (let i = 0; i < need; i++) this.squad.push(new Rifleman(this, true));
       if (need > 0) this.notify(need === 1 ? 'A rifleman is moving up' : `${need} riflemen moving up`, 'good');
@@ -2468,11 +2504,18 @@ export class Game {
         }
         this.planeT -= dt;
         if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
+        // An air raid (`raid`: aircraft in the wave): they come in one after another, and the
+        // wave isn't over until the last of them is down or gone.
+        if (this.raidLeft > 0 && (this.raidT -= dt) <= 0) {
+          this.raidLeft--; this.raidT = (this.diff.raidGap || 9) * (0.6 + Math.random() * 0.8);
+          this.spawnPlane();
+        }
         const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');
         // Men still pressing the attack: not medics or support teams, and not those falling back.
         const fighters = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team && !e.retreat);
         const fighting = fighters.length + this.dogs.filter((d) => d.alive).length;
-        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length && !this.gliders.pending();
+        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length && !this.gliders.pending()
+          && !(this.raidLeft > 0 || (this.raid && this.planes.some((p) => !p.done)));
         const lastWave = this.mode === 'campaign' && this.missionWave >= this.mission.waves.length;
         this.updateMorale(dt, fighters, committed);
         // Armour and mortars won't sit out there alone once the infantry attack has failed.
@@ -2519,6 +2562,14 @@ export class Game {
       } else this.artyReloadT = 0;
     }
     if (this.cheat('infFlares')) this.weather.flareStock = Math.max(this.weather.flareStock, this.weather.cur.night > 0.5 ? 3 : 0);
+    // At night a runner brings up another flare every so often (Options), up to three in hand.
+    else if (!this.over) {
+      const T = this.flareReloadTime;
+      if (T > 0 && this.weather.cur.night > 0.5 && this.weather.flareStock < FLARES_HELD) {
+        this.flareT += dt;
+        if (this.flareT >= T) { this.flareT = 0; this.weather.flareStock++; this.notify('A flare brought up (FLARE)', 'good'); }
+      } else this.flareT = 0;
+    }
     if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
     if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }
 
@@ -2720,7 +2771,7 @@ export class Game {
       b.vel.y -= 9.8 * dt;
       b.mesh.position.addScaledVector(b.vel, dt);
       b.mesh.lookAt(_v.copy(b.mesh.position).add(b.vel));
-      if (b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
+      if (b.mesh.position.y < Math.max(heightAt(b.mesh.position.x, b.mesh.position.z), waterLevel(b.mesh.position.x, b.mesh.position.z))) {
         b.done = true; this.scene.remove(b.mesh);
         this.explode(b.mesh.position.clone(), 7, 12);
       }
@@ -2769,6 +2820,9 @@ export class Game {
     this.cover.update(dt);
     this.paras.update(dt);
     this.gliders.update(dt);
+    this.impacts.update(dt);
+    this.skyWar.update(dt);
+    this.ourLine.update(dt);
     this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { heightAt, mulberry32, STATION_SITES, MAP } from './terrain.js';
+import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
@@ -21,6 +21,7 @@ const MAP_FLORA = {
   fields: { oak: 4, maple: 2, poplar: 2 }, desert: { palm: 6, acacia: 3 }, forest: { fir: 7, pine: 2, birch: 1 },
   town: { maple: 3, oak: 2, poplar: 2 }, bluffs: { oak: 3, maple: 2, poplar: 1 }, canal: { poplar: 3, oak: 2, maple: 2 },
   hill: { oak: 2, maple: 1 }, ruins: { birch: 2, maple: 1 }, cassino: { cypress: 2, olive: 2, oak: 1 },
+  island: { palm: 6, maple: 2, acacia: 1 }, battleship: { palm: 1 },
 };
 /** Species mix for a campaign on a map (null: the map's own). */
 export function floraFor(camp, map) {
@@ -28,6 +29,7 @@ export function floraFor(camp, map) {
   switch (camp) {
     case 'russia': case 'stalingrad': return map === 'forest' ? { fir: 4, birch: 3, pine: 2 } : { birch: 4, pine: 2, fir: 1, maple: 1 };
     case 'bulge': return { fir: 5, oak: 2, birch: 1 };
+    case 'pacific': return { palm: 6, maple: 2, acacia: 1 };
     case 'italy': return { olive: 3, cypress: 3, stonepine: 2, poplar: 2, oak: 1 };
     case 'sicily': return { olive: 4, stonepine: 2, cypress: 1, palm: 1 };
     case 'africa': case 'alamein': return dry ? { palm: 3, acacia: 4 } : { olive: 3, acacia: 2, cypress: 1 };
@@ -357,7 +359,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     g.position.set(x, heightAt(x, z) + 0.55, z);
     g.rotation.y = rng() * Math.PI;
     root.add(g);
-    g.children.forEach((c) => props.push(c));
+    g.children.forEach((c) => { c.userData.metal = true; props.push(c); });
     addStaticBox({ x, y: g.position.y, z }, { x: 0.7, y: 0.55, z: 0.7 });
   }
 
@@ -366,7 +368,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   postGeo.translate(0, 0.55, 0);
   const wood = lam(0x4e3b26);
   const wireMat = new THREE.LineBasicMaterial({ color: 0x2a2a2a });
-  for (const lineZ of WIRE_LINES) {
+  for (const lineZ of MAP.noWire ? [] : WIRE_LINES) {
     const pts = [];
     const pushWire = () => {
       if (pts.length > 3) root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
@@ -528,13 +530,14 @@ export function createEnvironment(scene, world, groundMaterial) {
     g.rotation.set(tilt, ry, tilt * 0.5);
     root.add(g);
     g.updateMatrixWorld(true);
-    for (const c of g.children) props.push(c);
+    for (const c of g.children) { c.userData.metal = true; props.push(c); }
     const q = new THREE.Quaternion().setFromEuler(g.rotation);
     addStaticBox({ x: wx, y: g.position.y + 0.9, z: wz }, { x: 1.7, y: 0.9, z: 2.6 }, q);
     wrecks.push(new THREE.Vector3(wx + 0.3, g.position.y + 1.9, wz - 0.3));
   }
 
   if (MAP.sea) addSeaFront(root, rng, wrecks, hullMat);
+  if (MAP.ship) addBattleship(root, props, addStaticBox);
   if (MAP.landmarks === 'stalingrad') addSkyline(root);
   if (MAP.landmarks === 'abbey') addAbbey(root, rng);
   if (MAP.bridge) addBridge(root, props, addStaticBox);
@@ -549,7 +552,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       const slit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.2), dark); slit.position.set(0, 1.7, -2.52); g.add(slit);
       g.position.set(bx, heightAt(bx, bz) - 0.6, bz); g.rotation.y = ry;
       root.add(g); g.updateMatrixWorld(true);
-      for (const c of g.children) props.push(c);
+      for (const c of g.children) { c.userData.surface = 'stone'; props.push(c); }
       addStaticBox({ x: bx, y: g.position.y + 1.3, z: bz }, { x: 3.2, y: 1.5, z: 2.7 }, new THREE.Quaternion().setFromEuler(g.rotation));
     }
   }
@@ -595,9 +598,11 @@ export function createEnvironment(scene, world, groundMaterial) {
  */
 function addSeaFront(root, rng, wrecks, hullMat) {
   const { level, z: z0 } = MAP.sea;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 900), new THREE.MeshLambertMaterial({ color: 0x4d6266 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(0, level, z0 + 440);
+  const open = MAP.sea.open;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, open ? 1800 : 900), new THREE.MeshLambertMaterial({ color: open ? 0x3f5a66 : 0x4d6266 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, level, open ? 0 : z0 + 440);
   root.add(sea);
+  if (open) { addWarships(root, rng, level); return; }
   if (MAP.sea.river) {
     // The river: a few barges and boats on the crossing, one burning, and the low far bank.
     const barge = lam(0x3c3a34);
@@ -650,7 +655,7 @@ function addSeaFront(root, rng, wrecks, hullMat) {
 function addBridge(root, props, addStaticBox) {
   const B = MAP.bridge, steel = lam(0x6c7468), dark = lam(0x3f4540), y0 = heightAt(B.x, B.z);
   const g = new THREE.Group(); g.position.set(B.x, y0, B.z); root.add(g);
-  const add = (w, h, d, x, y, z, mat = steel, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); props.push(m); return m; };
+  const add = (w, h, d, x, y, z, mat = steel, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); m.userData.metal = true; props.push(m); return m; };
   add(B.half * 2, 0.3, B.len * 2, 0, -0.15, 0, dark);                             // deck
   for (const sx of [-1, 1]) {
     const x = sx * (B.half + 0.15);
@@ -679,7 +684,7 @@ function addGliders(root, rng, props, addStaticBox) {
   const body = lam(0x3b3e30), white = lam(0xd9d6cc), black = lam(0x1c1c1a);
   for (const [x, z, ry, broken] of [[-24, -20, 0.35, 0], [33, -14, -0.5, 1], [-60, -9, 1.3, 0]]) {
     const g = new THREE.Group();
-    const add = (w, h, d, px, py, pz, mat = body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(px, py, pz); g.add(m); props.push(m); return m; };
+    const add = (w, h, d, px, py, pz, mat = body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(px, py, pz); g.add(m); m.userData.surface = 'wood'; props.push(m); return m; };
     add(2.4, 2.4, 13, 0, 1.2, 0);                                  // fuselage
     add(2, 2, 2.4, 0, 1.15, -7.6).rotation.x = 0.15;               // nose, buried a little
     add(24, 0.25, 2.8, 0, 2.55, -1.5);                             // high wing
@@ -730,4 +735,64 @@ function addAbbey(root, rng) {
     }
   };
   wall(0, 14, 66, 0); wall(0, -14, 66, 0); wall(-33, 0, 28, Math.PI / 2); wall(33, 0, 28, Math.PI / 2); wall(0, 0, 40, 0);
+}
+
+/** Open ocean round the battleship: her escorts, destroyers and a cruiser, keeping station. */
+function addWarships(root, rng, level) {
+  const grey = lam(0x5f666b), dark = lam(0x464c50);
+  for (let i = 0; i < 9; i++) {
+    const big = i < 2, L = big ? 150 : 90 + rng() * 25;
+    const a = (i / 9) * Math.PI * 2 + rng() * 0.4, R = 300 + rng() * 260;
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(L * 0.11, 5, L), grey); hull.position.y = 1.5; g.add(hull);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(L * 0.055, L * 0.18, 4), grey); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 1.5, L * 0.59); g.add(bow);
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(L * 0.07, big ? 12 : 8, L * 0.2), dark); sup.position.set(0, big ? 9 : 7, L * 0.08); g.add(sup);
+    const fun = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 7, 6), dark); fun.position.set(0, 9, -L * 0.08); g.add(fun);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 14, 4), dark); mast.position.set(0, 16, L * 0.12); g.add(mast);
+    g.position.set(Math.cos(a) * R, level, Math.sin(a) * R);
+    g.rotation.y = Math.PI + (rng() - 0.5) * 0.2;   // all on the same heading as the flagship
+    root.add(g);
+  }
+}
+
+/**
+ * The battleship's own upperworks round the guns: a low turret forward with its long guns, and
+ * aft the bridge tower, the funnel and the mast. They stop bullets. The deck itself is the
+ * terrain (terrain.js), with a rail along its edges.
+ */
+function addBattleship(root, props, addStaticBox) {
+  const grey = lam(0x6a7176), dark = lam(0x4a5054), steel = lam(0x3f4447);
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; root.add(m); m.userData.metal = true; props.push(m); return m; };
+  const deckY = (z) => heightAt(0, z);
+  // Turret forward, trained out over the bow.
+  for (const [tz, raised] of [[-74, 0], [-104, 0]]) {
+    const y = deckY(tz) + raised;
+    add(new THREE.CylinderGeometry(6.5, 6.5, 1.6, 14), dark, 0, y + 0.8, tz);
+    add(new THREE.BoxGeometry(10, 3.2, 11), grey, 0, y + 3, tz);
+    for (const x of [-2.6, 0, 2.6]) {
+      const b = add(new THREE.CylinderGeometry(0.42, 0.55, 15, 8), steel, x, y + 3.4, tz - 12);
+      b.rotation.x = Math.PI / 2 - 0.06;
+    }
+    addStaticBox({ x: 0, y: y + 2.4, z: tz }, { x: 5, y: 2.4, z: 5.5 });
+  }
+  // Aft: the bridge tower, funnel and mast, behind the guns.
+  const ay = deckY(30);
+  add(new THREE.BoxGeometry(18, 7, 16), grey, 0, ay + 3.5, 36);
+  add(new THREE.BoxGeometry(12, 6, 10), grey, 0, ay + 10, 34);
+  add(new THREE.BoxGeometry(14, 2.2, 7), dark, 0, ay + 14, 31);       // the bridge, its windows
+  add(new THREE.BoxGeometry(14.2, 0.7, 7.2), steel, 0, ay + 14.3, 31);
+  add(new THREE.CylinderGeometry(3, 3.6, 12, 8), dark, 0, ay + 13, 44);
+  add(new THREE.CylinderGeometry(0.4, 0.5, 26, 6), steel, 0, ay + 22, 28);
+  add(new THREE.BoxGeometry(9, 0.3, 0.3), steel, 0, ay + 30, 28);
+  addStaticBox({ x: 0, y: ay + 4, z: 36 }, { x: 9, y: 4, z: 8 });
+  // Secondary guns in tubs along the sides.
+  for (const z of [-40, 10]) for (const s of [-1, 1]) {
+    add(new THREE.CylinderGeometry(2.2, 2.4, 1.1, 10), dark, s * 24, deckY(z) + 0.55, z);
+    const b = add(new THREE.CylinderGeometry(0.15, 0.18, 4, 6), steel, s * 24, deckY(z) + 1.6, z - 1.8);
+    b.rotation.x = Math.PI / 2 - 0.4;
+  }
+  // The rail along the deck edge.
+  const pts = (s) => { const a = []; for (let z = -176; z <= 50; z += 4) { const hw = shipBeam(z) - 0.4; if (hw > 0.5) a.push(new THREE.Vector3(s * hw, heightAt(0, z) + 1, z)); } return a; };
+  const railMat = new THREE.LineBasicMaterial({ color: 0x3a3f42 });
+  for (const s of [-1, 1]) for (const dy of [0, -0.5]) root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts(s).map((p) => p.clone().setY(p.y + dy))), railMat));
 }

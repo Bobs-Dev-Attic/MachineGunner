@@ -154,6 +154,11 @@ export class Particles {
     this.fire = new Pool(scene, ico, additive(0.9), 260, { gravity: 1.5, drag: 2.5, grow: 1.2, bounce: -1, wind, windFactor: 0.3 });
     // Flamethrower jets: fast, long, slightly falling streams.
     this.flame = new Pool(scene, ico, additive(0.75), 420, { gravity: -2.5, drag: 0.35, grow: 1.7, bounce: -1, wind, windFactor: 0.15 });
+    // Leaves cut from a tree: flat, fluttering slowly down on the wind, then lying where they land.
+    this.leaves = new Pool(scene, new THREE.BoxGeometry(1, 0.12, 0.7), new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide }), 500,
+      { gravity: -1.4, drag: 2.6, bounce: 0, wind, windFactor: 0.7 });
+    // Sparks off stone and steel: bright, fast and falling.
+    this.sparks = new Pool(scene, ico, additive(1), 300, { gravity: -9.8, drag: 1.2, bounce: 0.3 });
     this.shrapnel = new Shrapnel(scene);
     this.shock = new Shockwaves(scene);
     this.dirtC = [0x3d3222, 0x55462f]; // colour of thrown earth on this map
@@ -285,6 +290,6 @@ export class Particles {
   }
   update(dt) {
     this.shrapnel.update(dt); this.shock.update(dt);
-    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.wisps.update(dt); this.barrelPool.update(dt); this.fire.update(dt); this.flame.update(dt);
+    this.debris.update(dt); this.smoke.update(dt); this.haze.update(dt); this.wisps.update(dt); this.barrelPool.update(dt); this.fire.update(dt); this.flame.update(dt); this.leaves.update(dt); this.sparks.update(dt);
   }
 }

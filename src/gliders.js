@@ -400,6 +400,6 @@ export class Glider {
   /** Landed and empty, or wrecked: a hulk that stops bullets and gives cover. */
   toCover() {
     const g = this.game;
-    for (const m of this.hitMeshes) { if (!m.visible) continue; m.userData.vehicle = null; g.wreckProps.push(m); }
+    for (const m of this.hitMeshes) { if (!m.visible) continue; m.userData.vehicle = null; m.userData.surface = 'wood'; g.wreckProps.push(m); }
   }
 }

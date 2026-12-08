@@ -105,8 +105,43 @@ export const MAPS = {
     massif: { x: -15, z: -215, h: 62 }, landmarks: 'abbey',
     water: { streams: [], ponds: 0.45 },
   },
+  island: {
+    name: 'Pacific Island', seed: 1950, craters: 30, amp: 0.9, dunes: 0,
+    palette: [0x4f6a2c, 0x5f7234, 0x4a3e28],
+    // Jungle: palms and broad-leaved trees thick out in front, the line on a coral ridge above
+    // the beach where the landing came ashore, and the fleet lying off it.
+    trees: { n: 150, kind: 'palm', field: 0.4, fallen: 0.2 }, hedgehogs: 0, houses: null, rocks: 24,
+    wrecks: [[-30, -80, 0.7, 0.1]],
+    weather: ['clear', 'rain', 'clear', 'wind', 'fog'],
+    presets: { clear: { sky: 0xa6c0cc, sun: 2.0, hemi: 1.5 }, rain: { sky: 0x7f8f92 } },
+    bluff: -13, sea: { level: -13.3, z: 44 },
+    water: { streams: [], ponds: 0.3 },
+  },
+  battleship: {
+    name: 'Battleship', seed: 1951, craters: 0, amp: 0, dunes: 0,
+    palette: [0x7a7464, 0x827b6a, 0x6a655a],
+    // At sea: the three guns are anti-aircraft mounts on the deck of a battleship, and the
+    // attack comes from the air. heightAt gives the deck; everything else is open water.
+    trees: { n: 0, kind: 'palm', field: 0, fallen: 0 }, hedgehogs: 0, houses: null, rocks: 0, wrecks: [],
+    weather: ['clear', 'clear', 'wind', 'rain'],
+    presets: { clear: { sky: 0xa2bccb, sun: 2.0, hemi: 1.5, far: 320 }, wind: { sky: 0x93a8b3 } },
+    ship: true, sea: { level: -9, z: 0, open: true }, noWire: true, noLine: true, noSquad: true, noAirborne: true,
+    water: { streams: [], ponds: 0 },
+  },
 };
 export let MAP = MAPS.fields;
+/** Half the beam of the battleship's deck at z (0 off the ends), and the deck's height there. */
+export function shipBeam(z) {
+  if (z < -60) return 32 * Math.sqrt(Math.max(0, (z + 180) / 120));
+  if (z > 38) return 32 * Math.sqrt(Math.max(0, 1 - (z - 38) / 14));
+  return 32;
+}
+function shipHeight(x, z) {
+  const hw = shipBeam(z), deck = Math.max(0, (-z - 50) * 0.025);
+  const out = Math.abs(x) - hw;
+  if (out < 0) return deck;
+  return out < 2.5 ? deck - out * 4 : -24;
+}
 /** True on the bridge deck's footprint, where the canal's trough and water give way to the deck. */
 export function onBridge(x, z) { const B = MAP.bridge; return !!B && Math.abs(x - B.x) < B.half && Math.abs(z - B.z) < B.len; }
 export const craters = [];
@@ -143,6 +178,7 @@ setMap('fields');
 
 // Height function shared by visuals, physics and AI.
 export function heightAt(x, z, ground = false) {
+  if (MAP.ship) return shipHeight(x, z);
   let h = baseHeight(x, z);
   if (!ground && onBridge(x, z)) return h + 0.35; // the deck (the mesh and the physics keep the canal under it)
   // Stream channels: a smooth trough whose bottom lies `d` below the banks.
@@ -158,6 +194,7 @@ export function heightAt(x, z, ground = false) {
  * Streams run 45% of their depth below the banks; flooded craters fill to 45%.
  */
 export function waterLevel(x, z) {
+  if (MAP.ship) return Math.abs(x) > shipBeam(z) ? MAP.sea.level : -Infinity;
   if (onBridge(x, z)) return -Infinity;
   for (let i = 0; i < streams.length; i++) {
     const s = streams[i];
@@ -215,7 +252,7 @@ function baseHeight(x, z) {
   return h;
 }
 
-const SAND = new THREE.Color(0xb3a37a), BARE = new THREE.Color(0x7d6b4c);
+const SAND = new THREE.Color(0xb3a37a), BARE = new THREE.Color(0x7d6b4c), HULL = new THREE.Color(0x5d6266);
 let terrainGeo = null;
 const T = { minX: -140, maxX: 140, minZ: -230, maxZ: 50, es: 2.5 };
 
@@ -248,6 +285,8 @@ export function createTerrain(scene, world, groundMaterial) {
         tmp.lerp(c3, Math.min(1, mud));
         // Sand down on the beach, bare earth on the face of the bluff.
         if (MAP.bluff && cz > 18) tmp.lerp(cy < MAP.bluff + 1.2 ? SAND : BARE, Math.min(1, (cz - 18) / 10));
+        // The ship's grey sides below the deck edge; planking lines along the deck.
+        if (MAP.ship) { if (cy < -0.4) tmp.copy(HULL); else if (((cx + 140) / 2.5 | 0) % 2) tmp.offsetHSL(0, 0, -0.02); }
         tmp.offsetHSL(0, 0, (r() - 0.5) * 0.04);
         for (let k = 0; k < 3; k++) colors.push(tmp.r, tmp.g, tmp.b);
       }

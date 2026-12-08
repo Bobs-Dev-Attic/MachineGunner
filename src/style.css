@@ -100,10 +100,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #arty-btn.empty.loading { opacity: .85; }
 /* Reload timers on ARTY and AIR: a clock under the count, and the button filling from the
    bottom as the next strike gets ready. */
-#arty-btn small, #air-btn small { display: block; font-size: 12px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: #ffe3a8; }
+#arty-btn small, #air-btn small, #flare-btn small { display: block; font-size: 12px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: #ffe3a8; }
 #air-btn small { color: #cfe4ff; }
 #arty-btn b, #air-btn b { line-height: 1.1; }
 #arty-btn.timing { background: linear-gradient(to top, rgba(232, 176, 90, .42) calc(var(--p, 0) * 100%), rgba(0, 0, 0, .45) calc(var(--p, 0) * 100%)); }
+#flare-btn.timing { background: linear-gradient(to top, rgba(255, 236, 170, .38) calc(var(--p, 0) * 100%), rgba(0, 0, 0, .45) calc(var(--p, 0) * 100%)); }
+#flare-btn.empty.loading { opacity: .85; }
 #air-btn.timing { background: linear-gradient(to top, rgba(120, 170, 235, .42) calc(var(--p, 0) * 100%), rgba(0, 0, 0, .45) calc(var(--p, 0) * 100%)); }
 #zoom-btn.on { background: rgba(200, 160, 60, .55); }
 #zoom-btn { grid-column: 1; grid-row: 1; }

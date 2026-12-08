@@ -66,6 +66,11 @@ export function rollLook({ ally = false, officer = false, archetype = 'regular' 
 function foeKit(r, officer) {
   const base = { rolled: r() < 0.16, greatcoat: false, scarf: r() < 0.08, webbing: r() < 0.85, pouches: 1 + ((r() * 3) | 0), pack: pick(['pack', 'bedroll', 'bread', 'none']), canister: r() < 0.5 };
   switch (LOOK.foe) {
+    // Imperial Japanese Army: khaki-green tropical uniform, a round helmet often netted with
+    // leaves, or the peaked field cap with its neck flap; puttees on the legs.
+    case 'japanese': return { ...base, tunic: pick([0x7e7a50, 0x86804f, 0x75704a, 0x8a8558]), trousers: pick([0x77724c, 0x807a50]), rolled: r() < 0.5,
+      greatcoat: false, pack: pick(['pack', 'bread', 'none', 'none']),
+      headgear: officer ? pick(['cap', 'cap', 'peaked']) : pick(['m33', 'm33', 'm33', 'cap', 'cap']), foeHelmet: pick([0x5c5a3a, 0x66633f, 0x55543a]) };
     case 'afrika': return { ...base, tunic: pick([0x9c8f62, 0xa39570, 0x8f8458, 0x958a60]), trousers: pick([0x948860, 0x8a7f58]), rolled: r() < 0.4,
       headgear: officer ? pick(['peaked', 'cap']) : pick(['helmet', 'helmet', 'cap', 'cap', 'cap']), foeHelmet: pick([0x8e8160, 0x7f7656]) };
     case 'italian': return { ...base, tunic: LOOK.desert ? pick([0xa8956a, 0x9e8c62, 0xaf9c70]) : pick([0x6e6c55, 0x75725a, 0x9a8a62]), trousers: LOOK.desert ? pick([0x9a885f, 0xa08e64]) : pick([0x666450, 0x6e6a55]),

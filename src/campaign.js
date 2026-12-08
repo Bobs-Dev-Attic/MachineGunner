@@ -42,6 +42,11 @@ export const CAMPAIGNS = {
     intro: 'Sixty miles from Alexandria the desert narrows between the sea and the Qattara Depression. Here the Eighth Army stops falling back. First it has to hold; then, in October, it attacks, and has to hold what it takes.',
     epilogue: 'On 4 November 1942 the Axis army broke and began a retreat that did not end until Tunisia. "Before Alamein we never had a victory," Churchill later wrote. "After Alamein we never had a defeat."',
   },
+  pacific: {
+    title: 'PACIFIC', place: 'Guadalcanal 1942 · Okinawa 1945',
+    intro: 'August 1942: Marines have landed on Guadalcanal and taken the unfinished airfield. Around its edge they dig in among the palms and the jungle, and the counterattacks come at night, straight in, with the bayonet. Three years later, off Okinawa, the attacks come from the sky.',
+    epilogue: 'Guadalcanal was given up by its defenders in February 1943, the first land offensive in the Pacific won. Off Okinawa the fleet stayed on station through nearly three months of air attack until the island was taken in June 1945.',
+  },
   stalingrad: {
     title: 'STALINGRAD', place: 'Volga · September–November 1942',
     intro: 'By September 1942 the enemy has reached the Volga. The 62nd Army holds a strip of ruined city along the river, in places only a few hundred metres deep, supplied by boat across the water at night. The order is: not a step back.',
@@ -627,6 +632,49 @@ export const MISSIONS = [
       { w: 'rain', night: true, note: 'Night: rain floods the craters. Paratroopers in the rubble.' },
       { w: 'clear', tod: 'dawn', note: '19 March, dawn: they storm the castle walls.', mods: { rush: 0.6 } },
       { w: 'clear', tod: 'dusk', note: 'Evening: the attack has failed. Hold on.' },
+    ],
+  },
+
+  // ---- Pacific
+  {
+    id: 'tenaru', camp: 'pacific', map: 'island', title: 'Alligator Creek', place: 'Guadalcanal · 21 August 1942', level: 1,
+    kit: 'us', foe: 'japanese', banzai: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, mortars: 1, planeGap: Infinity },
+    brief: 'Marines hold the east side of the airfield perimeter along a tidal creek. In the small hours a column of veteran infantry tries to rush across the sandbar at its mouth. They will not fall back: every attack comes on until the last man.',
+    waves: [
+      { w: 'clear', night: true, note: '21 August, 0130: shouting in the dark across the creek, then the rush over the sandbar.' },
+      { w: 'clear', night: true, note: '0300: a second attack, wading the surf round the mouth of the creek.' },
+      { w: 'clear', tod: 'dawn', note: 'Dawn: what is left of them is pinned in the coconut grove across the creek.' },
+    ],
+  },
+  {
+    id: 'bloodyridge', camp: 'pacific', map: 'island', title: 'Edson\'s Ridge', place: 'Guadalcanal · 12–14 September 1942', level: 2,
+    kit: 'us', foe: 'japanese', banzai: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: 30 },
+    brief: 'A grassy ridge south of the airfield, the last ground between the jungle and Henderson Field. Raiders and paratroopers dig in along its spine. By day bombers come over; at night the attacks come up the slopes.',
+    waves: [
+      { w: 'clear', tod: 'dusk', note: '12 September: bombers over the ridge in the afternoon, and an attack at nightfall.' },
+      { w: 'rain', night: true, note: '13 September, night: wave after wave up the slopes. The line bends back to the last knoll.' },
+      { w: 'clear', night: true, note: 'Before dawn: the final rush toward the airfield. Hold the knoll.' },
+    ],
+  },
+  {
+    id: 'henderson', camp: 'pacific', map: 'island', title: 'Henderson Field', place: 'Guadalcanal · 24–26 October 1942', level: 3,
+    kit: 'us', foe: 'japanese', banzai: true, mods: { jeeps: 0, dogPacks: 0, tanks: 0, planeGap: 26, kamikaze: 0 },
+    brief: 'The heaviest attack yet comes out of the jungle south of the airfield in the rain. Soldiers and marines hold a line of wire and foxholes, and in the daytime the aircraft come back again and again.',
+    waves: [
+      { w: 'rain', night: true, note: '24 October: torrential rain, then the attack out of the jungle.' },
+      { w: 'rain', night: true, note: '25 October, small hours: they come on again through the wire.' },
+      { w: 'clear', note: '25 October, "Dugout Sunday": air raids all day over the field.', mods: { planeGap: 18 } },
+      { w: 'clear', night: true, note: 'That night: the last attack. Hold until morning.' },
+    ],
+  },
+  {
+    id: 'okinawa', camp: 'pacific', map: 'battleship', title: 'Off Okinawa', place: 'Okinawa · April 1945', level: 4,
+    kit: 'us', foe: 'japanese', mods: { men: 0, menCap: 0, tanks: 0, jeeps: 0, mortars: 0, snipers: 0, mgnests: 0, dogPacks: 0, planeGap: Infinity },
+    brief: 'A battleship off the invasion beaches. The gunners on her anti-aircraft mounts face the mass air attacks: fighter-bombers, and pilots who mean to fly their aircraft into the ship. Shoot them down before they reach her.',
+    waves: [
+      { w: 'clear', note: '6 April, afternoon: the first mass attack. General quarters.', mods: { raid: 6, raidGap: 9, kamikaze: 0.4 } },
+      { w: 'wind', note: '12 April: they come in from every quarter.', mods: { raid: 9, raidGap: 7, kamikaze: 0.6 } },
+      { w: 'clear', tod: 'dusk', note: '16 April, evening: the biggest attack. Keep firing.', mods: { raid: 13, raidGap: 5.5, kamikaze: 0.75 } },
     ],
   },
 ];

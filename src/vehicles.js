@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { heightAt, waterLevel, craters } from './terrain.js';
-import { GROUP } from './soldier.js';
+import { GROUP, LOOK } from './soldier.js';
 
 // Enemy vehicles. Local +Z is forward for every model (the same as soldiers).
 //   Jeep:  fast, carries a driver, a gunner on a pintle MG and passengers who dismount.
@@ -883,8 +883,10 @@ export class FlameTank extends Tank {
 // ======================================================================== plane
 export class Plane {
   /** `bombs`: how many bombs it carries (0: guns only). */
-  constructor(game, target, bombs) {
-    this.game = game; this.kind = 'plane'; this.target = target; this.bombs = bombs === true ? 2 : bombs | 0;
+  constructor(game, target, bombs, { kamikaze = false } = {}) {
+    this.game = game; this.kind = 'plane'; this.target = target; this.bombs = kamikaze ? 0 : bombs === true ? 2 : bombs | 0;
+    // A kamikaze: no bombs to drop and no pass to come back for; it dives into the nest itself.
+    this.kamikaze = kamikaze;
     this.alive = true; this.done = false; this.falling = false;
     this.hp = 90; this.maxHp = 90; this.radius = 6.5;
     this.luck = 0.6 + Math.random() * 0.9;   // how hard it is for the ground fire to hit (some get lucky)
@@ -898,7 +900,8 @@ export class Plane {
     this.gunT = 0; this.gunSnd = 0; this.stickT = 0; this.dropping = 0; this.roll = 0; this.smokeT = 0; this.hitT = new Map(); this.aaT = 0;
     const G = this.group = new THREE.Group();
     G.rotation.order = 'YXZ';
-    const skin = lam(0x5e6653), belly = lam(0x8c938a), dark = lam(0x262624);
+    const pac = LOOK.foe === 'japanese';
+    const skin = lam(pac ? 0x4f5a3c : 0x5e6653), belly = lam(pac ? 0x9a9c8a : 0x8c938a), dark = lam(0x262624);
     const fus = cyl(0.42, 0.6, 7.2, 7, skin, 0, 0, 0, G, 'body', this); fus.rotation.x = Math.PI / 2;
     cyl(0.62, 0.62, 0.9, 8, dark, 0, 0, 3.9, G, 'engine', this).rotation.x = Math.PI / 2;
     box(10.5, 0.14, 1.7, skin, 0, -0.25, 0.9, G, 'wing', this);
@@ -906,6 +909,16 @@ export class Plane {
     box(3.4, 0.1, 0.9, skin, 0, 0.1, -3.2, G, 'wing', this);
     box(0.1, 1.2, 1.0, skin, 0, 0.65, -3.3, G, 'wing', this);
     box(0.6, 0.45, 1.3, dark, 0, 0.55, 0.6, G);  // canopy
+    if (pac) {
+      // Red discs on the wings and the fuselage sides.
+      const red = lam(0xa8241c);
+      for (const x of [-3.6, 3.6]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 12), red); d.position.set(x, -0.25, 0.9); G.add(d); }
+      for (const x of [-0.5, 0.5]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 10), red); d.rotation.z = Math.PI / 2; d.position.set(x, 0.05, -1.6); G.add(d); }
+    }
+    if (kamikaze) {
+      // One big bomb under the belly, never released.
+      const m = cyl(0.3, 0.3, 1.8, 7, dark, 0, -0.75, 0.6, G); m.rotation.x = Math.PI / 2;
+    }
     // Bombs slung under the wings and belly, released one by one.
     this.bombMeshes = [];
     for (let b = 0; b < this.bombs; b++) {
@@ -929,7 +942,9 @@ export class Plane {
     const g = this.game, p = this.pos, v = this.vel;
     const tz = this.target.pos.z, tx = this.target.pos.x + this.strafeX;
     const dir = this.dir, s = (p.z - tz) * dir;   // along the run: negative short of the nest
-    if (!this.falling && this.phase === 'turn') {
+    if (!this.falling && this.kamikaze) {
+      if (this.kamikazeRun(dt, s)) return;
+    } else if (!this.falling && this.phase === 'turn') {
       // A climbing bank round over our rear areas, to come back for another pass.
       const a = this.turnRate * this.turnSign * dt, c = Math.cos(a), sn = Math.sin(a);
       const vx = v.x * c - v.z * sn, vz = v.x * sn + v.z * c; v.x = vx; v.z = vz;
@@ -1004,13 +1019,14 @@ export class Plane {
         g.particles.smoke.spawn(p, { x: 0, y: 0.5, z: 0 }, 0.7 + Math.random() * 0.4, Math.random() < 0.5 ? 0x2a2725 : 0x3d3936, 4 + Math.random() * 2);
         g.particles.fire.spawn(p, { x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 }, 0.5, 0xff8a2a, 0.3);
       }
-      if (p.y < heightAt(p.x, p.z) + 0.6 || Math.abs(p.z) > 420) {
+      const floor = Math.max(heightAt(p.x, p.z), waterLevel(p.x, p.z));
+      if (p.y < floor + 0.6 || Math.abs(p.z) > 420) {
         this.done = true;
         if (Math.abs(p.z) < 420) {
-          p.y = heightAt(p.x, p.z);
+          p.y = floor;
           g.particles.explosion(p, 1.7);
           g.explode(p.clone(), 6, 11, null, false, true);
-          g.addFire(p.clone(), 50, 1.4);
+          if (!(waterLevel(p.x, p.z) > heightAt(p.x, p.z))) g.addFire(p.clone(), 50, 1.4);
         }
         this.dispose();
         return;
@@ -1036,6 +1052,49 @@ export class Plane {
     const radial = _v.copy(g.playerPos).sub(p).normalize().dot(v);
     const rate = clamp(340 / (340 - radial), 0.6, 1.6) * (this.falling ? 1.25 : 1) * (this.crippled ? 0.92 + Math.random() * 0.1 : 1);
     this.engine.set(Math.pow(clamp(1 - d / 420, 0, 1), 1.6), g.panOf(p), rate);
+  }
+
+  /** In high, then over into a steep dive straight at the nest, weaving a little to throw off
+   *  the guns. Returns true once it has struck (and is gone). */
+  kamikazeRun(dt, s) {
+    const g = this.game, p = this.pos, v = this.vel, T = this.target;
+    if (T.overrun) { const pool = g.stations.filter((st) => !st.overrun); if (pool.length) this.target = pool[(Math.random() * pool.length) | 0]; }
+    const tx = this.target.pos.x, tz = this.target.pos.z, ty = heightAt(tx, tz) + 0.9;
+    const hd = Math.hypot(tx - p.x, tz - p.z);
+    if (this.phase !== 'dive' && hd > 150) {
+      v.y = clamp((85 - p.y) * 1.2, -12, 14);
+      const a = Math.atan2(tx - p.x, tz - p.z);
+      v.x = THREE.MathUtils.lerp(v.x, Math.sin(a) * 62, dt); v.z = THREE.MathUtils.lerp(v.z, Math.cos(a) * 62, dt);
+      this.roll = -v.x * 0.02;
+    } else {
+      if (this.phase !== 'dive') { this.phase = 'dive'; this.diveT = 0; g.radio?.say?.('kamikaze', 'Lookout', 'He\'s coming straight down at us!', 'warn', 6, 2); }
+      this.diveT += dt;
+      // A badly hit machine can't hold its aim: the dive goes wide.
+      const miss = this.crippled ? 14 : this.damaged ? 5 : 0;
+      if (this.missX == null) { this.missX = (Math.random() - 0.5) * 2; this.missZ = (Math.random() - 0.5) * 2; }
+      const weave = Math.sin(this.diveT * 2.6) * 6 * Math.max(0, 1 - this.diveT / 3.5);
+      _v2.set(tx + this.missX * miss + weave, ty, tz + this.missZ * miss).sub(p);
+      const sp = Math.min(95, 62 + this.diveT * 9);
+      _v2.normalize().multiplyScalar(sp);
+      v.lerp(_v2, Math.min(1, dt * 2.2));
+      this.roll = Math.sin(this.diveT * 2.6) * 0.4;
+    }
+    this.returnFire(dt, Math.max(-100, Math.min(100, s)));
+    if (this.falling) return false;
+    // Struck: the nest, or the ground short of it.
+    const floor = Math.max(heightAt(p.x, p.z), waterLevel(p.x, p.z));
+    if (p.y < floor + 1 || p.distanceTo(_v.set(tx, ty, tz)) < 3) {
+      this.alive = false; this.done = true;
+      const hit = p.clone(); hit.y = Math.max(hit.y, floor);
+      g.particles.explosion(hit, 2.2);
+      g.explode(hit, 9, 20, null, true, true);
+      if (!(waterLevel(hit.x, hit.z) > heightAt(hit.x, hit.z))) g.addFire(hit.clone(), 40, 1.6);
+      for (const st of g.stations) { if (st.isPlayer) continue; const d = Math.hypot(st.pos.x - hit.x, st.pos.z - hit.z); if (d < 6) g.hitStation(st, Math.round(45 * (1 - d / 6)) + 10); }
+      g.notify('A kamikaze has struck the line', 'warn');
+      this.dispose();
+      return true;
+    }
+    return false;
   }
 
   /** The other nests' crews turn their guns on it as it comes down to strafe. */

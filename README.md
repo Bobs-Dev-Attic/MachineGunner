@@ -152,6 +152,24 @@ the sounds are made with WebAudio.
   burning. At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
   the nests from further out in the dark: you see only the flash of the gun and the glowing
   streak of the shell, and the radio warns that a tank is firing on us from the dark.
+- **Kamikazes** (at sea, and on the Pacific island from wave 3): some enemy aircraft don't
+  strafe or bomb. They come in high, roll over into a steep, weaving dive and fly straight into
+  a nest, with a big bomb under the belly. Shoot one down before it gets there: a badly hit
+  machine can't hold its aim and goes wide, into the ground or the sea.
+- **Our side of the line**: foxholes and short sandbag walls dug in between and beside the
+  nests, where our riflemen fight (much harder to hit there); two of our own mortar pits just
+  behind the line, whose crews drop bombs on bunched-up attackers out in the open every so
+  often; and a battery of three field guns dug in under camouflage nets on a flank behind us.
+  When you call ARTY you see and hear those guns fire the barrage, gun by gun.
+- **Rounds tear up the scenery.** Fire through the leafy top of a tree and leaves and twigs
+  flutter down; keep at it and branches snap off and fall, and the crown is left thinner and
+  more ragged. Rounds into stone, rubble and concrete throw sparks, chips and dust and often
+  glance off with a whine, a streak of light skipping away; brick and plaster puff pale dust;
+  steel wrecks, hedgehogs and girders spark hard and ricochet most; wood splinters.
+- **The war overhead**, out of reach: flak bursting high up in dark puffs, a far-off dogfight
+  of tiny fighters wheeling round each other with specks of tracer until one goes down
+  smoking, and formations of bombers droning over toward the enemy's rear with flak around
+  them (now and then one is hit and falls out of the formation).
 - **Gliders** (from wave 4, by day or night, some waves): big plywood-and-canvas gliders
   come in silently over the line, only the rush of air giving them away, and land on open
   ground behind the nests. They skid to a stop and a section of 9 men (11 later in the war)
@@ -211,7 +229,9 @@ the sounds are made with WebAudio.
   dark and only muzzle flashes, tracers and fires show where the enemy is. A night usually
   holds for a second wave, and night attacks bring a quarter more men (still at most 60).
   Fire a **FLARE** (3 per night wave) to light the ground for about 20 seconds.
-  It goes up ahead of where you're aiming and drifts down swinging its shadows.
+  It goes up ahead of where you're aiming and drifts down swinging its shadows. Spent
+  flares are brought up again one at a time (every 20 to 90 s, set on the Options page; 40 s
+  by default, up to 3); the FLARE button counts down to the next.
   Our line keeps the dark at bay with flares of its own every 5–12 s: mostly Very-pistol
   stars that arc out over one section of the field, sometimes a parachute flare. Each
   catches, burns white, then dims, reddens and sputters out as it comes down, its sparks
@@ -248,12 +268,12 @@ the sounds are made with WebAudio.
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
   (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
-- **Historical** campaigns: the HISTORICAL button on the home page lists eleven battles,
+- **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,
   British, desert khaki, Australian slouch hats, Indian pagris, Free French Adrian helmets,
   British airborne, Red Army), and so does the enemy's (German, Afrika Korps tan, Italian
-  M33 helmets, Vichy French, Iraqi).
+  M33 helmets, Vichy French, Iraqi, Japanese).
 - **France 1940-44**: Stonne, Calais, Dunkirk (with naval gunfire) and Hill 317 at Mortain
   (supplies by parachute).
 - **North Africa**: Tobruk, Bir Hakeim (Italians first, then the Afrika Korps), Thala and
@@ -285,6 +305,14 @@ the sounds are made with WebAudio.
   obstacles and burning landing craft, with the fleet and its barrage balloons offshore. In
   most missions destroyers fire salvos on enemy tanks and men out in the field. On Pointe du
   Hoc artillery is rationed until a landing craft brings in supplies.
+- **Pacific**: Guadalcanal 1942 and Okinawa 1945. Alligator Creek, Edson's Ridge and
+  Henderson Field on the **Pacific Island** map: palms and jungle out in front, the line on a
+  ridge above the beach and the fleet offshore. The attackers wear Japanese tropical kit and
+  their banzai attacks never fall back; they come on until the last man, mostly at night. Then
+  Off Okinawa on the **Battleship** map: the three guns are anti-aircraft mounts on the deck of a
+  battleship, with a turret forward and the bridge tower aft, escorts all round and open sea.
+  Every wave is an air raid (a ship's alarm sounds at its start): aircraft one after another,
+  more of them kamikazes each time, and the wave is over when the last is down or gone.
 - **Battle of the Bulge**: a historical campaign of six missions in the Ardennes,
   16-26 December 1944, unlocked in turn: The Losheim Gap, Lanzerath Ridge, The Twin
   Villages (Krinkelt-Rocherath), St. Vith, Bastogne: The Perimeter and Christmas Day.
@@ -292,7 +320,7 @@ the sounds are made with WebAudio.
   each wave. The first mission starts with an opening barrage along the line; at Bastogne
   artillery is rationed (no extra strike between waves) until supplies are dropped by
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
-  **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad and Monte Cassino included), weather, time of day and fog set on
+  **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad, Monte Cassino, Pacific Island and Battleship included; on the Battleship every wave is an air raid), weather, time of day and fog set on
   the **Options** page.
 - **Field radio**: the observation post calls out enemy groups, tanks, mortars, machine
   guns, snipers and dogs by clock bearing and range from your gun; the other guns report
@@ -521,6 +549,9 @@ also deletes saved progress.
 | `src/game.js` (`updateMorale`) | The attack's morale, falling back, and the early next wave |
 | `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
 | `src/gliders.js` | Gliders: the silent approach, damage in the air, landing or crashing, and the troops getting out |
+| `src/impacts.js` | What rounds do to scenery: tree tops shredded (leaves, falling branches, thinning crowns), sparks, chips, dust and ricochets off stone, brick, steel and wood |
+| `src/skywar.js` | The air war overhead: flak bursts, distant dogfights, bomber formations droning over |
+| `src/ourline.js` | Our side of the line: foxholes and sandbag walls for the riflemen, our mortar pits and the field-gun battery that fires the barrages |
 | `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
 | `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |
 | `art/icon.svg`, `scripts/make-icons.cjs` | The app icon (source drawing) and the script that renders the Android icons, splash screens and web icon from it |
@@ -543,9 +574,9 @@ also deletes saved progress.
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
-| `src/campaign.js` | Campaigns (main and eleven historical battles), their missions and saved progress |
+| `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
-| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey |
+| `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
 | `src/audio.js` | Synthesised sound effects and looping engine voices |

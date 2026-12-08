@@ -3,6 +3,7 @@ import { heightAt, waterLevel, STATION_SITES } from './terrain.js';
 import { buildSoldier, animateSoldier, Ragdoll, rollLook } from './soldier.js';
 import { rollBody } from './personality.js';
 import { pickName, releaseName } from './stations.js';
+import { FOXHOLES } from './ourline.js';
 
 // Riflemen of our own line. They hold the ground between and around the gun nests: each picks
 // a firing spot, lies prone, kneels or stands at the parapet and works his bolt, one aimed shot
@@ -24,6 +25,14 @@ function lineZ(x) {
 
 /** A firing position along the line, clear of the nests and their guns. */
 function pickSpot(nearX = null) {
+  // Most of the time a foxhole or a wall of bags, if there is one near where he is.
+  const holes = FOXHOLES.filter((h) => nearX === null || Math.abs(h.x - nearX) < 16);
+  if (holes.length && Math.random() < 0.7) {
+    const h = holes[(Math.random() * holes.length) | 0];
+    const x = h.x + (Math.random() - 0.5) * 0.9, z = h.z + 0.1 + Math.random() * 0.4;
+    const p = new THREE.Vector3(x, heightAt(x, z), z); p.dug = true;
+    return p;
+  }
   for (let i = 0; i < 12; i++) {
     const x = nearX === null ? (Math.random() - 0.5) * 96 : clamp(nearX + (Math.random() - 0.5) * 22, -50, 50);
     if (STATION_SITES.some((s) => Math.abs(s.x - x) < 4.5)) continue;
@@ -67,6 +76,8 @@ export class Rifleman {
   get exposure() {
     if (this.state === 'down' || this.state === 'crawl') return 0.2;
     if (this.state === 'move') return 0.7;
+    // Behind the bags of a foxhole he shows little more than his helmet and rifle.
+    if (this.spot.dug && this.pos.distanceToSquared(this.spot) < 1) return this.posture === 'prone' ? 0.18 : this.posture === 'kneel' ? 0.25 : 0.4;
     return this.posture === 'prone' ? 0.3 : this.posture === 'kneel' ? 0.55 : 0.8;
   }
 

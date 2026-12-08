@@ -217,6 +217,13 @@ export class Audio {
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
   hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
   whistleBlow() { this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
+  /** General quarters: the ship's alarm, a harsh rising-and-falling klaxon, three times. */
+  siren() {
+    for (let i = 0; i < 3; i++) {
+      this._tone(420, 0.5, { type: 'sawtooth', gain: 0.045, slide: 260, delay: i * 0.75 });
+      this._tone(210, 0.5, { type: 'square', gain: 0.025, slide: 130, delay: i * 0.75 });
+    }
+  }
   // ---- other guns
   /** A friendly gun firing from another nest: same gun, further off and to the side. */
   mgDistant(dist, pan) {
@@ -334,6 +341,12 @@ export class Audio {
     this._noise(0.5, { freq: 420, gain: v, decay: 0.45, delay });
     this._tone(70, 0.4, { gain: v * 0.4, slide: -25, delay });
     this._noise(2.2, { freq: 2600, type: 'bandpass', q: 1.5, gain: v * 0.18, attack: 0.3, decay: 2, delay: delay + 0.2 });
+  }
+  /** Flak bursting high up and far off: a flat, dull cough, a beat after the flash. */
+  flak(dist = 600, pan = 0) {
+    const v = Math.max(0.03, 0.16 - dist / 4000), delay = Math.min(2.5, dist / 340);
+    this._noise(0.35, { freq: 300, gain: v, decay: 0.3, pan, delay });
+    this._tone(60, 0.25, { gain: v * 0.5, slide: -15, delay, pan });
   }
   /** Mortar firing: a hollow thump. */
   mortarThump(dist, pan) {
