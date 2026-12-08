@@ -4,6 +4,21 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.55.0
+- The sky has five kinds of cloud, and no two battles share the same sky:
+  - **Cumulus:** fair-weather heaps.
+  - **Stratus:** low grey sheets that close in the sky before rain and snow.
+  - **Storm towers:** tall columns with a spreading anvil, standing off on the horizon.
+  - **Altocumulus:** patches of small puffs in rows, higher up.
+  - **Cirrus:** thin wisps high above everything.
+- Which kinds are out, how much of the sky they cover and how thick they are is picked at random
+  within what the weather allows. A clear day can be anything from bare blue to full of heaps with
+  cirrus above; a storm brings dark sheets and towers.
+- The wind keeps to one quarter for the whole battle and only wanders a little. It used to swing
+  right round in a couple of minutes. When the weather turns it shifts by up to 20 degrees.
+- Clouds drift downwind and line up with it in streets. The high ones move faster and veer a
+  little, as the wind aloft does. Smoke, dust, rain and snow all follow the same wind.
+
 ## 0.54.0
 - Nests are built differently from map to map and battle to battle. There are six styles:
   - **Horseshoe:** the usual open-backed ring of sandbags.

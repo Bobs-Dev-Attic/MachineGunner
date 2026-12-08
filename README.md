@@ -376,7 +376,7 @@ the sounds are made with WebAudio.
 - **Time of day**: day, dawn, dusk or night. A low dawn or dusk sun stands in front of you
   and its glare (bloom and lens ghosts) washes out the view when you aim toward it, worst
   through the sights. Night brings the moon and stars.
-- **Sky**: a gradient sky, drifting low-poly clouds (more and darker in rain), ground mist
+- **Sky**: a gradient sky, five kinds of low-poly cloud (cumulus, stratus, storm towers, altocumulus, cirrus) mixed at random for the weather and drifting downwind on a steady wind, ground mist
   at dawn and in fog.
 - **Water**: a brook winds across the fields, a frozen creek through the forest, a canal
   through the town, and rain fills shell holes. Men and dogs wade slowly; rounds and shells

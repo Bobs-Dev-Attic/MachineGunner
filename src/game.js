@@ -2743,7 +2743,9 @@ export class Game {
     if (!this.deathCam.active) this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
 
     // Battlefield: wind veers slowly, fires burn, smoke screens, horizon flashes.
-    this.wind.set(Math.cos(this.time * 0.03) * 1.2, 0, 0.3 + Math.sin(this.time * 0.05) * 0.3).multiplyScalar(this.weather.windStrength);
+    // The wind holds to the battle's heading (weather.js), wandering a little either side of it.
+    const wh = (this.weather.windHeading || 0) + Math.sin(this.time * 0.021) * 0.22 + Math.sin(this.time * 0.057) * 0.08;
+    this.wind.set(Math.cos(wh) * 1.25, 0, Math.sin(wh) * 1.25).multiplyScalar(this.weather.windStrength);
     this.updateTrees(dt);
     for (const gb of this.gibs) {
       gb.t -= dt;

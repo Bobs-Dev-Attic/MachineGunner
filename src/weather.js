@@ -152,6 +152,12 @@ export class Weather {
     if (tod === 'dawn' && this.fogOpt !== 'off') p.mist = Math.max(p.mist, 0.5); // morning mist in the hollows
     const t = this.tgt;
     Object.assign(t, p, { night: night ? 1 : 0, gold: gold ? 1 : 0 });
+    // No two skies alike: how much cloud a fair day has varies, overcast stays overcast.
+    t.cover = p.cover >= 0.9 ? p.cover : Math.max(0.05, Math.min(1, p.cover + (Math.random() - 0.5) * 0.5));
+    this.sky.plan(kind, instant);
+    // The wind keeps to one quarter through a battle: a fresh heading at the start, and a shift of
+    // up to 20 degrees either way when the weather turns.
+    this.windHeading = instant || this.windHeading === undefined ? Math.random() * Math.PI * 2 : this.windHeading + (Math.random() - 0.5) * 0.7;
     t.skyC.set(p.sky); t.dustCol.set(p.dustC);
     t.sunDir.copy(SUN_DIRS[gold ? tod : 'day']);
     if (gold) { t.goldSky.copy(GOLD[tod].sky); t.goldSun.copy(GOLD[tod].sun); }
