@@ -440,7 +440,7 @@ the sounds are made with WebAudio.
   flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
 - **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
   time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
-  button counts down to the next one. Battles where shells are rationed reload at half speed.
+  and AIR buttons show a reload timer: a clock under the count and a fill rising up the button. Battles where shells are rationed reload at half speed.
   You still earn a strike for every wave won. Arcade keeps its own faster battery.
 - **Screens fit any window**: menus too tall for the window (a phone on its side) scroll, so the
   title and the buttons at the bottom are never cut off.

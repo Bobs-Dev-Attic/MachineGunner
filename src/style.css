@@ -89,7 +89,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto auto; gap: 12px; align-items: end; }
 #zoom-btn { grid-column: 2; grid-row: 1; } #arty-btn { grid-column: 3; grid-row: 1; justify-self: center; }
 #reload-btn { grid-column: 2; grid-row: 2; } #flare-btn { grid-column: 2; grid-row: 3; } #air-btn { grid-column: 1; grid-row: 3; }
-#air-btn { border-color: rgba(170, 210, 255, .6); } #air-btn.empty { opacity: .35; } #air-btn.empty.loading { opacity: .6; } #air-btn b { font-size: 16px; }
+#air-btn { border-color: rgba(170, 210, 255, .6); } #air-btn.empty { opacity: .35; } #air-btn.empty.loading { opacity: .85; } #air-btn b { font-size: 16px; }
 #fire-btn { grid-column: 3; grid-row: 2 / span 2; width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;
   background: radial-gradient(circle at 40% 35%, rgba(200, 60, 40, .75), rgba(110, 20, 10, .75)); border: 3px solid rgba(255, 220, 190, .6);
   letter-spacing: 2px; touch-action: none; }
@@ -97,8 +97,14 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .small { width: 72px; height: 54px; border-radius: 10px; background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .35);
   font-size: 12px; font-weight: bold; letter-spacing: 1px; touch-action: none; }
 #arty-btn.empty { opacity: .35; }
-#arty-btn.empty.loading { opacity: .6; }
-#arty-btn small, #air-btn small { font-size: 10px; opacity: .85; }
+#arty-btn.empty.loading { opacity: .85; }
+/* Reload timers on ARTY and AIR: a clock under the count, and the button filling from the
+   bottom as the next strike gets ready. */
+#arty-btn small, #air-btn small { display: block; font-size: 12px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: #ffe3a8; }
+#air-btn small { color: #cfe4ff; }
+#arty-btn b, #air-btn b { line-height: 1.1; }
+#arty-btn.timing { background: linear-gradient(to top, rgba(232, 176, 90, .42) calc(var(--p, 0) * 100%), rgba(0, 0, 0, .45) calc(var(--p, 0) * 100%)); }
+#air-btn.timing { background: linear-gradient(to top, rgba(120, 170, 235, .42) calc(var(--p, 0) * 100%), rgba(0, 0, 0, .45) calc(var(--p, 0) * 100%)); }
 #zoom-btn.on { background: rgba(200, 160, 60, .55); }
 #zoom-btn { grid-column: 1; grid-row: 1; }
 #arty-btn b, #flare-btn b { font-size: 16px; }

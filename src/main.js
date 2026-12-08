@@ -44,12 +44,12 @@ const hud = {
     $('heat').parentElement.classList.toggle('over', g.overheated);
     setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : g.soak > 0.6 ? 'BARREL HEAT · SOAKED' : g.soak > 0.3 ? 'BARREL HEAT · WARM' : 'BARREL HEAT');
     setText('arty-n', String(g.arty));
-    const an = g.artyNext;
-    setText('arty-t', an == null ? '' : ` ${Math.ceil(an)}s`);
     setText('air-n', String(g.air.count));
-    const airNext = g.air.next;
-    const airS = airNext == null ? 0 : Math.ceil(airNext);
-    setText('air-t', airNext == null ? '' : ` ${airS >= 60 ? Math.floor(airS / 60) + ':' + String(airS % 60).padStart(2, '0') : airS + 's'}`);
+    // Reload timers: a clock under the count and a fill rising up the button as the next strike
+    // gets ready. Nothing while the battery or the squadron has all it can hold.
+    const an = g.artyNext, airNext = g.air.next;
+    reloadTimer('arty', an, g.artyPeriod);
+    reloadTimer('air', airNext, g.air.reloadTime);
     $('air-btn').classList.toggle('empty', g.air.count <= 0 || g.air.planes.length > 0);
     $('air-btn').classList.toggle('loading', g.air.count <= 0 && airNext != null);
     $('zoom-btn').classList.toggle('on', !!g.zoom);
@@ -564,6 +564,17 @@ window.addEventListener('keyup', (e) => { if (e.code === 'Space') game.firing = 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && running) { $('minimap').classList.toggle('mm-big'); minimap.resize(); }
 });
+
+/** A button's reload timer: `left` seconds to go of `period` (null: none running). */
+function reloadTimer(id, left, period) {
+  const btn = $(id + '-btn');
+  const on = left != null && period > 0;
+  const t = on ? Math.ceil(left) : 0;
+  setText(id + '-t', on ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '');
+  btn.classList.toggle('timing', on);
+  const p = on ? (1 - left / period).toFixed(3) : '0';
+  if (cache[id + '-p'] !== p) { cache[id + '-p'] = p; btn.style.setProperty('--p', p); }
+}
 
 // ---------------------------------------------------------------- loop
 let last = performance.now();

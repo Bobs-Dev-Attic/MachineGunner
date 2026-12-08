@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.47.1
+- Reload timers on the ARTY and AIR buttons: a clock (m:ss) under the number of strikes in hand, and the button filling from the bottom (amber for artillery, blue for air) as the next strike gets ready. It shows in Arcade too, and goes away when the battery or the squadron has all it can hold. An empty button stays bright enough to read while its timer runs.
+
 ## 0.47.0
 - Air support reloads too. The squadron has another pair of fighters ready a set time after you use a strike (choose 1, 1.5, 2 or 3 minutes on the Options page, or off; 2 minutes by default), holding up to 3. The AIR button shows the countdown, and the radio tells you when they're ready. You still earn one for every second wave won; Arcade keeps its 45 s.
 - Crawling and lying prone look right. A crawling man used to kick each lower leg straight up into the air in turn. Now he does a proper low crawl: one knee drawn up along the ground beside him while the opposite elbow reaches forward, then a pull and a push and the other side, his hips rolling a little with it. The crawl keeps pace with how fast he's moving, and he stops crawling when he stops moving instead of crawling on the spot. Lying still, his legs rest flat and slightly apart.

@@ -537,10 +537,13 @@ export class Game {
   }
   /** Seconds until the next strike is ready, or null if none is on the way. */
   get artyNext() {
+    if (this.cheat('infArty')) return this.arty < ARCADE_ARTY ? Math.max(0, 4 - this.artyCool) : null;
     const T = this.artyReloadTime;
-    if (this.cheat('infArty') || T <= 0 || this.arty >= ARTY_HELD) return null;
+    if (T <= 0 || this.arty >= ARTY_HELD) return null;
     return Math.max(0, T - this.artyReloadT);
   }
+  /** The whole reload time the countdown is running down from. */
+  get artyPeriod() { return this.cheat('infArty') ? 4 : this.artyReloadTime; }
 
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
