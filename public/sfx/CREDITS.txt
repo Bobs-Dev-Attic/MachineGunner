@@ -2,3 +2,5 @@ mg_shot1-5.wav, mg_tail.wav: cut from a machine-gun burst in the BBC Sound Effec
 (sound-effects.bbcrewind.co.uk), (c) BBC. Used under the BBC's RemArc licence.
 rifle.wav: cut from a revolver shot in the BBC Sound Effects archive (sound-effects.bbcrewind.co.uk),
 (c) BBC. Used under the BBC's RemArc licence. Played for rifles and sniper rifles.
+cannon.wav: cut from cannon fire in the BBC Sound Effects archive (sound-effects.bbcrewind.co.uk),
+(c) BBC. Used under the BBC's RemArc licence. Played for tank guns, our battery, the enemy's guns and flak.

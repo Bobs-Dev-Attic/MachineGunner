@@ -1,6 +1,6 @@
 // Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
-const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'] };
+const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; }
@@ -303,6 +303,12 @@ export class Audio {
   cannon(dist, pan) {
     const v = Math.max(0.25, 1.3 - dist / 150);
     const delay = dist / 340;
+    if (this.samples.cannon) {
+      // The recorded gun: a deep roll far off, a hard crack up close; a little low weight under it.
+      this._sample('cannon', { gain: Math.min(1.1, v * 0.9), pan, delay, rate: 0.9 + Math.random() * 0.14, lowpass: Math.max(500, 7000 - dist * 30) });
+      this._tone(48, 0.6, { gain: v * 0.3, slide: -20, delay });
+      return;
+    }
     this._noise(1.2, { freq: 240, gain: v, decay: 1.0, pan, delay });
     this._noise(0.15, { freq: 2600, gain: v * 0.5, decay: 0.12, pan, delay });
     this._tone(48, 0.6, { gain: v * 0.5, slide: -20, delay });
@@ -399,6 +405,7 @@ export class Audio {
   /** Flak bursting high up and far off: a flat, dull cough, a beat after the flash. */
   flak(dist = 600, pan = 0) {
     const v = Math.max(0.03, 0.16 - dist / 4000), delay = Math.min(2.5, dist / 340);
+    if (this.samples.cannon) { this._sample('cannon', { gain: v * 1.6, pan, delay, rate: 1.15 + Math.random() * 0.2, lowpass: 700 }); return; }
     this._noise(0.35, { freq: 300, gain: v, decay: 0.3, pan, delay });
     this._tone(60, 0.25, { gain: v * 0.5, slide: -15, delay, pan });
   }
