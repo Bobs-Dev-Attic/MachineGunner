@@ -41,7 +41,7 @@
     </div>
     <div id="controls">
       <button id="zoom-btn" class="small">SIGHTS</button>
-      <button id="arty-btn" class="small">ARTY<br /><b id="arty-n">1</b></button>
+      <button id="arty-btn" class="small">ARTY<br /><b id="arty-n">1</b><small id="arty-t"></small></button>
       <button id="air-btn" class="small">AIR<br /><b id="air-n">0</b></button>
       <button id="reload-btn" class="small">RELOAD</button>
       <button id="flare-btn" class="small hidden">FLARE<br /><b id="flare-n">3</b></button>
@@ -107,6 +107,9 @@
           <option value="auto">With the weather</option><option value="off">None</option><option value="light">Light</option><option value="thick">Thick</option></select></label>
         <label class="chk"><input type="checkbox" id="o-dogs" /> Attack dogs</label>
         <label class="chk"><input type="checkbox" id="o-squad" /> Rifle squad</label>
+        <label>Artillery reload <small>(every battle)</small> <select id="o-arty">
+          <option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option>
+          <option value="120">2 min</option><option value="0">Off: one per wave won</option></select></label>
       </section>
       <section>
         <h3>ARCADE <small>arcade mode only</small></h3>

@@ -149,6 +149,15 @@ the sounds are made with WebAudio.
   burning. At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
   the nests from further out in the dark: you see only the flash of the gun and the glowing
   streak of the shell, and the radio warns that a tank is firing on us from the dark.
+- **Gliders** (from wave 4, by day or night, some waves): big plywood-and-canvas gliders
+  come in silently over the line, only the rush of air giving them away, and land on open
+  ground behind the nests. They skid to a stop and a section of 9 men (11 later in the war)
+  jumps out of the doors and attacks the nests from behind. The gliders take damage: rounds
+  tear splinters out of them and can kill the men sitting inside; a wing tip can be shot away
+  (the glider drops that wing, slews off and comes down hard); hits on the cockpit can kill the
+  pilot and send it diving into the ground; shot to pieces it breaks up and falls with
+  everyone aboard. A badly hit glider crash-lands, killing some of the men inside. A shell on a
+  landed glider kills the men still in it. Wrecks stay on the field.
 - **Paratroopers** (night battles, from wave 3, most waves): transports come over low in the
   dark, slowed right down, and drop sticks of 6–8 men each over our line (1 aircraft at
   first, up to 3; 4 in Arcade). You hear the engines first. Then the canopies open pale
@@ -426,6 +435,12 @@ the sounds are made with WebAudio.
   Your artillery shows as blue target circles with a closing crosshair while the shells are
   in the air; enemy shells about to land near our line are orange crosses; every impact
   flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
+- **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
+  time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
+  button counts down to the next one. Battles where shells are rationed reload at half speed.
+  You still earn a strike for every wave won. Arcade keeps its own faster battery.
+- **Screens fit any window**: menus too tall for the window (a phone on its side) scroll, so the
+  title and the buttons at the bottom are never cut off.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
 R reload, F artillery, C air support, G flare, 1/2/3 or Q/E switch nests, M mini map size, P or Esc pause.
@@ -502,6 +517,7 @@ also deletes saved progress.
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
 | `src/game.js` (`updateMorale`) | The attack's morale, falling back, and the early next wave |
 | `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
+| `src/gliders.js` | Gliders: the silent approach, damage in the air, landing or crashing, and the troops getting out |
 | `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
 | `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |
 | `art/icon.svg`, `scripts/make-icons.cjs` | The app icon (source drawing) and the script that renders the Android icons, splash screens and web icon from it |

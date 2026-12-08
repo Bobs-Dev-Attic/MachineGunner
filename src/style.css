@@ -97,14 +97,23 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .small { width: 72px; height: 54px; border-radius: 10px; background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .35);
   font-size: 12px; font-weight: bold; letter-spacing: 1px; touch-action: none; }
 #arty-btn.empty { opacity: .35; }
+#arty-btn.empty.loading { opacity: .6; }
+#arty-btn small { font-size: 10px; opacity: .85; }
 #zoom-btn.on { background: rgba(200, 160, 60, .55); }
 #zoom-btn { grid-column: 1; grid-row: 1; }
 #arty-btn b, #flare-btn b { font-size: 16px; }
 #flare-btn { border-color: rgba(255, 230, 160, .6); }
 #flare-btn.empty { opacity: .35; }
 
-.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 20px; text-align: center; background: radial-gradient(ellipse at center, rgba(30, 28, 20, .72), rgba(5, 5, 4, .92)); }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  text-align: center; background: radial-gradient(ellipse at center, rgba(30, 28, 20, .72), rgba(5, 5, 4, .92));
+  /* Taller than the window (a phone on its side, a small laptop): the whole screen scrolls, title
+     and buttons included, instead of both ends being cut off. Centred when it fits. */
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.screen:not(#over) > :first-child { margin-top: auto; }
+.screen:not(#over) > :last-child { margin-bottom: auto; }
+.screen > * { flex-shrink: 0; }
 .screen h1 { margin: 0; font-size: clamp(30px, 7vw, 64px); letter-spacing: 8px; color: #e8d7a8; text-shadow: 0 3px 0 #5a3a1a; }
 .screen h2 { margin: 0; font-size: clamp(14px, 2.5vw, 22px); letter-spacing: 10px; color: #c06a3a; }
 .brief { max-width: 640px; font-size: 14px; line-height: 1.4; opacity: .9; margin: 6px 0; }

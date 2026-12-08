@@ -30,6 +30,7 @@ export class Cover {
       if (v.wreck && v.group) add(v, 'wreck', v.group.position.x, v.group.position.z, v.kind === 'tank' ? 2.2 : 1.5);
       else if (v.alive && v.pos && (v.kind === 'tank' || v.kind === 'jeep')) add(v, 'vehicle', v.pos.x, v.pos.z, v.kind === 'tank' ? 2.4 : 1.6);
     }
+    for (const gl of g.gliders ? g.gliders.hulks() : []) if (!gl.alive) add(gl, 'wreck', gl.pos.x, gl.pos.z, 2.2);
     for (const c of craters) if (!c.pond) add(c, 'hole', c.x, c.z, 0);
   }
 

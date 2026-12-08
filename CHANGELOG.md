@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.46.0
+- Gliders. From wave 4, by day or night, a flight of 1 to 2 gliders (3 in Arcade) may come in silently over our line and land on open ground behind the nests. Each carries a section of 9 men (11 from wave 7) who jump out and attack the nests from behind. The gliders take damage: every hit tears splinters out of the plywood and can kill a man sitting inside; a wing tip can be shot away, so the glider drops a wing, slews off line and lands hard; hits on the cockpit can kill the pilot and send it diving into the ground; shot to pieces it breaks up and falls with everyone aboard. A badly damaged glider crash-lands, wing snapped, killing some of the men inside. Shells on a landed glider kill the men still in it. Our other crews fire at them too, but it's mostly up to your gun.
+- Artillery reloads. After a strike the battery has another ready a set time later (choose 30 s, 45 s, 60 s, 90 s or 2 minutes on the Options page, or off; 60 s by default), holding up to 3. The ARTY button shows the countdown, and the radio tells you when the guns are ready. Rationed battles reload at half speed. Arcade keeps its own faster battery.
+- Fixed: on short screens (a phone on its side, a small laptop window) menus could be taller than the window, cutting off the title and the buttons at the bottom. Every screen now scrolls when it doesn't fit, and is centred when it does.
+
 ## 0.45.0
 - Arcade: *Unlimited ammo* and *No barrel heating* are now on the Arcade screen itself, next to the difficulty, so you can switch them before each fight (they stay in step with the same switches on the Options page).
 - Keeping the action going: once the whole wave is in, the next one comes up when fewer than 3 men are still pressing the attack (and no tank is still coming on), a few seconds later, instead of waiting for the last stragglers. They fight on among the new wave.

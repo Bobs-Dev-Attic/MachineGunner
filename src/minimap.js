@@ -172,7 +172,7 @@ export class Minimap {
       }
       ping(v, v.pos);
     }
-    for (const pl of g.planes) {
+    for (const pl of g.gliders ? [...g.planes, ...g.gliders.airborne] : g.planes) {
       if (!pl.alive) continue;
       const x = this.px(pl.pos.x), y = this.pz(pl.pos.z);
       if (y < -8 || y > this.canvas.height + 8) continue;

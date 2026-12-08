@@ -243,7 +243,7 @@ export class Station {
       if (s > bestScore) { bestScore = s; best = { dog: d }; }
     }
     // Aircraft passing low over the nest.
-    for (const p of game.planes) {
+    for (const p of game.gliders ? [...game.planes, ...game.gliders.airborne] : game.planes) {
       if (!p.alive) continue;
       const d = p.pos.distanceTo(this.mount);
       if (d > Math.min(120, range + 20) || p.pos.z > this.mount.z + 5) continue;
@@ -288,6 +288,8 @@ export class Station {
     const t = this.target;
     if (t.plane) {
       const d = t.plane.pos.distanceTo(this.mount);
+      // A glider is big and slow: they hold on the fuselage rather than lead it.
+      if (t.plane.kind === 'glider') return out.copy(t.plane.pos);
       return out.copy(t.plane.pos).addScaledVector(t.plane.vel, d / 760);
     }
     if (t.dog) return t.dog.center(out).addScaledVector(t.dog.vel, out.distanceTo(this.mount) / 760);

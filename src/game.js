@@ -18,6 +18,7 @@ import { EnemyArtillery } from './enemyarty.js';
 import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
+import { Gliders } from './gliders.js';
 import { AirSupport } from './airsupport.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
@@ -35,6 +36,7 @@ import { Rifleman, squadSize } from './squad.js';
 /** Arcade toggles (options page); they only apply in arcade mode. */
 /** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
 const ARCADE_ARTY = 5;
+const ARTY_HELD = 3;          // strikes the battery keeps ready at most (outside Arcade)
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
 
 const FIRE_RATE = 14;        // rounds per second
@@ -185,6 +187,7 @@ export class Game {
     this.deathCam = new DeathCam(this);
     this.cover = new Cover(this);
     this.paras = new Paradrops(this);
+    this.gliders = new Gliders(this);
     this.air = new AirSupport(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
@@ -354,7 +357,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.air.reset();
+    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -363,7 +366,7 @@ export class Game {
     for (const r of this.squad || []) r.dispose();
     this.squad = [];
     for (const st of this.stations || []) st.reliefT = 12;
-    this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.calmT = 0;
+    this.dogs = []; this.dogWarned = false; this.mudWarned = false; this.artyCool = 0; this.artyReloadT = 0; this.calmT = 0;
     for (const g of this.gibs || []) g.done = true;
     this.gibs = [];
     for (const t of [...this.etracers, ...this.tracers]) { t.active = false; t.mesh.visible = false; t.streak.visible = t.head.visible = false; }
@@ -527,6 +530,18 @@ export class Game {
 
   callAir() { this.air.call(); }
 
+  /** Seconds the battery takes to make another strike ready (0: only the one earned each wave). */
+  get artyReloadTime() {
+    const T = this.opts.artyReload ?? 60;
+    return T > 0 && this.mode === 'campaign' && this.mission && this.mission.artyRation ? T * 2 : T;
+  }
+  /** Seconds until the next strike is ready, or null if none is on the way. */
+  get artyNext() {
+    const T = this.artyReloadTime;
+    if (this.cheat('infArty') || T <= 0 || this.arty >= ARTY_HELD) return null;
+    return Math.max(0, T - this.artyReloadT);
+  }
+
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
     this.arty--;
@@ -560,6 +575,7 @@ export class Game {
     this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
     this.fallBack = false; this.moraleT = 1; this.stuckT = 0;
     this.paras.wave(this.wave);
+    this.gliders.wave(this.wave);
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
@@ -1060,6 +1076,7 @@ export class Game {
     const vm = [];
     for (const v of this.vehicles) if (v.alive) this.sphereCandidate(v, origin, dir, vm);
     for (const v of this.planes) if (v.alive) this.sphereCandidate(v, origin, dir, vm);
+    for (const v of this.gliders.list) if (v.alive) this.sphereCandidate(v, origin, dir, vm);
     if (vm.length) {
       const hits = raycaster.intersectObjects(vm, false);
       if (hits.length) consider(hits[0].distance, { point: hits[0].point, object: hits[0].object, kind: 'vehicle' });
@@ -1299,6 +1316,7 @@ export class Game {
       }
     }
     for (const v of this.vehicles) if (v.alive) v.onBlast(pos, radius, power);
+    this.gliders.blast(pos, radius, power);
     for (const r of [...this.runners, ...this.squad]) {
       if (!r.alive) continue;
       const d = r.pos.distanceTo(pos);
@@ -2449,7 +2467,7 @@ export class Game {
         // Men still pressing the attack: not medics or support teams, and not those falling back.
         const fighters = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team && !e.retreat);
         const fighting = fighters.length + this.dogs.filter((d) => d.alive).length;
-        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length;
+        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length && !this.gliders.pending();
         const lastWave = this.mode === 'campaign' && this.missionWave >= this.mission.waves.length;
         this.updateMorale(dt, fighters, committed);
         // Armour and mortars won't sit out there alone once the infantry attack has failed.
@@ -2482,6 +2500,19 @@ export class Game {
 
     // Arcade: the battery and the flares never run dry, and wounds heal while it is quiet.
     if (this.cheat('infArty') && this.arty < ARCADE_ARTY && (this.artyCool += dt) > 4) { this.arty++; this.artyCool = 0; }
+    // The battery reloads: a fresh strike every so many seconds (Options), up to three held.
+    // A battle where shells are rationed waits twice as long.
+    else if (!this.cheat('infArty') && !this.over) {
+      const T = this.artyReloadTime;
+      if (T > 0 && this.arty < ARTY_HELD) {
+        this.artyReloadT += dt;
+        if (this.artyReloadT >= T) {
+          this.artyReloadT = 0; this.arty++;
+          this.notify(this.arty === 1 ? 'Battery ready: 1 artillery strike (ARTY)' : `Battery ready: ${this.arty} artillery strikes`, 'good');
+          this.radio.say('arty-ready', 'Battery', 'Guns reloaded, ready for your fire mission', 'good', 20, 2);
+        }
+      } else this.artyReloadT = 0;
+    }
     if (this.cheat('infFlares')) this.weather.flareStock = Math.max(this.weather.flareStock, this.weather.cur.night > 0.5 ? 3 : 0);
     if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
     if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }
@@ -2732,6 +2763,7 @@ export class Game {
     this.enemyArty.update(dt);
     this.cover.update(dt);
     this.paras.update(dt);
+    this.gliders.update(dt);
     this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;
 
