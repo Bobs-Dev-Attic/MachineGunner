@@ -26,7 +26,11 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   // Falling whistles, each cut to end the instant the bomb or shell lands.
   fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
   mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`),
-  flameLoop: ['flame_loop1', 'flame_loop2', 'flame_loop3'], fireLoop: ['fire_loop'] };
+  flameLoop: ['flame_loop1', 'flame_loop2', 'flame_loop3'], fireLoop: ['fire_loop'],
+  cryDe: Array.from({ length: 5 }, (_, i) => `cry_de${i + 1}`),            // "Angriff!"
+  // "Angreifen!" and "Angriff!" together: what men shout as they rush the line.
+  cryDeCharge: [...Array.from({ length: 5 }, (_, i) => `cry_decharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_de${i + 1}`)],
+  cryDeRetreat: Array.from({ length: 5 }, (_, i) => `cry_deretreat${i + 1}`) }; // "Rückzug!"
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -330,15 +334,23 @@ export class Audio {
   /** A man's yell of pain or rage out on the field, recorded: `v` 0..1 loudness from distance,
    *  `p` his pitch (personality). Its own voice, apart from the shouted calls. Returns true if
    *  it played, so the caller can fall back to a synthesized cry. */
-  yell(v, pan = 0, p = 1, dist = 30) {
-    const set = this.samples.yell;
+  yell(v, pan = 0, p = 1, dist = 30) { return this._man('yell', v, pan, p, dist); }
+  /** German voices, recorded, same terms as yell(): "Angriff!" as the wave goes in ('attack'),
+   *  "Angreifen!"/"Angriff!" as men rush ('charge'), "Rückzug!" as the attack breaks ('retreat'). */
+  cryDe(v, pan = 0, p = 1, dist = 30, what = 'attack') {
+    // The orders (attack, retreat) are heard over whoever else is yelling.
+    return this._man(what === 'charge' ? 'cryDeCharge' : what === 'retreat' ? 'cryDeRetreat' : 'cryDe', v, pan, p, dist, what !== 'charge');
+  }
+  /** One of the enemy's recorded voices (`key`), at loudness `v`, pitched to the man (`p`). */
+  _man(key, v, pan, p, dist, force = false) {
+    const set = this.samples[key];
     if (!this.ctx || !set || v < 0.03) return false;
     const now = this.ctx.currentTime;
-    if (now - this.yellAt < 0.6) return false;
+    if (!force && now - this.yellAt < 0.6) return false;
     this.yellAt = now;
     let i = (Math.random() * set.length) | 0;
-    if (i === this.lastShout.yell) i = (i + 1) % set.length;
-    this.lastShout.yell = i;
+    if (i === this.lastShout[key]) i = (i + 1) % set.length;
+    this.lastShout[key] = i;
     const src = this.ctx.createBufferSource(); src.buffer = set[i];
     src.playbackRate.value = Math.max(0.85, Math.min(1.15, p)) * (0.96 + Math.random() * 0.08);
     const g = this.ctx.createGain(); g.gain.value = 0.6 * v;

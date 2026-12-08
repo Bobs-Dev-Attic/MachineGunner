@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.13
+- German voices for the attackers (on maps where they're German, including the Afrika Korps):
+  - "Angriff!" from somewhere out on the field as each wave goes in.
+  - "Angreifen!" and "Angriff!" from men as they charge your line.
+  - "Rückzug!" from their officer (or the nearest man) when the attack breaks and they fall back.
+- Each is recorded, pitched to the man, and fainter and duller the farther off he is. Italian, Japanese, Iraqi and Vichy French attackers still use the synthesized cry.
+
 ## 0.49.12
 - Flamethrowers roar with a recorded flame sound, enemy flamethrower men and flame tanks alike. It swells while they spray, dies away when they stop, comes from their direction and is muffled with distance.
 - Fires crackle: anything burning near you (wrecks, flame patches, burning bodies) can be heard, louder the closer and bigger the fire.
