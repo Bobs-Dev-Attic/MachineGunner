@@ -7,7 +7,7 @@ import { MAP } from './terrain.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class FarBattle {
-  constructor(game) { this.game = game; this.bed = null; this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); this.quiet = false; }
+  constructor(game) { this.game = game; this.bed = null; this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); this.shotT = rnd(2, 6); this.fightT = rnd(20, 40); this.quiet = false; }
 
   update(dt) {
     const g = this.game, au = g.audio;
@@ -23,6 +23,16 @@ export class FarBattle {
       const side = Math.random() < 0.5 ? -1 : 1;
       au.battleSwell(side * rnd(0.35, 0.9), level);
     }
+    // Rifles cracking away somewhere off to the sides, and now and then a firefight flaring up:
+    // more of it while an attack is on.
+    if ((this.shotT -= dt) <= 0) {
+      this.shotT = g.inBreak ? rnd(6, 16) : rnd(1.5, 5);
+      au.distantShots(rnd(150, 450) / far, (Math.random() < 0.5 ? -1 : 1) * rnd(0.3, 0.95), 1 + ((Math.random() * (g.inBreak ? 2 : 4)) | 0));
+    }
+    if ((this.fightT -= dt) <= 0) {
+      this.fightT = g.inBreak ? rnd(40, 80) : rnd(18, 40);
+      au.firefight(rnd(250, 500) / far, (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 0.95));
+    }
     // A man yelling somewhere out on the field while the attack is on.
     if (!g.inBreak && (this.yellT -= dt) <= 0) {
       this.yellT = rnd(7, 18);
@@ -37,5 +47,5 @@ export class FarBattle {
 
   /** Quiet it when the game is paused, over or left. */
   silence() { if (this.bed && !this.quiet) { this.bed.set(0); this.quiet = true; } }
-  reset() { this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); }
+  reset() { this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); this.shotT = rnd(2, 6); this.fightT = rnd(20, 40); }
 }

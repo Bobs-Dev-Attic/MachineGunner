@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.4
+- Rounds passing close by now whizz with a recorded sound (ten takes).
+- More of the battle around you: rifles crack away in ones and twos somewhere off to the sides, and every so often a firefight flares up farther along the line. There is more of it while an attack is on, it is muffled by distance, and it is fainter at sea.
+
 ## 0.49.3
 - Yells: 18 recorded cries of pain and rage. A wounded or dying attacker often gives one instead of the synthesized cry, pitched to his voice. While an attack is on, a yell rings out now and then from a man out on the field. Like the shouts, they are fainter, duller and later the farther off he is, and come from his direction.
 

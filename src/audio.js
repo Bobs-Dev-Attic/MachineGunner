@@ -10,7 +10,10 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   shoutArmor: ['shout_armor1', 'shout_armor2', 'shout_armor3', 'shout_armor4', 'shout_armor5',
     'shout_tank1', 'shout_tank2', 'shout_tank3', 'shout_tank4', 'shout_tank5'],
   shoutJeep: ['shout_jeep1', 'shout_jeep2', 'shout_jeep3', 'shout_jeep4', 'shout_jeep5'],
-  yell: Array.from({ length: 18 }, (_, i) => `yell${i + 1}`) };
+  yell: Array.from({ length: 18 }, (_, i) => `yell${i + 1}`),
+  whiz: Array.from({ length: 10 }, (_, i) => `whiz${i + 1}`),
+  shotBg: Array.from({ length: 6 }, (_, i) => `shot_bg${i + 1}`),
+  firefight: ['firefight'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -251,7 +254,21 @@ export class Audio {
     if (dist > 60) return;
     this._noise(0.05, { freq: 3000, type: 'bandpass', gain: 0.05, decay: 0.04 });
   }
-  whiz() { this._noise(0.18, { freq: 2600, q: 6, type: 'bandpass', gain: 0.25, attack: 0.05, decay: 0.18, pan: Math.random() * 2 - 1 }); }
+  /** A round whizzing past close: a recorded whizz (one of ten), else the synthesized one. */
+  whiz() {
+    const pan = Math.random() * 2 - 1;
+    if (this._sample('whiz', { gain: 0.55, pan, rate: 0.92 + Math.random() * 0.16 })) return;
+    this._noise(0.18, { freq: 2600, q: 6, type: 'bandpass', gain: 0.25, attack: 0.05, decay: 0.18, pan });
+  }
+  /** Gunfire elsewhere on the field: `n` shots from a rifle out of sight, `dist` m off. */
+  distantShots(dist, pan, n = 1) {
+    const v = Math.max(0.05, 0.5 - dist / 600);
+    for (let i = 0; i < n; i++) this._sample('shotBg', { gain: v, pan, delay: dist / 340 + i * (0.25 + Math.random() * 0.6), rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 6000 - dist * 12) });
+  }
+  /** A firefight breaking out somewhere along the line: a few seconds of rapid fire, far off. */
+  firefight(dist, pan) {
+    this._sample('firefight', { gain: Math.max(0.05, 0.4 - dist / 800), pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 4500 - dist * 8) });
+  }
   hitMarker() { this._tone(1400, 0.05, { type: 'triangle', gain: 0.08 }); }
   explosion(dist = 30, pan = 0) {
     const v = Math.max(0.15, 1.2 - dist / 120);
