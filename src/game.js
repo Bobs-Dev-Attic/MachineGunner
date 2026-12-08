@@ -1417,8 +1417,9 @@ export class Game {
           if (bd < radius * 1.3) this.damageBag(b, Math.round(22 * (1 - bd / (radius * 1.3)) * (power / 10) + Math.random() * 3), pos);
         }
       }
-      // A nest in a house: a blast off to the side or behind it lands on the other side of a wall.
-      const walled = st.site.house && Math.abs(st.localYaw(pos)) > st.site.arc + 0.2 ? 0.3 : 1;
+      // A nest in a house or a dugout: a blast off to the side or behind it lands on the other side
+      // of a wall, and a roof takes some of one in front.
+      const sh = st.site.shelter, walled = !sh ? 1 : Math.abs(st.localYaw(pos)) > st.site.arc + 0.2 ? 0.3 : sh === 'house' ? 1 : 0.6;
       if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * walled * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
         this.hitStation(st, 6 + Math.round(Math.random() * 8)); // fragments
         if (st.isPlayer) this.notify('Hit by shrapnel', 'bad');

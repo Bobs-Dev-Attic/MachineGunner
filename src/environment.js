@@ -362,6 +362,60 @@ export function createEnvironment(scene, world, groundMaterial) {
       m.rotation.set(rng(), rng() * 3, rng()); root.add(m); props.push(m);
     }
   };
+  // A roofed shelter round a nest: a log dugout (snow on the roof in winter), a coconut-log bunker
+  // or a concrete bunker. Walls on three sides, a low wall in front and a slit under the roof for
+  // the gun; a doorway at the back. Local space as for the house; solid to bullets and bodies.
+  const snowy = FLORA.snow || MAP.id === 'forest';
+  const shelter = (st, g0, put, kind) => {
+    const concrete = kind === 'bunker';
+    const wallMat = lam(concrete ? 0x8d8a80 : kind === 'palmlogs' ? 0x6e5a3e : 0x5a4a34);
+    const topMat = lam(concrete ? 0x847f74 : snowy ? 0xe6eaec : kind === 'palmlogs' ? 0x4b4a2a : 0x4a3f2a);
+    const F = -2.3, B = 2.5, S = 3.1, O = 2.6, R = 1.85, SILL = 0.5, D = -0.6;
+    const logGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 6);
+    const solid = (m) => { root.add(m); props.push(m); m.updateMatrixWorld(true); };
+    const body = (cx, cz, len, h, th, ry, y0) => {
+      put(cx, y0 + h / 2, cz);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0));
+      addStaticBox(tmp.position.clone(), { x: len / 2, y: h / 2, z: th / 2 }, q);
+      return tmp.position.clone();
+    };
+    // A wall from (x0, z0) to (x1, z1), from y0 to y1: stacked logs, or a slab of concrete.
+    const wall = (x0, z0, x1, z1, y0, y1) => {
+      const len = Math.hypot(x1 - x0, z1 - z0), ry = st.facing - Math.atan2(z1 - z0, x1 - x0);
+      const c = body((x0 + x1) / 2, (z0 + z1) / 2, len, y1 - y0, concrete ? 0.6 : 0.3, ry, y0);
+      if (concrete) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(len, y1 - y0, 0.6), wallMat);
+        m.position.copy(c); m.rotation.y = ry; solid(m);
+        return;
+      }
+      for (let y = y0 + 0.14; y < y1; y += 0.27) {
+        const m = new THREE.Mesh(logGeo, wallMat);
+        put((x0 + x1) / 2, y, (z0 + z1) / 2); m.position.copy(tmp.position);
+        m.rotation.set(0, ry + (srng() - 0.5) * 0.04, Math.PI / 2); m.scale.set(1, len + 0.3 + srng() * 0.2, 1);
+        solid(m);
+      }
+    };
+    wall(-O, F, O, F, D, SILL);                       // the low front wall under the slit
+    wall(-S, F, -O, F, D, R); wall(O, F, S, F, D, R); // corners either side of the slit
+    wall(-S, F, -S, B, D, R); wall(S, F, S, B, D, R); // sides
+    wall(-S, B, 0.5, B, D, R); wall(1.6, B, S, B, D, R); // the back, with the doorway
+    // The roof: logs laid across (or a concrete slab), and earth or snow heaped over it.
+    const ry = st.facing;
+    if (concrete) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2 * S + 0.8, 0.55, B - F + 0.8), wallMat);
+      put(0, R + 0.27, (F + B) / 2); m.position.copy(tmp.position); m.rotation.y = ry; solid(m);
+    } else {
+      for (let z = F - 0.3; z <= B + 0.3; z += 0.28) {
+        const m = new THREE.Mesh(logGeo, wallMat);
+        put(0, R + 0.14, z); m.position.copy(tmp.position);
+        m.rotation.set(0, ry + (srng() - 0.5) * 0.05, Math.PI / 2); m.scale.set(1, 2 * S + 0.6 + srng() * 0.4, 1);
+        solid(m);
+      }
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2 * S + 0.4, 0.4, B - F + 0.3), topMat);
+      put(0, R + 0.45, (F + B) / 2 + 0.1); m.position.copy(tmp.position); m.rotation.y = ry; solid(m);
+    }
+    body(0, (F + B) / 2, 2 * S + 0.8, 0.6, B - F + 0.8, ry, R);
+  };
   STATION_SITES.forEach((st, si) => {
     const g0 = heightAt(st.x, st.z);
     const cf = Math.cos(st.facing), sf = Math.sin(st.facing);
@@ -386,7 +440,8 @@ export function createEnvironment(scene, world, groundMaterial) {
         nb++;
       }
     }
-    if (st.house) lineHouse(st, g0, put);
+    if (st.shelter === 'house') lineHouse(st, g0, put);
+    else if (st.shelter) shelter(st, g0, put, st.shelter);
     for (let i = 0; i < 3; i++) {
       put(0.9 + i * 0.1, 0.12 + i * 0.25, 0.4 - i * 0.05);
       tmp.rotation.set(0, 0.3 * i + st.facing, 0); tmp.scale.set(1, 1, 1);
@@ -451,16 +506,22 @@ export function createEnvironment(scene, world, groundMaterial) {
   const snow = FLORA.snow || MAP.id === 'forest';
   const trees = [];
   const nearWire = (z) => WIRE_LINES.some((w) => Math.abs(z - w) < 3.5);
-  // A copse on the line (Hill 112's summit): planted after the rest, from its own numbers, so the
-  // trees out in the field stay where they were.
-  const C = MAP.copse, crng = mulberry32(MAP.seed + 112);
-  for (let i = 0; i < MAP.trees.n + (C ? C.n : 0); i++) {
+  // Woods on the line (Hill 112's copse, the forest edge, jungle on the island's flanks): planted
+  // after the rest, from their own numbers, so the trees out in the field stay where they were.
+  // An ellipse round (x, z), or a rectangle with `rect`; `sp` forces one species.
+  const woods = [];
+  for (const W of MAP.woods || []) for (let j = 0; j < W.n; j++) woods.push(W);
+  const crng = mulberry32(MAP.seed + 112);
+  for (let i = 0; i < MAP.trees.n + woods.length; i++) {
     let x, z;
-    const inCopse = i >= MAP.trees.n;
-    if (inCopse) {
-      const a = crng() * Math.PI * 2, r = Math.sqrt(crng()) * C.r;
-      x = C.x + Math.cos(a) * r * 1.3; z = C.z + Math.sin(a) * r;
-      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 5)) continue;
+    const W = i >= MAP.trees.n ? woods[i - MAP.trees.n] : null, inCopse = !!W;
+    if (W) {
+      if (W.rect) { x = W.x + (crng() - 0.5) * 2 * W.rx; z = W.z + (crng() - 0.5) * 2 * W.rz; } else {
+        const a = crng() * Math.PI * 2, r = Math.sqrt(crng());
+        x = W.x + Math.cos(a) * r * W.rx; z = W.z + Math.sin(a) * r * W.rz;
+      }
+      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < (s.shelter ? 7 : 5))) continue;
+      if (nearWire(z) && z < -20) continue;
     } else if (rng() < MAP.trees.field) {
       // Out in no-man's land: cover that can be shot to splinters.
       x = (rng() - 0.5) * 110; z = -24 - rng() * 116;
@@ -470,7 +531,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       x = (rng() - 0.5) * 260; z = -30 - rng() * 190;
       if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
     }
-    const sp = inCopse ? 'stump' : pickSpecies(mix, rng);
+    const sp = inCopse ? W.sp || pickSpecies(mix, crng) : pickSpecies(mix, rng);
     const y = heightAt(x, z);
     const h = {
       stump: 1.2 + rng() * 3.5, fir: 6 + rng() * 7, pine: 8 + rng() * 6, palm: 5 + rng() * 4, poplar: 9 + rng() * 6,
@@ -599,7 +660,7 @@ export function createEnvironment(scene, world, groundMaterial) {
         if (++k >= max) break;
       }
     }
-    wm.count = k; root.add(wm); props.push(wm);
+    wm.count = k; root.add(wm); props.push(wm); wm.updateMatrixWorld(true);
   }
 
   // Burning tank wrecks: permanent fires that keep the field smoky.

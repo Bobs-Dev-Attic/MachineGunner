@@ -4,6 +4,24 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.53.0
+- Frozen Forest: the line holds the edge of the woods on a low rise, with trees close beside the guns and thick behind them, and the snowfield open in front.
+  - **Dugout** (centre): a log dugout roofed with logs and snow, firing through the slit under the roof.
+  - **Knoll** (left): up on a knoll, the highest.
+  - **Treeline** (right): forward at the tip of the trees.
+- Pacific Island: knolls along the ridge, and jungle closing in on both flanks.
+  - **Knoll** (left): high on a knoll.
+  - **Ridge** (centre): on the ridge.
+  - **Log Bunker** (right): a coconut-log bunker roofed with logs and earth.
+- Omaha Bluffs: the guns stand at different heights along the uneven crest.
+  - **Bunker** (left): in a captured concrete bunker on a knob of the bluff, its slit turned inland.
+  - **Crest** (centre): on the crest.
+  - **Forward Slope** (right): lower, forward on the slope.
+- Dugouts and bunkers have walls on three sides and a roof:
+  - Blasts to the side or behind do a third of the damage, and a roof takes some of a blast in front.
+  - Their crews only fire through the slit. A plane high overhead can't be seen from under the roof.
+  - If you take the gun over, shots outside the slit hit the logs or concrete.
+
 ## 0.52.0
 - Monte Cassino: the slope climbs toward the mountain in old terraces, each held up by a dry-stone wall, and the attack comes down them at you. The attackers drop behind the walls as they come, and the walls stop bullets. The guns are at very different heights:
   - **Rock Knoll** (left): high on a knoll.

@@ -245,7 +245,7 @@ export class Station {
     for (const d of game.dogs) {
       if (!d.alive) continue;
       const dd = d.pos.distanceTo(this.mount);
-      if (dd > range * 0.8 || Math.abs(this.localYaw(d.pos)) > YAW_ARC) continue;
+      if (dd > range * 0.8 || Math.abs(this.localYaw(d.pos)) > (this.site.arc || YAW_ARC)) continue;
       if (this.friendInLine(d.pos)) continue;
       let s = (110 / (dd + 4)) * (1 + c.exp) * (d.state === 'maul' ? (d.target === this ? 4 : 2.5) : 1);
       if (this.target && this.target.dog === d) s *= 1.35;
@@ -256,7 +256,9 @@ export class Station {
       if (!p.alive) continue;
       const d = p.pos.distanceTo(this.mount);
       if (d > Math.min(120, range + 20) || p.pos.z > this.mount.z + 5) continue;
-      if (Math.abs(this.localYaw(p.pos)) > YAW_ARC) continue;
+      if (Math.abs(this.localYaw(p.pos)) > (this.site.arc || YAW_ARC)) continue;
+      // Under a roof (a dugout or bunker) only a plane low enough to show through the slit.
+      if (this.site.shelter && this.site.shelter !== 'house' && (p.pos.y - this.mount.y) / Math.max(1, Math.hypot(p.pos.x - this.mount.x, p.pos.z - this.mount.z)) > 0.4) continue;
       const s = (60 / (d + 10)) * (0.6 + c.exp);
       if (s > bestScore) { bestScore = s; best = { plane: p }; }
     }

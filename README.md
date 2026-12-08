@@ -276,7 +276,7 @@ the sounds are made with WebAudio.
 - **Campaign**: five missions on different maps, unlocked in turn. Each sets the weather
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe; the line on a stony ridge with stone sangars, a wadi winding up to the left flank), Frozen Forest
-  (snowy pines), Ruined Town (rubble and broken houses; the left gun fires from inside a gutted corner house) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
+  (snowy pines; the line on the edge of the woods, the centre gun in a log dugout), Ruined Town (rubble and broken houses; the left gun fires from inside a gutted corner house) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
 - **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,
@@ -310,13 +310,13 @@ the sounds are made with WebAudio.
   rest wade the canal slowly.
 - **Omaha Beach**: a historical campaign of four missions, Normandy, 6-8 June 1944: Easy
   Red: The Crest, Colleville, The Hedgerows (Formigny) and Pointe du Hoc. It has its own map,
-  **Omaha Bluffs**: the line is on the crest, and behind it the bluff drops to a beach of
+  **Omaha Bluffs**: the line is on the uneven crest, the left gun in a captured concrete bunker, and behind it the bluff drops to a beach of
   obstacles and burning landing craft, with the fleet and its barrage balloons offshore. In
   most missions destroyers fire salvos on enemy tanks and men out in the field. On Pointe du
   Hoc artillery is rationed until a landing craft brings in supplies.
 - **Pacific**: Guadalcanal 1942 and Okinawa 1945. Alligator Creek, Edson's Ridge and
-  Henderson Field on the **Pacific Island** map: palms and jungle out in front, the line on a
-  ridge above the beach and the fleet offshore. The attackers wear Japanese tropical kit and
+  Henderson Field on the **Pacific Island** map: palms and jungle out in front and on the flanks, the line on
+  the knolls of a ridge above the beach (the right gun in a coconut-log bunker) and the fleet offshore. The attackers wear Japanese tropical kit and
   their banzai attacks never fall back; they come on until the last man, mostly at night. Then
   Off Okinawa on the **Battleship** map: the three guns are anti-aircraft mounts on the deck of a
   battleship, with a turret forward and the bridge tower aft, escorts all round and open sea.

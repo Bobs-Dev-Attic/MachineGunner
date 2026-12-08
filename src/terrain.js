@@ -62,6 +62,17 @@ export const MAPS = {
     wrecks: [[-30, -86, 0.9, 0.08]],
     weather: ['snow', 'snow', 'blizzard', 'fog', 'clear'],
     water: { streams: [{ z: -72, a1: 5, k1: 0.027, a2: 2.4, k2: 0.07, ph: 2.1, w: 4.4, d: 1.1, ice: true }], ponds: 0.2, ice: true },
+    // The line holds the edge of the woods on a low rise, the open snowfield in front: trees close
+    // beside the guns and thick behind them. The centre gun is in a log dugout roofed with logs and
+    // snow, firing through the slit under the roof; the left is up on a knoll, the right lower and
+    // forward, at the tip of the trees.
+    features: [{ type: 'crest', z: 2, a: 4, k: 0.04, h: 2.2, wf: 30, wb: 40 }],
+    woods: [{ x: 0, z: 26, rx: 100, rz: 20, n: 75, rect: true }, { x: 0, z: 1, rx: 75, rz: 5, n: 22, rect: true }],
+    sites: [
+      { id: 'L', name: 'KNOLL', x: -27, z: -2, facing: -0.2, mound: [4.6, 50] },
+      { id: 'C', name: 'DUGOUT', x: 0, z: 2, facing: 0, mound: [0.6, 80], arc: 0.95, shelter: 'dugout' },
+      { id: 'R', name: 'TREELINE', x: 27, z: -9, facing: 0.2, mound: [0.4, 40] },
+    ],
   },
   town: {
     name: 'Ruined Town', seed: 1946, craters: 22, amp: 0.35, dunes: 0,
@@ -73,9 +84,9 @@ export const MAPS = {
     water: { streams: [{ z: -43, a1: 0.8, k1: 0.02, a2: 0, k2: 0, ph: 0, w: 3.4, d: 1.4, flow: 0.25, canal: true }], ponds: 0.3 },
     // The left gun is dug in on the ground floor of a gutted corner house and fires out through
     // the blown-in front wall: walls on three sides shield it from blasts, but they also narrow
-    // what it can reach (`arc`, half-angle the crew will swing to; `house`, environment.js).
+    // what it can reach (`arc`, half-angle the crew will swing to; `shelter`, environment.js).
     sites: [
-      { id: 'L', name: 'CORNER HOUSE', x: -27, z: 4, facing: -0.15, mound: [0.6, 60], arc: 1.0, house: true },
+      { id: 'L', name: 'CORNER HOUSE', x: -27, z: 4, facing: -0.15, mound: [0.6, 60], arc: 1.0, shelter: 'house' },
       { id: 'C', name: 'CENTRE', x: 0, z: 0, facing: 0, mound: [2.2, 220] },
       { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2, mound: [1.6, 110] },
     ],
@@ -100,7 +111,7 @@ export const MAPS = {
       { id: 'C', name: 'SUMMIT', x: 2, z: 4, facing: 0, mound: [0.6, 60] },
       { id: 'R', name: 'RIGHT SHOULDER', x: 34, z: -14, facing: 0.25, mound: [0.6, 60] },
     ],
-    copse: { x: 2, z: 15, r: 12, n: 26 }, // shell-stripped trees on the summit, behind the centre gun
+    woods: [{ x: 2, z: 15, rx: 15.6, rz: 12, n: 26, sp: 'stump' }], // the shell-stripped copse on the summit
   },
   bluffs: {
     name: 'Omaha Bluffs', seed: 1906, craters: 48, amp: 0.8, dunes: 0,
@@ -112,6 +123,13 @@ export const MAPS = {
     // `bluff` is the height of the sand below; the obstacles stand on the beach (environment.js).
     bluff: -13, sea: { level: -13.3, z: 44 }, bunkers: true,
     water: { streams: [], ponds: 0.3 },
+    // Along the uneven crest: the left gun in a captured concrete bunker on a knob of the bluff,
+    // its slit turned inland; the centre on the crest; the right lower, forward on the slope.
+    sites: [
+      { id: 'L', name: 'BUNKER', x: -27, z: 3, facing: -0.2, mound: [4.2, 40], arc: 0.95, shelter: 'bunker' },
+      { id: 'C', name: 'CREST', x: 0, z: 0, facing: 0, mound: [1.4, 100] },
+      { id: 'R', name: 'FORWARD SLOPE', x: 26, z: -9, facing: 0.2, mound: [0.4, 40] },
+    ],
   },
   canal: {
     name: 'Caen Canal', seed: 1916, craters: 10, amp: 0.55, dunes: 0,
@@ -170,6 +188,14 @@ export const MAPS = {
     presets: { clear: { sky: 0xa6c0cc, sun: 2.0, hemi: 1.5 }, rain: { sky: 0x7f8f92 } },
     bluff: -13, sea: { level: -13.3, z: 44 },
     water: { streams: [], ponds: 0.3 },
+    // Knolls along the ridge with jungle closing in on both flanks: the left gun high on a knoll,
+    // the centre on the ridge, the right in a coconut-log bunker roofed with logs and earth.
+    woods: [{ x: -70, z: -28, rx: 22, rz: 28, n: 34 }, { x: 70, z: -30, rx: 22, rz: 28, n: 34 }],
+    sites: [
+      { id: 'L', name: 'KNOLL', x: -27, z: -2, facing: -0.2, mound: [4.6, 45] },
+      { id: 'C', name: 'RIDGE', x: 0, z: 1, facing: 0, mound: [1.0, 90] },
+      { id: 'R', name: 'LOG BUNKER', x: 27, z: 0, facing: 0.2, mound: [0.6, 40], arc: 0.95, shelter: 'palmlogs' },
+    ],
   },
   battleship: {
     name: 'Battleship', seed: 1951, craters: 0, amp: 0, dunes: 0,
@@ -215,7 +241,7 @@ function streamDist(s, x, z) {
 export function setMap(id) {
   MAP = MAPS[id] || MAPS.fields;
   MAP.id = id in MAPS ? id : 'fields';
-  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], { arc: 0, house: false }, d));
+  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], { arc: 0, shelter: null }, d));
   craters.length = 0;
   const water = MAP.water || NO_WATER;
   streams = water.streams;
