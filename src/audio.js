@@ -13,7 +13,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   yell: Array.from({ length: 18 }, (_, i) => `yell${i + 1}`),
   whiz: Array.from({ length: 10 }, (_, i) => `whiz${i + 1}`),
   shotBg: Array.from({ length: 6 }, (_, i) => `shot_bg${i + 1}`),
-  firefight: ['firefight'] };
+  firefight: ['firefight'],
+  explosion: Array.from({ length: 8 }, (_, i) => `explosion${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -286,8 +287,12 @@ export class Audio {
   explosion(dist = 30, pan = 0) {
     const v = Math.max(0.15, 1.2 - dist / 120);
     const delay = dist / 340;
-    this._noise(1.8, { freq: 160, gain: v, decay: 1.6, pan, delay });
-    this._noise(0.5, { freq: 1200, gain: v * 0.5, decay: 0.4, pan, delay });
+    // A recorded blast (one of eight), duller the farther off; the synthesized one if not loaded.
+    if (!this._sample('explosion', { gain: Math.min(1.1, v * 0.85), pan, delay, rate: 0.85 + Math.random() * 0.25, lowpass: Math.max(450, 9000 - dist * 40) })) {
+      this._noise(1.8, { freq: 160, gain: v, decay: 1.6, pan, delay });
+      this._noise(0.5, { freq: 1200, gain: v * 0.5, decay: 0.4, pan, delay });
+    }
+    // The thump in the chest under it.
     this._tone(60, 0.9, { gain: v * 0.6, slide: -30, delay });
   }
   whistle() { this._tone(1600, 1.3, { type: 'sine', gain: 0.06, slide: -900 }); }
