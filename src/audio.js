@@ -14,7 +14,12 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   whiz: Array.from({ length: 10 }, (_, i) => `whiz${i + 1}`),
   shotBg: Array.from({ length: 6 }, (_, i) => `shot_bg${i + 1}`),
   firefight: ['firefight'],
-  explosion: Array.from({ length: 8 }, (_, i) => `explosion${i + 1}`) };
+  explosion: Array.from({ length: 8 }, (_, i) => `explosion${i + 1}`),
+  impact: Array.from({ length: 32 }, (_, i) => `impact${i + 1}`),
+  ricochet: Array.from({ length: 11 }, (_, i) => `ricochet${i + 1}`),
+  // The belt change, cut to fit the two reload times: with a loader (~1.8 s) and alone (~3 s).
+  reloadFast: Array.from({ length: 5 }, (_, i) => `mgreload_fast${i + 1}`),
+  reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -264,7 +269,11 @@ export class Audio {
     }
     this._noise(0.4, { freq: 900 - dist * 3, gain: v, decay: 0.35, pan, delay: dist / 340 });
   }
-  impact(dist) {
+  /** A round striking the ground: a recorded impact (one of thirty-two), fainter and duller with
+   *  distance; the synthesized tick if not loaded. */
+  impact(dist, pan = 0) {
+    if (dist > 160) return;
+    if (this._sample('impact', { gain: Math.max(0.04, 0.45 - dist / 300), pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.25, lowpass: Math.max(1200, 11000 - dist * 70) })) return;
     if (dist > 60) return;
     this._noise(0.05, { freq: 3000, type: 'bandpass', gain: 0.05, decay: 0.04 });
   }
@@ -357,7 +366,13 @@ export class Audio {
     src.start(now + (urgent ? 0.05 : 0.15) + dist / 340);
     return true;
   }
-  reload() {
+  /** Changing belts on your gun: a recorded belt change (one of five) the length of the
+   *  reload, `secs` long; at `dist` m another nest's, quieter and duller. */
+  reload(secs = 1.9, dist = 0, pan = 0) {
+    const key = secs > 2.4 ? 'reloadSlow' : 'reloadFast';
+    const rate = secs < 1.2 ? 1.5 : 1;   // a quick hand
+    if (this._sample(key, { gain: dist ? Math.max(0.03, 0.4 - dist / 120) : 0.8, pan, delay: dist / 340, rate, lowpass: dist ? Math.max(1200, 9000 - dist * 80) : 0 })) return;
+    if (dist) return;
     this._noise(0.08, { freq: 3500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06 });
     this._noise(0.08, { freq: 2500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06, delay: 0.35 });
     this._noise(0.1, { freq: 1800, type: 'bandpass', q: 3, gain: 0.4, decay: 0.08, delay: 1.4 });
@@ -395,6 +410,8 @@ export class Audio {
   ricochet(dist = 40, pan = 0) {
     if (!this.ctx) return;
     const v = Math.max(0.04, 0.25 - dist / 300);
+    // A recorded ricochet (one of eleven), each pitched a little differently.
+    if (this._sample('ricochet', { gain: Math.min(0.8, v * 2.6), pan, delay: dist / 340, rate: 0.88 + Math.random() * 0.24, lowpass: Math.max(2000, 12000 - dist * 50) })) return;
     const t = this.ctx.currentTime + dist / 340;
     // Metallic ping with a falling whine.
     const o = this.ctx.createOscillator(); o.type = 'triangle';
@@ -420,8 +437,18 @@ export class Audio {
     this._tone(48, 0.6, { gain: v * 0.5, slide: -20, delay });
   }
   shellIncoming() { this._noise(0.45, { freq: 1500, q: 3, type: 'bandpass', gain: 0.18, attack: 0.3, decay: 0.45 }); }
+  /** One round of an enemy submachine gun: the machine-gun recording pitched up and lighter,
+   *  sharp because it's fired at us. */
+  smg(dist, pan) {
+    if (this._sample('mg', { gain: Math.max(0.1, 0.8 - dist / 200), pan, delay: dist / 340, rate: 1.3 + Math.random() * 0.1, lowpass: Math.max(1600, 10000 - dist * 40) })) return;
+    this.rifle(dist, pan);
+  }
   planeGuns(dist, pan) {
     const v = Math.max(0.06, 0.5 - dist / 200);
+    if (this.samples.mg) {
+      for (let i = 0; i < 3; i++) this._sample('mg', { gain: Math.max(0.15, 0.9 - dist / 300), pan, delay: i * 0.05 + dist / 340, rate: 0.95 + Math.random() * 0.08, lowpass: Math.max(1500, 9000 - dist * 20) });
+      return;
+    }
     for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / 340 });
   }
   /** A shell coming in: a tearing shriek that drops in pitch, louder the nearer it will land. */
@@ -540,6 +567,12 @@ export class Audio {
   mgEnemy(dist, pan) {
     const v = Math.max(0.05, 0.38 - dist / 160);
     const delay = dist / 340;
+    // The machine-gun recording, but pointed at you: louder and sharper than one of ours at the
+    // same range, a touch higher-pitched (a different gun).
+    if (this._sample('mg', { gain: Math.max(0.12, 0.95 - dist / 260), pan, delay, rate: 1.08 + Math.random() * 0.08, lowpass: Math.max(1800, 10000 - dist * 30) })) {
+      this._noise(0.14, { freq: 380, gain: v * 0.5, decay: 0.12, pan, delay });
+      return;
+    }
     this._noise(0.06, { freq: 2300 + Math.random() * 500, gain: v * 0.55, decay: 0.05, pan, delay });
     this._noise(0.13, { freq: 420, gain: v * 0.9, decay: 0.11, pan, delay });
   }
@@ -575,6 +608,8 @@ export class Audio {
   }
   sandbag(dist, pan) {
     const v = Math.max(0.04, 0.28 - dist / 80);
+    // A round slapping into the sandbags: the recorded impact, heavier and duller.
+    if (this._sample('impact', { gain: v * 2.4, pan, delay: dist / 340, rate: 0.75 + Math.random() * 0.15, lowpass: 3500 })) return;
     this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / 340 });
   }
   /** Shell fragment whining past. */

@@ -468,7 +468,7 @@ export class Game {
     // The nest's own crewman feeds the belt if he is still alive.
     this.reloadTime = this.cheat('fastReload') ? 0.6 : this.station.crew.alive ? RELOAD_LOADER : RELOAD_TIME;
     this.reloading = this.reloadTime;
-    this.audio.reload();
+    this.audio.reload(this.reloadTime);
     this.audio.shoutReload(this.station.crew.alive ? 1.5 : 0.6, this.station.crew.alive ? -0.3 : 0);
   }
 
@@ -1191,7 +1191,7 @@ export class Game {
       }
       this.particles.dirt(p);
       if (this.weather.mud > 0.4) this.particles.mud(p, _v.set(0, 2, 0), 2);
-      if (mine) this.audio.impact(hit.distance);
+      if (mine) this.audio.impact(hit.distance, this.panOf(p));
       return;
     }
     if (hit.kind === 'prop') {
@@ -2308,7 +2308,8 @@ export class Game {
     e.rig.muzzle.getWorldPosition(_v2);
     this.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.12, 0xffd27a, 0.06);
     this.particles.smoke.spawn(_v2, { x: 0, y: 0.4, z: 0 }, 0.15, 0x9a9a92, 0.8);
-    this.audio.rifle(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
+    if (e.weapon === 'smg') this.audio.smg(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
+    else this.audio.rifle(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
     // A man running across open ground behind our line is a tempting target.
     if (burst === 0) e.runTarget = this.pickRunner(e);
     if (e.runTarget && e.runTarget.alive) { this.shootRunner(e, e.runTarget); return; }
@@ -2333,7 +2334,9 @@ export class Game {
         if (st.isPlayer && Math.random() < 0.35) this.audio.whiz();
         // Bullet kicks dirt off the parapet.
         const a = Math.atan2(e.pos.x - st.pos.x, e.pos.z - st.pos.z) + (Math.random() - 0.5) * 2;
-        this.particles.dirt(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6));
+        _v3.set(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6);
+        this.particles.dirt(_v3.clone());
+        if (st.isPlayer) { if (Math.random() < 0.15) this.audio.ricochet(3, this.panOf(_v3)); else this.audio.impact(1.6, this.panOf(_v3)); }
       }
     }, delay * 1000);
   }

@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.7
+- Enemy machine guns, submachine guns and strafing fighters now use the recorded machine gun. It is louder and sharper than our own guns at the same range, so it sounds aimed at you. Submachine guns are pitched up and lighter. Enemy submachine-gun bursts used to sound like rifle shots.
+- Rounds striking the ground and your sandbags now use 32 recorded impacts, and rounds glancing off rock, steel and tanks use 11 recorded ricochets. Enemy rounds hitting your parapet thud next to you, with the odd ricochet among them.
+- The belt change is recorded too: five takes, each cut to fit the reload (quicker with a loader, slower alone). The other nests' belt changes can be heard faintly when you're close.
+
 ## 0.49.6
 - Explosions are recorded too: shells, mortar bombs, grenades, bombs and wrecks going up use one of eight recorded blasts, each pitched a little differently. Farther off they sound duller and arrive later. A low thump still sits under each one.
 

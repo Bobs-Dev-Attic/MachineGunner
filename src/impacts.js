@@ -149,7 +149,7 @@ export class Impacts {
         const from = p.clone().addScaledVector(_n, 0.05);
         g.spawnTracer(from, from.clone().addScaledVector(d, 18 + Math.random() * 40));
       }
-    } else if (mine) g.audio.impact(dist);
+    } else if (mine) g.audio.impact(dist, g.panOf(p));
     g.marks.bullet(hit, dir);
   }
 

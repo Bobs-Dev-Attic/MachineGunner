@@ -427,6 +427,7 @@ export class Station {
             this.belts--; this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1);
             game.radio.nest(this, 'reload');
             game.audio.shoutReload(this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
+            if (this.pos.distanceTo(game.playerPos) < 70) game.audio.reload(this.reloadT0, this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
           } else {
             this.dry = true; this.resupT = 11 + Math.random() * 7;
             game.radio.nest(this, 'dry');
