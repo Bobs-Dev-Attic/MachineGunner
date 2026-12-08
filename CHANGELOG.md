@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.45.0
+- Arcade: *Unlimited ammo* and *No barrel heating* are now on the Arcade screen itself, next to the difficulty, so you can switch them before each fight (they stay in step with the same switches on the Options page).
+- Keeping the action going: once the whole wave is in, the next one comes up when fewer than 3 men are still pressing the attack (and no tank is still coming on), a few seconds later, instead of waiting for the last stragglers. They fight on among the new wave.
+- On the last wave of a battle, if only one or two attackers are left and they haven't moved for 15 s (pinned down or stuck), the position is held and the battle is won.
+- The attackers decide when the attack has failed. Its morale drops with its losses, its officers going down, its tanks knocked out, and artillery or air strikes coming down on it. When it breaks, the radio calls "They're falling back!" and each man decides by his own courage: the timid go first, officers and the brave may stay, berserkers never go. Men who fall back keep going back to their own lines (shooting them in the back still counts). A man left on his own, badly hurt and pinned down may also decide to pull out.
+
 ## 0.44.0
 - Paratroopers. On night battles from wave 3, transports come over low in the dark and drop sticks of paratroopers behind our line: 1 aircraft at first, up to 3 (4 in Arcade), each with 6–8 men. You hear the engines; then pale canopies open overhead and the men steer down between and behind the nests. They land, roll and attack the nests from the flanks and rear. Shoot them in the air (the empty chute sinks after the man), swing round, or switch nests. Our riflemen turn round to fight them, and the searchlights swing up to catch canopies in their beams.
 - Air support. AIR (or C) calls in two of our fighters. They dive in from behind our line and strafe an 80 m strip running out along your line of fire, cutting down men, shooting up jeeps and pinning the rest. You earn one strike for every second wave won (up to 3 held); Arcade starts with 2 and adds one every 45 s.

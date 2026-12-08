@@ -217,6 +217,7 @@ $('arcade-btn').addEventListener('click', () => showArcade());
 function showArcade() {
   $('a-map').value = settings.map; $('a-weather').value = settings.weather; $('a-tod').value = settings.tod;
   $('a-level').value = settings.arcadeLevel || 'normal'; levelNote();
+  for (const el of document.querySelectorAll('#arcade [data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
   const box = $('arc-list');
   if (!box.childElementCount) {
     for (const [id, C] of Object.entries(CAMPAIGNS)) {
@@ -298,7 +299,11 @@ bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('
 bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked');
 bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
-  el.addEventListener('change', () => { settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions(); });
+  el.addEventListener('change', () => {
+    settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions();
+    // The same rule is on both the Options page and the Arcade screen: keep them in step.
+    for (const o of document.querySelectorAll(`[data-arcade="${el.dataset.arcade}"]`)) o.checked = el.checked;
+  });
 }
 $('o-volume').addEventListener('change', () => { audio.init(); audio.reload(); }); // a sample of the new level
 // The pause screen keeps its own sensitivity and invert controls.

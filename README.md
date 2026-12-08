@@ -179,6 +179,17 @@ the sounds are made with WebAudio.
   4), sniper and MG teams, dog packs and air attacks. Enemy smoke screens come more
   often, and the pause between waves shortens from 10 s to 6 s. The tiers are probing
   attack, assault, heavy assault and all-out assault.
+- **Keeping the action going**: once the whole wave is in, the next one doesn't wait for the
+  last two or three stragglers: with fewer than 3 men still pressing the attack (and no tank
+  still coming on), the wave is broken and the next comes up within a few seconds, the
+  stragglers fighting on among it. On the last wave of a battle, one or two men pinned down out
+  there and going nowhere for 15 s don't hold up the victory.
+- **The attackers decide when to give up**: the attack's morale drops with its losses, its
+  officers going down, its tanks burning and the shells and fighters coming down on it. When
+  it breaks, the radio calls *They're falling back!* and each man weighs it up by his own
+  courage: the timid run first, officers and the brave may hold on, berserkers never go. Those
+  who go keep going back to their own lines. A man left on his own, badly hurt and pinned down
+  may also decide to get out of it.
 - **Weather** changes between waves: clear, rain (streaking rain, lightning and thunder,
   a rain hiss), fog (thick haze that hides the field past a few dozen metres) and snow
   (drifting flakes, a whitened field, wind). Bad weather cuts visibility, which makes
@@ -279,7 +290,8 @@ the sounds are made with WebAudio.
 - **Trees** follow the campaign and season: oak, maple, poplar, birch, pine, fir, cypress,
   olive, umbrella pine, acacia and palm, each grown with its own limbs and crown. Broadleaf
   trees are bare in winter and turn in autumn; trees sway, shudder when hit and drop leaves.
-- **Arcade** mode: the gun's limits taken off: endless ammo, no overheating, quick belt
+- **Arcade** mode: the gun's limits taken off: endless ammo, no overheating (both can be
+  switched on and off right on the Arcade screen), quick belt
   changes, a battery that starts with 5 strikes, adds one every 4 s and fires heavier
   barrages (16 shells), unlimited flares and health that regenerates. Pick a battlefield
   (map, weather, time of day) for endless waves, or fight any historical battle under arcade
@@ -488,6 +500,7 @@ also deletes saved progress.
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
+| `src/game.js` (`updateMorale`) | The attack's morale, falling back, and the early next wave |
 | `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
 | `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
 | `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |

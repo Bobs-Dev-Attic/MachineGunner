@@ -145,11 +145,15 @@
 
   <div id="arcade" class="screen hidden">
     <h1>ARCADE</h1>
-    <p class="sub-intro">Endless ammo, a battery that keeps firing, and the other arcade rules from OPTIONS. Pick a battlefield, or fight one of the historical battles.</p>
+    <p class="sub-intro">A battery that keeps firing and the other arcade rules from OPTIONS; ammo and barrel heat are up to you. Pick a battlefield, or fight one of the historical battles.</p>
     <div class="arc-level"><label>DIFFICULTY <select id="a-level">
       <option value="easy">Recruit (easy)</option><option value="normal">Regular</option>
       <option value="hard">Veteran (hard)</option><option value="insane">Hell (insane)</option></select></label>
       <small id="a-level-note"></small></div>
+    <div class="arc-rules">
+      <label class="chk"><input type="checkbox" data-arcade="infAmmo" /> Unlimited ammo</label>
+      <label class="chk"><input type="checkbox" data-arcade="noHeat" /> No barrel heating (guns never overheat)</label>
+    </div>
     <div class="arc-pick">
       <section>
         <h3>BATTLEFIELD</h3>

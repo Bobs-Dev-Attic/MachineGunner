@@ -55,6 +55,7 @@ export class AirSupport {
       const side = new THREE.Vector3(-_d.z, 0, _d.x).multiplyScalar(s * 4.5);
       this.planes.push(this.build(start.clone().add(side), end.clone().add(side), _d.clone(), s > 0 ? 0.6 : 0));
     }
+    g.shock = Math.min(0.4, g.shock + 0.2); // fighters overhead rattle the whole attack
     g.hud.banner('AIR SUPPORT INBOUND', 1.8);
     g.radio.say('air-in', 'HQ', 'Fighters inbound: keep your heads down', 'good', 0, 5);
     return true;

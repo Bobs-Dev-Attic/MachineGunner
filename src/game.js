@@ -415,6 +415,8 @@ export class Game {
     // Riflemen already in position along the line.
     if (this.opts.squad !== false) for (let i = 0; i < squadSize(this.wave + 1); i++) this.squad.push(new Rifleman(this));
     this.toSpawn = 0; this.spawnTimer = 0; this.breakTimer = 3; this.inBreak = true;
+    this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
+    this.fallBack = false; this.moraleT = 1; this.stuckT = 0; this.shock = 0;
     this.arty = this.cheat('infArty') ? ARCADE_ARTY : 1; this.ambientTimer = 8;
     this.time = 0; this.over = false; this.reloadTime = RELOAD_TIME;
     this.firing = false; this.zoom = false; this.zoomT = 0;
@@ -528,6 +530,7 @@ export class Game {
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
     this.arty--;
+    this.shock = Math.min(0.4, this.shock + 0.2); // shells coming down rattle the whole attack
     // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
     const c = this.aimPoint(new THREE.Vector3());
     c.z = Math.min(c.z, -22); // never on our own trench
@@ -553,6 +556,9 @@ export class Game {
     const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
     if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
     this.toSpawn = D.men; this.nextGroup = 0;
+    // The attack's morale (see updateMorale) and the last-wave stalemate clock start afresh.
+    this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
+    this.fallBack = false; this.moraleT = 1; this.stuckT = 0;
     this.paras.wave(this.wave);
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
@@ -714,6 +720,8 @@ export class Game {
     rig.root.position.copy(e.pos);
     this.scene.add(rig.root);
     this.enemies.push(e);
+    e.hp0 = e.hp;
+    if (!force.medic) this.waveMen++;
     if (officer) this.audio.whistleBlow();
     return e;
   }
@@ -897,6 +905,8 @@ export class Game {
 
   vehicleDestroyed(v, score, text) {
     this.score += score;
+    // Losing armour shakes the infantry that were following it.
+    if (v.kind === 'tank') { this.armourLost++; this.shock = Math.min(0.4, this.shock + 0.12); }
     if (score >= 500) this.hud.popup(text);
     else this.notify(text, 'good');
   }
@@ -1182,6 +1192,8 @@ export class Game {
 
   killEnemy(e, { part, point, dir, impulse, explosion, burning, cause, by }) {
     e.alive = false;
+    if (!e.isMedic) this.waveLost++;
+    if (e.officer) this.officerLost = true;
     if (by) { this.crewKills++; by.crew.kills++; by.crew.exp = Math.min(1, by.crew.exp + 0.015); by.crew.skill = Math.min(0.97, by.crew.skill + 0.004); }
     else this.kills++;
     // A stretcher party falls apart if either man is hit.
@@ -1789,7 +1801,7 @@ export class Game {
         heading = _v2.set(e.zig * 0.4, 0, -1).normalize();
         if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic'); }
         if (e.pos.z < -118) { this.routEnemy(e); return; }
-        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage && !e.empty) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
+        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage && !e.empty && !e.retreat) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
         break;
       }
       case 'throw': {
@@ -2293,9 +2305,54 @@ export class Game {
     this.grenades.push({ mesh, vel, fuse: T + 0.6 + Math.random() * 0.4, landed: false });
   }
 
-  endWave() {
+  /** The attackers decide for themselves when the attack has failed. Once the whole wave is
+   *  committed, the attack's morale sinks with its losses, with its officers down, its tanks
+   *  burning and the shells and fighters coming down on it. When it breaks they fall back: each
+   *  man weighs it up by his own courage (berserkers never go), and those who go keep going.
+   *  A man on his own, badly hurt and pinned down may also decide to get out of it. */
+  updateMorale(dt, fighters, committed) {
+    this.shock = Math.max(0, this.shock - dt * 0.012);
+    if ((this.moraleT -= dt) > 0) return;
+    this.moraleT = 1;
+    const lost = this.waveLost / Math.max(1, this.waveMen);
+    this.morale = 1 - lost * 0.95 - (this.officerLost ? 0.15 : 0) - Math.min(0.3, this.armourLost * 0.12) - this.shock;
+    const OK = ['advance', 'aim', 'crouch', 'kneel', 'prone', 'flame', 'flee'];
+    const canGo = (e) => e.alive && !e.retreat && !e.crippled && !e.isMedic && !e.team && !e.seat && OK.includes(e.state)
+      && e.pers.archetype !== 'berserker';
+    const goBack = (e) => {
+      e.retreat = true; e.state = 'flee'; e.stateT = Infinity; e.prone = false; e.flameOn = false;
+      e.cov = null; e.inCover = null; e.rushing = false;
+      if (Math.random() < 0.5) this.enemyVoice(e, 'panic');
+    };
+    if (committed && !this.fallBack && fighters.length >= 3 && this.waveMen >= 8 && this.morale < 0.3) {
+      this.fallBack = true;
+      let n = 0;
+      for (const e of fighters) {
+        if (!canGo(e)) continue;
+        // The timid go first; the brave may stay to cover them; officers are the last to give up.
+        const p = 0.35 + (1 - e.pers.courage) * 0.6 + (0.3 - this.morale) - (e.officer ? 0.4 : 0);
+        if (Math.random() < p) { goBack(e); n++; }
+      }
+      if (n) {
+        this.radio.say('fallback', 'OP', n > 6 ? "They're falling back! The attack is breaking up" : "Some of them are pulling back", 'good', 20, 3);
+        this.hud.popup('THEY\'RE FALLING BACK');
+        this.score += 25 * n;
+      }
+    }
+    // One man on his own, bleeding and pinned down, makes his own decision.
+    for (const e of fighters) {
+      if (!canGo(e) || e.suppress < 0.8 || e.hp > (e.hp0 || 100) * 0.5) continue;
+      let mates = 0;
+      for (const o of fighters) if (o !== e && Math.abs(o.pos.x - e.pos.x) < 15 && Math.abs(o.pos.z - e.pos.z) < 15) mates++;
+      if (mates === 0 && Math.random() < (1 - e.pers.courage) * 0.25) goBack(e);
+    }
+  }
+
+  endWave(early = false) {
     if (this.mode === 'campaign' && this.missionWave >= this.mission.waves.length) { this.missionComplete(); return; }
     this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
+    // Stragglers still out there: the next wave isn't far behind them.
+    if (early) this.breakTimer = Math.min(this.breakTimer, 6);
     if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
     this.pickConditions(this.wave + 1);
     // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.
@@ -2311,7 +2368,7 @@ export class Game {
     else if (this.arty <= 0) this.notify('Artillery rationed: no rounds to spare', 'warn');
     this.air.waveWon(this.wave);
     this.score += 500 * this.wave;
-    this.hud.banner(`WAVE ${this.wave} REPELLED`, 3);
+    this.hud.banner(early ? `WAVE ${this.wave} BROKEN · NEXT WAVE COMING` : `WAVE ${this.wave} REPELLED`, 3);
     // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
     for (const st of this.stations) {
       if (st.overrun) { st.overrun = false; this.notify(`${st.name} retaken`, 'good'); }
@@ -2389,14 +2446,37 @@ export class Game {
         this.planeT -= dt;
         if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
         const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');
+        // Men still pressing the attack: not medics or support teams, and not those falling back.
+        const fighters = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team && !e.retreat);
+        const fighting = fighters.length + this.dogs.filter((d) => d.alive).length;
+        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length;
+        const lastWave = this.mode === 'campaign' && this.missionWave >= this.mission.waves.length;
+        this.updateMorale(dt, fighters, committed);
         // Armour and mortars won't sit out there alone once the infantry attack has failed.
-        const fighting = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team).length;
-        if (this.toSpawn === 0 && fighting === 0 && this.vq.length === 0) {
+        if (committed && fighting < 3) {
           for (const t of armour) t.withdraw();
           for (const m of this.mortars) if (!m.withdrawn && !m.done) { m.withdrawn = true; if (m.deployed) this.notify('Enemy mortar pulling out', 'good'); }
           for (const t of this.teams) if (!t.withdrawn && !t.done) t.withdrawn = true;
         }
-        if (this.toSpawn === 0 && alive === 0 && this.vq.length === 0 && armour.length === 0) this.endWave();
+        const tanksIn = armour.filter((t) => !t.withdrawing).length;
+        if (committed && alive === 0 && armour.length === 0) this.endWave();
+        // To keep the action going, the next wave comes on while the last two or three
+        // stragglers of this one are still out there (they fight on into the next).
+        else if (committed && fighting < 3 && tanksIn === 0 && !lastWave) this.endWave(true);
+        // The last wave of a battle: one or two men stuck out there, going nowhere, don't hold
+        // up the victory.
+        else if (committed && lastWave && fighting < 3 && tanksIn === 0) {
+          let moved = false;
+          for (const e of fighters) {
+            if (!e.stuckAt) e.stuckAt = e.pos.clone();
+            else if (e.stuckAt.distanceToSquared(e.pos) > 2.25) { e.stuckAt.copy(e.pos); moved = true; }
+          }
+          this.stuckT = moved ? 0 : this.stuckT + dt;
+          if (this.stuckT > 15 || fighting === 0) {
+            if (fighting) this.notify(fighting === 1 ? 'The last man out there is pinned down: the position is held' : 'The last two out there are pinned down: the position is held', 'good');
+            this.endWave();
+          }
+        }
       }
     }
 
