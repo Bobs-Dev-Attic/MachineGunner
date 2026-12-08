@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.48.4
+- The rest of the battle can be heard: a recording of a battle in full swing plays quietly under everything, as the fight going on along the rest of the front. It grows louder while an attack is on and dies down to a mutter between waves, softer at night and farther off at sea. Every so often a flare-up swells somewhere off to the left or right and fades away. It goes quiet when you pause.
+
 ## 0.48.3
 - Gunfire from the big guns is recorded too: tank guns, our field-gun battery firing a barrage you call, and the enemy's guns firing from far off. Each is a deep roll in the distance and a hard crack up close, varied a little in pitch. Flak high overhead uses it too, faint and muffled. From the BBC Sound Effects archive.
 

@@ -21,6 +21,7 @@ import { Paradrops } from './paras.js';
 import { Gliders } from './gliders.js';
 import { Impacts } from './impacts.js';
 import { SkyWar } from './skywar.js';
+import { FarBattle } from './farbattle.js';
 import { OurLine } from './ourline.js';
 import { AirSupport } from './airsupport.js';
 import { TracerGlow } from './tracerglow.js';
@@ -194,6 +195,7 @@ export class Game {
     this.gliders = new Gliders(this);
     this.impacts = new Impacts(this);
     this.skyWar = new SkyWar(this);
+    this.farBattle = new FarBattle(this);
     this.ourLine = new OurLine(this); this.ourLine.build();
     this.air = new AirSupport(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
@@ -374,7 +376,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.air.reset();
+    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -1569,14 +1571,14 @@ export class Game {
   }
 
   missionComplete() {
-    this.won = true; this.over = true; this.firing = false; this.skyWar.silence();
+    this.won = true; this.over = true; this.firing = false; this.skyWar.silence(); this.farBattle.silence();
     this.score += 1000 * this.missionWave;
     this.hud.banner('MISSION COMPLETE', 4);
     this.hud.missionComplete(this);
   }
 
   gameOver() {
-    this.over = true; this.skyWar.silence();
+    this.over = true; this.skyWar.silence(); this.farBattle.silence();
     this.firing = false;
     const key = this.bestKey;
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
@@ -2822,6 +2824,7 @@ export class Game {
     this.gliders.update(dt);
     this.impacts.update(dt);
     this.skyWar.update(dt);
+    this.farBattle.update(dt);
     this.ourLine.update(dt);
     this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;

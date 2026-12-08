@@ -1,6 +1,6 @@
 // Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
-const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'] };
+const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; }
@@ -529,6 +529,44 @@ export class Audio {
 
   /** Falling round: a descending whistle just before impact. */
   mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
+  /** The battle going on along the rest of the front: the recording looped under everything,
+   *  muffled by distance. It starts once the recording has loaded. Returns { set(volume) }. */
+  battleBed() {
+    if (!this.ctx) return { set() {} };
+    const ctx = this.ctx, au = this;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+    const g = ctx.createGain(); g.gain.value = 0;
+    f.connect(g); g.connect(this.master);
+    let src = null;
+    return {
+      set(v) {
+        if (!src && au.samples.battle) {
+          src = ctx.createBufferSource(); src.buffer = au.samples.battle[0]; src.loop = true;
+          src.connect(f); src.start(0, Math.random() * src.buffer.duration);
+        }
+        g.gain.setTargetAtTime(Math.max(0, v) * 0.32, ctx.currentTime, 0.8);
+      },
+    };
+  }
+  /** A flare-up somewhere along the line: a few seconds of the battle recording, swelling and
+   *  dying away off to one side. */
+  battleSwell(pan = 0, v = 1) {
+    const set = this.samples.battle;
+    if (!this.ctx || !set) return;
+    const ctx = this.ctx, buf = set[0], t = ctx.currentTime;
+    const dur = 1.8 + Math.random() * 2.2, at = Math.random() * (buf.duration - dur - 0.1);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.9 + Math.random() * 0.15;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400 + Math.random() * 2200;
+    const g = ctx.createGain(), peak = 0.28 * v * (0.7 + Math.random() * 0.5);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g);
+    let node = g;
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this.master);
+    src.start(t, at); src.stop(t + dur + 0.05);
+  }
   /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */
   ambience(kind) {
     if (!this.ctx) return { set() {} };

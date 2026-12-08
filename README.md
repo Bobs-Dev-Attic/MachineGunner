@@ -24,8 +24,9 @@ the sounds are made with WebAudio.
   desert they heat up faster and cool more slowly.
 - **Sound**: your gun is a real recording, round by round, with the report rolling away when
   you stop, and so are the rifles (enemy, ours and snipers, muffled and delayed with
-  distance) and the big guns (tanks, our battery, the enemy's guns, flak overhead); the rest of the game's sounds are synthesized. Recordings: BBC Sound Effects
-  archive.
+  distance) and the big guns (tanks, our battery, the enemy's guns, flak overhead). Under it all the rest of the battle rumbles on along the front, louder
+  while an attack is on, with flare-ups off to either side. The rest of the game's sounds are
+  synthesized. Recordings: BBC Sound Effects archive, and a battle-ambience recording.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.
@@ -555,6 +556,7 @@ also deletes saved progress.
 | `src/gliders.js` | Gliders: the silent approach, damage in the air, landing or crashing, and the troops getting out |
 | `src/impacts.js` | What rounds do to scenery: tree tops shredded (leaves, falling branches, thinning crowns), sparks, chips, dust and ricochets off stone, brick, steel and wood |
 | `src/skywar.js` | The air war overhead: flak bursts, distant dogfights, bomber formations droning over |
+| `src/farbattle.js` | The rest of the battle, heard and not seen: the looped battle recording under everything, and flare-ups off to the sides |
 | `src/ourline.js` | Our side of the line: foxholes and sandbag walls for the riflemen, our mortar pits and the field-gun battery that fires the barrages |
 | `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
 | `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |
@@ -577,7 +579,7 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon), loaded by `src/audio.js`; sources in `CREDITS.txt` |
+| `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop), loaded by `src/audio.js`; sources in `CREDITS.txt` |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |

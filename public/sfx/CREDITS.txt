@@ -4,3 +4,5 @@ rifle.wav: cut from a revolver shot in the BBC Sound Effects archive (sound-effe
 (c) BBC. Used under the BBC's RemArc licence. Played for rifles and sniper rifles.
 cannon.wav: cut from cannon fire in the BBC Sound Effects archive (sound-effects.bbcrewind.co.uk),
 (c) BBC. Used under the BBC's RemArc licence. Played for tank guns, our battery, the enemy's guns and flak.
+battle_loop.wav: cut from a battle-ambience recording supplied by the project's owner, taken from a
+YouTube Short (youtube.com/shorts/21asHhwck98); rights belong to its owner. Looped as the distant battle along the front, and played in short snatches as flare-ups.

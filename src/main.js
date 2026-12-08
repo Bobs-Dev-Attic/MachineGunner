@@ -212,7 +212,7 @@ function pause(p) {
   if (!running || game.over) return;
   paused = p;
   game.firing = false;
-  if (p) { game.weather.mute(); game.skyWar.silence(); }
+  if (p) { game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); }
   if (p) $('pause-what').textContent = (game.mode === 'campaign' ? `${game.mission.title} · ` : '') + game.waveLabel + ` · score ${game.score.toLocaleString()}`;
   $('pause').classList.toggle('hidden', !p);
   $('hud').classList.toggle('hidden', p);
@@ -370,7 +370,7 @@ function toMenu() {
   running = false; paused = false; releasePointer();
   for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
-  game.weather.mute(); game.skyWar.silence();
+  game.weather.mute(); game.skyWar.silence(); game.farBattle.silence();
   $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));
