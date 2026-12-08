@@ -9,7 +9,7 @@ import { craters } from './terrain.js';
 
 // How much a blast is softened by each kind of cover between it and the man (multiplies the
 // distance it is effective at).
-const SHIELD = { house: 0.45, wreck: 0.5, vehicle: 0.5, log: 0.65, tree: 0.75, hole: 0.55 };
+const SHIELD = { house: 0.45, wreck: 0.5, vehicle: 0.5, wall: 0.5, log: 0.65, tree: 0.75, hole: 0.55 };
 
 export class Cover {
   constructor(game) {
@@ -26,6 +26,7 @@ export class Cover {
     for (const t of g.env.trees || []) add(t, t.alive ? 'tree' : 'log', t.pos.x, t.pos.z, t.alive ? 0.45 : 0.7);
     for (const h of g.env.houses || []) add(h, 'house', h.x, h.z, Math.max(h.L, h.W) * 0.5);
     for (const w of g.env.wrecks || []) add(w, 'wreck', w.x, w.z, 1.8);
+    for (const w of g.env.walls || []) add(w, 'wall', w.x, w.z, 0.3); // terrace walls
     for (const v of g.vehicles) {
       if (v.wreck && v.group) add(v, 'wreck', v.group.position.x, v.group.position.z, v.kind === 'tank' ? 2.2 : 1.5);
       else if (v.alive && v.pos && (v.kind === 'tank' || v.kind === 'jeep')) add(v, 'vehicle', v.pos.x, v.pos.z, v.kind === 'tank' ? 2.4 : 1.6);

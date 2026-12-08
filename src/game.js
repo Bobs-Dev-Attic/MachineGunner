@@ -1558,22 +1558,23 @@ export class Game {
     this.marks.dropOwner(b);
     this.env.bagMesh.setMatrixAt(b.i, _m.makeScale(0, 0, 0));
     this.env.bagMesh.instanceMatrix.needsUpdate = true;
-    // The bag bursts: sand spills and the sack is flung off the parapet.
-    const d = _v.set(b.pos.x - from.x, 0, b.pos.z - from.z).normalize();
-    for (let i = 0; i < 6; i++) this.particles.smoke.spawn(b.pos, { x: d.x * 1.5 + (Math.random() - 0.5), y: 0.6 + Math.random(), z: d.z * 1.5 + (Math.random() - 0.5) }, 0.25, 0xb8a47a, 1.3);
-    for (let i = 0; i < 8; i++) this.particles.debris.spawn(b.pos, { x: d.x * 3 + (Math.random() - 0.5) * 2, y: 2 + Math.random() * 2, z: d.z * 3 + (Math.random() - 0.5) * 2 }, 0.04 + Math.random() * 0.05, 0xa8946a, 1);
-    this.particles.debris.spawn(b.pos, { x: d.x * 4, y: 3.5, z: d.z * 4 }, 0.3, 0x8c7b55, 2.2, 6);
+    // The bag bursts: sand spills and the sack is flung off the parapet (a stone: grit and chips,
+    // and the stone knocked off the wall).
+    const d = _v.set(b.pos.x - from.x, 0, b.pos.z - from.z).normalize(), C = b.stone ? [0xa29c90, 0x8b8478, 0x7a746a] : [0xb8a47a, 0xa8946a, 0x8c7b55];
+    for (let i = 0; i < 6; i++) this.particles.smoke.spawn(b.pos, { x: d.x * 1.5 + (Math.random() - 0.5), y: 0.6 + Math.random(), z: d.z * 1.5 + (Math.random() - 0.5) }, 0.25, C[0], 1.3);
+    for (let i = 0; i < 8; i++) this.particles.debris.spawn(b.pos, { x: d.x * 3 + (Math.random() - 0.5) * 2, y: 2 + Math.random() * 2, z: d.z * 3 + (Math.random() - 0.5) * 2 }, 0.04 + Math.random() * 0.05, C[1], 1);
+    this.particles.debris.spawn(b.pos, { x: d.x * 4, y: 3.5, z: d.z * 4 }, b.stone ? 0.36 : 0.3, C[2], 2.2, 6);
     const st = this.stations[b.st];
     st.cover = this.env.nestBags.filter((x) => x.st === b.st && x.alive).length / 28;
-    if (st.isPlayer && st.cover < 0.5 && !st.coverWarned) { st.coverWarned = true; this.notify('The sandbags are shot to pieces!', 'bad'); }
+    if (st.isPlayer && st.cover < 0.5 && !st.coverWarned) { st.coverWarned = true; this.notify(b.stone ? 'The stone wall is shot to pieces!' : 'The sandbags are shot to pieces!', 'bad'); }
   }
 
   /** Crews restack the parapets. Returns true if anything needed doing. */
   restoreBags() {
     let any = false;
     for (const b of this.env.nestBags) {
-      if (b.alive && b.hp === 10) continue;
-      any = true; b.alive = true; b.hp = 10;
+      if (b.alive && b.hp === b.max) continue;
+      any = true; b.alive = true; b.hp = b.max;
       this.env.bagMesh.setMatrixAt(b.i, b.matrix);
     }
     this.env.bagMesh.instanceMatrix.needsUpdate = true;

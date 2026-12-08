@@ -4,6 +4,18 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.52.0
+- Monte Cassino: the slope climbs toward the mountain in old terraces, each held up by a dry-stone wall, and the attack comes down them at you. The attackers drop behind the walls as they come, and the walls stop bullets. The guns are at very different heights:
+  - **Rock Knoll** (left): high on a knoll.
+  - **Terrace** (centre): on a terrace, halfway between.
+  - **Ravine** (right): low in the mouth of a ravine that runs straight up the mountainside. It's the only gun that can see up the ravine.
+- Desert Ridge: the line now holds a low, stony ridge. A long, gentle slope falls to the flat desert in front, and the crest dies away to the right. The guns:
+  - **Outcrop** (left): the highest, on a rock outcrop.
+  - **Ridge** (centre): on the crest.
+  - **Ridge End** (right): lower, forward on the face.
+  A dry wadi winds up out of the desert toward the left flank. It's dead ground the centre and right guns can't see into; the left gun looks straight down it.
+- Stone sangars: on both maps the ground is too rocky to dig, so the nests are walls of stacked stones instead of sandbags. Grey on Cassino, tan limestone in the desert. A stone takes about twice what a sandbag does before it falls, bullets chip it instead of tearing it, and the crews rebuild the walls between waves.
+
 ## 0.51.0
 - Ruined Town: the left gun is now dug in on the ground floor of a gutted corner house, firing out over the broken-down front wall between two corners still standing. The walls on three sides take blasts and shrapnel that land beside or behind it, but they also narrow what the gun can reach: its crew only swing it as far as the opening, and if you take it over, shots further round than that hit the walls.
 

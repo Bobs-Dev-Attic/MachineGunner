@@ -193,7 +193,7 @@ export class WallMarks {
   /** A round into one of a nest's sandbags. */
   bagShot(b, from) {
     const p = this.bagFace(b, from, new THREE.Vector3(), _n);
-    if (p) this.put(TEAR, p, _n.clone(), 0.12 + Math.random() * 0.05, _c.setHex(0x9c875e).clone(), b);
+    if (p) this.put(b.stone ? POCK : TEAR, p, _n.clone(), b.stone ? 0.07 + Math.random() * 0.04 : 0.12 + Math.random() * 0.05, _c.setHex(b.stone ? 0x5e5950 : 0x9c875e).clone(), b);
   }
 
   /** A sandbag burst or was knocked away: its marks go too. */
@@ -239,7 +239,7 @@ export class WallMarks {
       const p = this.bagFace(b, pos, new THREE.Vector3(), _n);
       if (!p) continue;
       this.put(SCORCH, p, _n.clone(), 0.45 + Math.random() * 0.2, _c.setRGB(0, 0, 0).clone(), b);
-      if (Math.random() < 0.6) this.put(TEAR, p, _n.clone(), 0.1, _c.setHex(0x9c875e).clone(), b);
+      if (!b.stone && Math.random() < 0.6) this.put(TEAR, p, _n.clone(), 0.1, _c.setHex(0x9c875e).clone(), b);
     }
   }
 

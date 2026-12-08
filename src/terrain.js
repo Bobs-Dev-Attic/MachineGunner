@@ -40,6 +40,20 @@ export const MAPS = {
     wrecks: [[-38, -80, 0.4, 0.1], [30, -58, -1.2, -0.06]],
     weather: ['clear', 'clear', 'wind', 'sandstorm'],
     presets: { clear: { sky: 0xc9bd9c, sun: 2.1, hemi: 1.5, far: 300 }, wind: { sky: 0xbfae88 } },
+    // The line holds a low, stony ridge across the desert: a long gentle face falling to the flat
+    // ground in front, the crest dying away to the right. Too rocky to dig: the nests are stone
+    // sangars. A dry wadi winds up out of the desert toward the left flank: dead ground the centre
+    // and right can't see into, that the left gun on its outcrop looks straight down.
+    features: [
+      { type: 'crest', z: -2, a: 3, k: 0.05, h: 4.2, wf: 16, wb: 26, fadeR: [15, 70, 0.6] },
+      { type: 'path', pts: [[-72, -150], [-52, -96], [-45, -46], [-36, -16]], h: -5, w: 3 }, // the wadi
+    ],
+    sangar: true,
+    sites: [
+      { id: 'L', name: 'OUTCROP', x: -27, z: -3, facing: -0.3, mound: [2.8, 30] },
+      { id: 'C', name: 'RIDGE', x: 0, z: 0, facing: 0, mound: [0.4, 60] },
+      { id: 'R', name: 'RIDGE END', x: 28, z: -16, facing: 0.2, mound: [0.5, 40] },
+    ],
   },
   forest: {
     name: 'Frozen Forest', seed: 1945, craters: 18, amp: 1.35, dunes: 0,
@@ -130,6 +144,20 @@ export const MAPS = {
     // Rocky, shell-torn slopes below the mountain; the ruined abbey on its summit (environment.js).
     massif: { x: -15, z: -215, h: 62 }, landmarks: 'abbey',
     water: { streams: [], ponds: 0.45 },
+    // The slope climbs toward the mountain in old terraces, each held up by a stone wall: the attack
+    // comes down them at us, and men drop behind the walls. The guns are at very different heights:
+    // the left high on a rock knoll, the centre on a terrace, the right low in the mouth of a ravine
+    // that runs straight up the mountainside, the one gun that can see up it. Stone sangars.
+    features: [
+      { type: 'terraces', z0: -24, step: 13, rise: 1.5, edge: 0.22, n: 9, k: 0.04, a: 3, walls: true },
+      { type: 'ridge', x1: 28, z1: 6, x2: 46, z2: -150, h: -5.5, w: 5 },      // the ravine
+    ],
+    sangar: true,
+    sites: [
+      { id: 'L', name: 'ROCK KNOLL', x: -28, z: -4, facing: -0.2, mound: [6, 45] },
+      { id: 'C', name: 'TERRACE', x: 0, z: 2, facing: 0, mound: [0.8, 60] },
+      { id: 'R', name: 'RAVINE', x: 28, z: -4, facing: 0.15, mound: [0.3, 40] },
+    ],
   },
   island: {
     name: 'Pacific Island', seed: 1950, craters: 30, amp: 0.9, dunes: 0,
@@ -252,6 +280,7 @@ function baseHeight(x, z) {
     const st = STATION_SITES[i], m = st.mound;
     h += m[0] * Math.exp(-((x - st.x) ** 2 + (z - st.z) ** 2) / m[1]);
   }
+  if (MAP.features) for (const f of MAP.features) h += feature(f, x, z);
   if (MAP.summit) {
     const S = MAP.summit;
     h += S.h * Math.exp(-((x - S.x) ** 2) / (2 * S.sx * S.sx) - ((z - S.z) ** 2) / (2 * S.sz * S.sz));
@@ -281,6 +310,45 @@ function baseHeight(x, z) {
     }
   }
   return h;
+}
+
+/** A terrace's front edge: the z of the top of the wall holding up terrace `n` (0 = the lowest) at x. */
+export function terraceEdge(f, n, x) { return f.z0 + Math.sin(x * f.k) * f.a - (n + 1) * f.step; }
+
+/** Height a landform adds at (x, z): a ridge line across the field (`crest`), stepped terraces
+ *  climbing away from the line, a ridge or gully along a segment, or a mound. */
+function feature(f, x, z) {
+  switch (f.type) {
+    case 'crest': {
+      const d = z - (f.z + Math.sin(x * f.k) * f.a), w = d < 0 ? f.wf : f.wb;
+      let k = 1;
+      if (f.fadeR) { const [a, b, m] = f.fadeR; let t = Math.min(1, Math.max(0, (x - a) / (b - a))); k = 1 - m * t * t * (3 - 2 * t); }
+      return f.h * k * Math.exp(-(d * d) / (2 * w * w));
+    }
+    case 'terraces': {
+      const t = Math.min(f.n, Math.max(0, (f.z0 + Math.sin(x * f.k) * f.a - z) / f.step));
+      const n = Math.floor(t), fr = t - n;
+      let s = Math.min(1, Math.max(0, (fr - (1 - f.edge)) / f.edge));
+      s = s * s * (3 - 2 * s);
+      return f.rise * (n + (n < f.n ? s : 0));
+    }
+    case 'ridge': return f.h * ridgeK(f, x, z);
+    case 'path': { // a winding ridge or gully through several points, fading out only at its two ends
+      const P = f.pts, L = f.len || (f.len = P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0));
+      let best = Infinity, at = 0, run = 0;
+      for (let i = 0; i < P.length - 1; i++) {
+        const [x1, z1] = P[i], [x2, z2] = P[i + 1], ax = x2 - x1, az = z2 - z1, l2 = ax * ax + az * az, l = Math.sqrt(l2);
+        const t = Math.max(0, Math.min(1, ((x - x1) * ax + (z - z1) * az) / l2));
+        const d2 = (x - x1 - ax * t) ** 2 + (z - z1 - az * t) ** 2;
+        if (d2 < best) { best = d2; at = (run + t * l) / L; }
+        run += l;
+      }
+      let e = Math.min(1, at / 0.1, (1 - at) / 0.1);
+      return f.h * Math.exp(-best / (2 * f.w * f.w)) * e * e * (3 - 2 * e);
+    }
+    case 'mound': return f.h * Math.exp(-((x - f.x) ** 2 + (z - f.z) ** 2) / f.s);
+  }
+  return 0;
 }
 
 /** 0..1: how much of a ridge (or, with negative height, a draw) along a segment lies at (x, z). */

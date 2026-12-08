@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam } from './terrain.js';
+import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam, terraceEdge, craters } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
@@ -313,7 +313,11 @@ export function createEnvironment(scene, world, groundMaterial) {
   const bagGeo = new THREE.BoxGeometry(0.6, 0.19, 0.34);
   bagGeo.translate(0, 0.095, 0);
   const sandy = MAP.id === 'forest' ? 0x9a8c6c : MAP.id === 'desert' ? 0xb49c6a : 0x8c7b55;
-  const bags = new THREE.InstancedMesh(bagGeo, lam(sandy), STATION_SITES.length * 28);
+  // On rocky ground (`sangar` maps) the nests are walls of stacked stones instead: same places,
+  // tracked the same way, but bigger, grey and harder to knock down. Coloured per instance.
+  const bags = new THREE.InstancedMesh(bagGeo, lam(0xffffff), STATION_SITES.length * 28);
+  const stoneCol = (MAP.id === 'desert' ? [0xa89a80, 0x9a8b70, 0xb3a68c, 0x8c7f68] : [0x8b8478, 0x7a746a, 0x9a9488, 0x6c665d]).map((c) => new THREE.Color(c)), bagCol = new THREE.Color(sandy);
+  const srng = mulberry32(MAP.seed + 7);
   const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.25, 0.3), lam(0x5d5a35), STATION_SITES.length * 3);
   const nestBags = [];
   const tmp = new THREE.Object3D();
@@ -367,11 +371,18 @@ export function createEnvironment(scene, world, groundMaterial) {
       for (let i = 0; i < n; i++) {
         const ang = Math.PI + (i / (n - 1) - 0.5) * Math.PI * 1.15 + (layer % 2) * 0.08;
         const R = 1.55;
-        put(Math.sin(ang) * R, -0.02 + layer * 0.18, Math.cos(ang) * R - 0.2);
+        const stone = !!MAP.sangar;
+        put(Math.sin(ang) * R, -0.02 + layer * (stone ? 0.24 : 0.18), Math.cos(ang) * R - 0.2);
         tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (rng() - 0.5) * 0.15, 0);
         tmp.scale.set(1, 1 + (rng() - 0.5) * 0.2, 1);
+        if (stone) {
+          tmp.rotation.x = (srng() - 0.5) * 0.25; tmp.rotation.z = (srng() - 0.5) * 0.3; tmp.rotation.y += (srng() - 0.5) * 0.4;
+          tmp.scale.set(0.95 + srng() * 0.35, 1.3 + srng() * 0.5, 1.1 + srng() * 0.4);
+        }
         tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix);
-        nestBags.push({ st: si, i: nb, layer, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp: 10, alive: true });
+        bags.setColorAt(nb, stone ? stoneCol[(srng() * 4) | 0] : bagCol);
+        const hp = stone ? 18 : 10;
+        nestBags.push({ st: si, i: nb, layer, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp, max: hp, stone, alive: true });
         nb++;
       }
     }
@@ -561,6 +572,36 @@ export function createEnvironment(scene, world, groundMaterial) {
     }
   }
 
+  // Terrace walls (Monte Cassino): dry-stone walls holding up each terrace, broken by gaps and shell
+  // holes and kept out of gullies. Solid to bullets, and cover the attackers drop behind.
+  const walls = [];
+  for (const f of MAP.features || []) {
+    if (f.type !== 'terraces' || !f.walls) continue;
+    const wrng = mulberry32(MAP.seed + 31), LEN = 3.4, max = f.n * 50;
+    const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam(0xffffff), max);
+    const cols = [0x8f887b, 0x7d776c, 0x9b9486, 0x857d70].map((c) => new THREE.Color(c));
+    const gully = (x, z) => (MAP.features || []).some((g) => g.type === 'ridge' && g.h < 0 && Math.hypot(x - g.x1 - (g.x2 - g.x1) * Math.max(0, Math.min(1, ((x - g.x1) * (g.x2 - g.x1) + (z - g.z1) * (g.z2 - g.z1)) / ((g.x2 - g.x1) ** 2 + (g.z2 - g.z1) ** 2))), z - g.z1 - (g.z2 - g.z1) * Math.max(0, Math.min(1, ((x - g.x1) * (g.x2 - g.x1) + (z - g.z1) * (g.z2 - g.z1)) / ((g.x2 - g.x1) ** 2 + (g.z2 - g.z1) ** 2)))) < g.w * 1.8);
+    let k = 0;
+    for (let n = 0; n < f.n; n++) {
+      for (let x = -80 + wrng() * LEN; x < 80; x += LEN) {
+        if (wrng() < 0.16) continue; // fallen in, or a gap where the path goes up
+        const zTop = terraceEdge(f, n, x), z = zTop + f.edge * f.step * 0.5;
+        if (z < -165 || gully(x, z) || STATION_SITES.some((st) => Math.hypot(x - st.x, z - st.z) < 9)) continue;
+        if (craters.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 1.1)) continue;
+        const foot = heightAt(x, zTop + f.edge * f.step), top = heightAt(x, zTop - 0.6) + 0.25 + wrng() * 0.2;
+        if (top - foot < 0.6) continue;
+        const slope = f.a * f.k * Math.cos(x * f.k);
+        tmp.position.set(x + LEN / 2, (foot - 0.4 + top) / 2, z);
+        tmp.rotation.set(0, -Math.atan(slope), (wrng() - 0.5) * 0.04);
+        tmp.scale.set(LEN * (0.9 + wrng() * 0.1), top - foot + 0.4, 0.55);
+        tmp.updateMatrix(); wm.setMatrixAt(k, tmp.matrix); wm.setColorAt(k, cols[(wrng() * 4) | 0]);
+        walls.push({ x: x + LEN / 2, z });
+        if (++k >= max) break;
+      }
+    }
+    wm.count = k; root.add(wm); props.push(wm);
+  }
+
   // Burning tank wrecks: permanent fires that keep the field smoky.
   const wrecks = [];
   const hullMat = lam(MAP.id === 'desert' ? 0x8a7a52 : 0x3b3d33), trackMat = lam(0x2a2826);
@@ -607,7 +648,7 @@ export function createEnvironment(scene, world, groundMaterial) {
   }
 
   return {
-    root, bodies, props, wrecks, houses, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
+    root, bodies, props, wrecks, houses, walls, hemi, sun, smokeMat, trees, nestBags, bagMesh: bags,
     update(t, wind = 1) {
       for (const m of smokes) {
         m.position.x = m.userData.base.x + Math.sin(t * 0.3 + m.userData.k * 0.7) * 0.8;
