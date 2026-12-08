@@ -57,6 +57,14 @@ export const MAPS = {
     weather: ['rain', 'fog', 'clear', 'rain'],
     // A straight canal through the ruins.
     water: { streams: [{ z: -43, a1: 0.8, k1: 0.02, a2: 0, k2: 0, ph: 0, w: 3.4, d: 1.4, flow: 0.25, canal: true }], ponds: 0.3 },
+    // The left gun is dug in on the ground floor of a gutted corner house and fires out through
+    // the blown-in front wall: walls on three sides shield it from blasts, but they also narrow
+    // what it can reach (`arc`, half-angle the crew will swing to; `house`, environment.js).
+    sites: [
+      { id: 'L', name: 'CORNER HOUSE', x: -27, z: 4, facing: -0.15, mound: [0.6, 60], arc: 1.0, house: true },
+      { id: 'C', name: 'CENTRE', x: 0, z: 0, facing: 0, mound: [2.2, 220] },
+      { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2, mound: [1.6, 110] },
+    ],
   },
   hill: {
     name: 'Hill 112', seed: 1947, craters: 75, amp: 1.15, dunes: 0,
@@ -179,7 +187,7 @@ function streamDist(s, x, z) {
 export function setMap(id) {
   MAP = MAPS[id] || MAPS.fields;
   MAP.id = id in MAPS ? id : 'fields';
-  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], d));
+  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], { arc: 0, house: false }, d));
   craters.length = 0;
   const water = MAP.water || NO_WATER;
   streams = water.streams;

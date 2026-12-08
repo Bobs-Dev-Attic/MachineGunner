@@ -1417,12 +1417,14 @@ export class Game {
           if (bd < radius * 1.3) this.damageBag(b, Math.round(22 * (1 - bd / (radius * 1.3)) * (power / 10) + Math.random() * 3), pos);
         }
       }
-      if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
+      // A nest in a house: a blast off to the side or behind it lands on the other side of a wall.
+      const walled = st.site.house && Math.abs(st.localYaw(pos)) > st.site.arc + 0.2 ? 0.3 : 1;
+      if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * walled * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
         this.hitStation(st, 6 + Math.round(Math.random() * 8)); // fragments
         if (st.isPlayer) this.notify('Hit by shrapnel', 'bad');
       }
       if (d >= radius * 1.3) continue;
-      const dmg = Math.round(42 * (1 - d / (radius * 1.3)) * (1 + (1 - st.cover) * 0.6));
+      const dmg = Math.round(42 * walled * (1 - d / (radius * 1.3)) * (1 + (1 - st.cover) * 0.6));
       if (dmg <= 0) continue;
       if (st.isPlayer) { this.damage(dmg); if (st.crew.alive) st.hurt(dmg * 0.8, 'blast'); }
       else st.hurt(dmg * 1.15, 'blast');

@@ -318,6 +318,46 @@ export function createEnvironment(scene, world, groundMaterial) {
   const nestBags = [];
   const tmp = new THREE.Object3D();
   let nb = 0, nc = 0;
+  // A gutted house round a nest (`house` sites): a low, broken sill in front for the gun to fire
+  // over between two standing corners, side walls and a back wall with a broken floor hanging
+  // inside. Local space: the gun at the origin, the enemy towards -z. Solid to bullets and bodies.
+  const houseMat = lam(0x9a9284), floorMat = lam(0x6e665a);
+  const lineHouse = (st, g0, put) => {
+    const block = (x0, z0, x1, z1, h, th, mat = houseMat, y0 = -0.6) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, th), mat);
+      put((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2);
+      m.position.copy(tmp.position);
+      m.rotation.y = st.facing - Math.atan2(z1 - z0, x1 - x0);
+      root.add(m); props.push(m);
+      m.updateMatrixWorld(true);
+      addStaticBox(m.position, { x: len / 2, y: h / 2, z: th / 2 }, m.quaternion);
+      return m;
+    };
+    const F = -3.2, B = 4.6, S = 5.2, T = 0.45, O = 4.2; // front, back, sides, thickness, opening
+    // The front: a sill knocked down to waist height, jagged, between two corners still standing.
+    for (let i = 0; i < 7; i++) block(-O + i * 2 * O / 7, F, -O + (i + 1) * 2 * O / 7, F, 0.72 + rng() * 0.3, T);
+    block(-S, F, -O, F, 5.2 + rng() * 2, T); block(O, F, S, F, 4.4 + rng() * 2.5, T);
+    // Side walls and the back, in pieces of different heights, a doorway in the back.
+    for (const sx of [-S, S]) for (let i = 0; i < 3; i++) {
+      const z0 = F + i * (B - F) / 3, z1 = F + (i + 1) * (B - F) / 3;
+      block(sx, z0, sx, z1, i === 0 ? 4 + rng() * 2.5 : 2 + rng() * 4, T);
+    }
+    for (let i = 0; i < 4; i++) {
+      if (i === 2) continue; // the doorway the runners come through
+      block(-S + i * (2 * S) / 4, B, -S + (i + 1) * (2 * S) / 4, B, 1.6 + rng() * 4, T);
+    }
+    // The first floor: a slab still hanging along the back, broken off and sagging.
+    const slab = block(-S + 0.3, 2.9, S - 0.6, 2.9, 0.22, 3.4, floorMat, 2.9);
+    slab.rotation.z += 0.12; slab.updateMatrixWorld(true);
+    // Rubble from the front wall spilled outside it.
+    for (let i = 0; i < 7; i++) {
+      const lx = -O + 0.3 + rng() * (2 * O - 0.6), lz = F - 0.5 - rng() * 1.6, sz = 0.3 + rng() * 0.45;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.4, sz, sz), houseMat);
+      put(lx, sz * 0.3, lz); m.position.copy(tmp.position); m.position.y = heightAt(m.position.x, m.position.z) + sz * 0.3;
+      m.rotation.set(rng(), rng() * 3, rng()); root.add(m); props.push(m);
+    }
+  };
   STATION_SITES.forEach((st, si) => {
     const g0 = heightAt(st.x, st.z);
     const cf = Math.cos(st.facing), sf = Math.sin(st.facing);
@@ -335,6 +375,7 @@ export function createEnvironment(scene, world, groundMaterial) {
         nb++;
       }
     }
+    if (st.house) lineHouse(st, g0, put);
     for (let i = 0; i < 3; i++) {
       put(0.9 + i * 0.1, 0.12 + i * 0.25, 0.4 - i * 0.05);
       tmp.rotation.set(0, 0.3 * i + st.facing, 0); tmp.scale.set(1, 1, 1);

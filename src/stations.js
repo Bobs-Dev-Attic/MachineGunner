@@ -220,7 +220,7 @@ export class Station {
       const d = _v.copy(e.pos).sub(this.mount).length();
       if (d > range && !(game.searchlights && game.searchlights.lit(e.pos))) continue; // a man in a searchlight is seen at any range
       const ly = this.localYaw(e.pos);
-      if (Math.abs(ly) > YAW_ARC) continue;
+      if (Math.abs(ly) > (this.site.arc || YAW_ARC)) continue; // a nest in a house only reaches what its walls let it
       if (this.friendInLine(e.pos)) continue;
       let s = 100 / (d + 6);
       // Helping a neighbour: men closing on another nest are fired on from the flank.
@@ -400,7 +400,7 @@ export class Station {
       this.yaw += (Math.sin(game.time * 0.2 + this.idx) * 0.4 - this.yaw) * dt * 0.5;
       this.pitch += (-0.03 - this.pitch) * dt;
     }
-    this.yaw = clamp(this.yaw, -YAW_ARC, YAW_ARC);
+    this.yaw = clamp(this.yaw, -(this.site.arc || YAW_ARC), this.site.arc || YAW_ARC);
     this.pitch = clamp(this.pitch, -0.35, 0.9);
     this.yawObj.rotation.y = this.facing + this.yaw + this.err.x;
     this.pitchObj.rotation.x = this.pitch + this.err.y;

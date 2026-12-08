@@ -276,7 +276,7 @@ the sounds are made with WebAudio.
 - **Campaign**: five missions on different maps, unlocked in turn. Each sets the weather
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
-  (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
+  (snowy pines), Ruined Town (rubble and broken houses; the left gun fires from inside a gutted corner house) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
 - **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,

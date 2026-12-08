@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.51.0
+- Ruined Town: the left gun is now dug in on the ground floor of a gutted corner house, firing out over the broken-down front wall between two corners still standing. The walls on three sides take blasts and shrapnel that land beside or behind it, but they also narrow what the gun can reach: its crew only swing it as far as the opening, and if you take it over, shots further round than that hit the walls.
+
 ## 0.50.0
 - Hill 112 is a real hill now. The line holds the summit and the attack comes up a long slope from the valley, so the guns look down on it. The three guns are placed for the ground, each at its own height:
   - **Summit** (centre): the highest, at the edge of a copse of shell-stripped trees.

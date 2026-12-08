@@ -35,7 +35,7 @@ function pickSpot(nearX = null) {
   }
   for (let i = 0; i < 12; i++) {
     const x = nearX === null ? (Math.random() - 0.5) * 96 : clamp(nearX + (Math.random() - 0.5) * 22, -50, 50);
-    if (STATION_SITES.some((s) => Math.abs(s.x - x) < 4.5)) continue;
+    if (STATION_SITES.some((s) => Math.abs(s.x - x) < (s.house ? 6.5 : 4.5))) continue; // not in a gun's house
     const z = lineZ(x) + 0.6 + Math.random() * 2.6;
     if (waterLevel(x, z) > heightAt(x, z)) continue;
     return new THREE.Vector3(x, heightAt(x, z), z);
