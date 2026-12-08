@@ -125,7 +125,7 @@ export class Station {
 
   reset(expHint) {
     this.overrun = false; this.isPlayer = false;
-    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0;
+    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;

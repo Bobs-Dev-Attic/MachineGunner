@@ -613,7 +613,7 @@ export class Game {
   startWave() {
     this.wave++;
     if (this.mode === 'campaign') this.missionWave++;
-    this.inBreak = false;
+    this.inBreak = false; this.openFireCalled = false;
     const D = this.diff = this.difficulty(this.wave);
     // A historical mission fixes what the enemy brought that day.
     const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
@@ -2846,6 +2846,12 @@ export class Game {
     this.impacts.update(dt);
     this.skyWar.update(dt);
     this.farBattle.update(dt);
+    // The first of the wave coming into range: a nest gives the order to open fire.
+    if (!this.inBreak && !this.over && !this.openFireCalled && !MAP.ship && this.enemies.some((e) => e.alive && e.pos.z > -90)) {
+      this.openFireCalled = true;
+      const ok = this.stations.filter((s) => !s.overrun && s.crew.alive), st = ok[(Math.random() * ok.length) | 0];
+      if (st) this.audio.shoutFire(st.isPlayer ? 1.2 : st.pos.distanceTo(this.playerPos), st.isPlayer ? 0.35 : this.panOf(st.pos));
+    }
     this.ourLine.update(dt);
     this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;

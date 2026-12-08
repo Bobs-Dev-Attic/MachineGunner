@@ -206,7 +206,14 @@ export class OurLine {
 
   /** A barrage called: the guns fire it round by round. */
   salvo(rounds, gap) {
-    for (let i = 0; i < rounds; i++) this.queue.push({ t: i * gap * 0.9 + Math.random() * 0.1, i });
+    // The battery commander gives the order, and the first gun goes off a moment later.
+    let lead = 0;
+    if (this.guns.length) {
+      const g = this.game;
+      this.guns[0].gun.getWorldPosition(_v);
+      if (g.audio.shoutFire(_v.distanceTo(g.playerPos), g.panOf(_v))) lead = 0.7;
+    }
+    for (let i = 0; i < rounds; i++) this.queue.push({ t: lead + i * gap * 0.9 + Math.random() * 0.1, i });
   }
 
   update(dt) {

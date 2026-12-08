@@ -102,9 +102,20 @@ export class Radio {
   scan() {
     const g = this.game;
     for (const st of g.stations) {
-      if (st.isPlayer || !st.crew || !st.crew.alive || st.overrun) continue;
-      let near = 0;
-      for (const e of g.enemies) if (e.alive && e.state !== 'dragged' && Math.hypot(e.pos.x - st.pos.x, e.pos.z - st.pos.z) < 18) near++;
+      if (!st.crew || !st.crew.alive || st.overrun) continue;
+      let near = 0, onTop = 0;
+      for (const e of g.enemies) {
+        if (!e.alive || e.state === 'dragged') continue;
+        const d = Math.hypot(e.pos.x - st.pos.x, e.pos.z - st.pos.z);
+        if (d < 18) near++;
+        if (d < 11) onTop++;
+      }
+      // About to be overrun: "Fire at will!" (your own loader, at your nest).
+      if ((onTop >= 2 || near >= 4) && g.time >= (st.fawT || 0)) {
+        st.fawT = g.time + 25;
+        g.audio.shoutFireAtWill(st.isPlayer ? 1.2 : st.pos.distanceTo(g.playerPos), st.isPlayer ? 0.35 : g.panOf(st.pos));
+      }
+      if (st.isPlayer) continue;
       if (near >= 2) this.nest(st, 'close');
       if (st.crew.hp < st.crew.maxHp * 0.45) this.nest(st, 'hit');
     }
