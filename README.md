@@ -31,6 +31,12 @@ the sounds are made with WebAudio.
 - **SIGHTS** zooms in for long-range shots. **ARTY** calls an 8-shell barrage onto the
   spot your gun is aimed at (never closer than about 20 m in front of our line); one charge
   per wave cleared.
+- **AIR** (or C) calls in a pair of our fighters. They come in low from behind our line,
+  dive over the trenches and strafe a strip about 80 m long, running out along the line
+  your gun is aiming. Two streams of rounds walk across the ground, cutting down the men in
+  their path and pinning the rest; jeeps get shot up, but rounds only spark off tanks. The
+  strafe always starts well out in front of our trenches. You earn one strike every second
+  wave won and can hold up to 3; Arcade starts with 2 and adds one every 45 s.
 - **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
   flat under fire, crawl, and fire from prone. A leg hit can drop a soldier, who then
   keeps crawling forward.
@@ -143,6 +149,14 @@ the sounds are made with WebAudio.
   burning. At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
   the nests from further out in the dark: you see only the flash of the gun and the glowing
   streak of the shell, and the radio warns that a tank is firing on us from the dark.
+- **Paratroopers** (night battles, from wave 3, most waves): transports come over low in the
+  dark, slowed right down, and drop sticks of 6–8 men each over our line (1 aircraft at
+  first, up to 3; 4 in Arcade). You hear the engines first. Then the canopies open pale
+  overhead and the men steer down onto open ground between and behind the nests. They land,
+  roll and come at the nests from the flanks and rear, where the guns can only just swing.
+  Shoot them in the air (a man hit under his canopy falls, and his empty chute sinks after
+  him), swing the gun round, or switch nests. Our riflemen turn round to meet them, and the
+  searchlights swing up to hold a canopy in their beam.
 - **Aircraft** (from wave 3) dive on a nest and strafe it: impacts walk across the ground
   and through the nest, hitting the crew and tearing the sandbags. Most carry a stick of 2–4
   bombs that straddles the nest. A plane that survives banks round over our lines and makes
@@ -270,7 +284,14 @@ the sounds are made with WebAudio.
   barrages (16 shells), unlimited flares and health that regenerates. Pick a battlefield
   (map, weather, time of day) for endless waves, or fight any historical battle under arcade
   rules, all open from the start (wins there don't count toward campaign progress). Each
-  rule can be switched off on the Options page. Arcade keeps its own best score. Arcade
+  rule can be switched off on the Options page. Arcade keeps its own best score for each
+  difficulty level. **Difficulty** (on the Arcade screen):
+  - *Recruit*: half the men, slower and worse shots, less armour, longer breaks.
+  - *Regular*: Arcade as it comes.
+  - *Veteran*: a quarter more men, tougher and better shots, an extra tank and jeep,
+    shorter breaks.
+  - *Hell*: half as many men again (up to 240 a wave), up to 100 on the field at once,
+    two more tanks, more mortars, snipers and planes. Arcade
   waves are far bigger (50 men at first, up to 160) and the groups come on faster.
 - **Overrun**: when you go down the camera leaves the gun. It pulls up and back over the nest
   and then wanders the battlefield in slow motion behind letterbox bars: over the shoulder
@@ -395,7 +416,7 @@ the sounds are made with WebAudio.
   flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
 
 Desktop controls (for testing): mouse to aim, left click to fire, right click for sights,
-R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, M mini map size, P or Esc pause.
+R reload, F artillery, C air support, G flare, 1/2/3 or Q/E switch nests, M mini map size, P or Esc pause.
 
 ## Development
 ```bash
@@ -468,6 +489,9 @@ also deletes saved progress.
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
 | `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
+| `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
+| `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |
+| `art/icon.svg`, `scripts/make-icons.cjs` | The app icon (source drawing) and the script that renders the Android icons, splash screens and web icon from it |
 | `src/deathcam.js` | The camera when the position is overrun: the pull-out and the looping shots of the battlefield |
 | `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |

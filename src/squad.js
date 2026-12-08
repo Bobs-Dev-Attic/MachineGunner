@@ -138,7 +138,8 @@ export class Rifleman {
     for (const e of g.enemies) {
       if (!e.alive || e.isMedic || e.state === 'dragged') continue;
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz);
-      if (d > range || dz > -2) continue; // only out in front of the line
+      // Out in front of the line, or paratroopers in our rear (he turns round for those).
+      if (d > range || (dz > -2 && !e.landed && e.state !== 'para')) continue;
       let s = 100 / (d + 8) * (e.weapon === 'flamer' ? 2 : 1) * (e.officer ? 1.5 : 1) * (e.prone ? 0.6 : 1);
       if (e.runTarget && e.runTarget === this) s *= 2.5; // the man shooting at him
       if (this.target === e) s *= 1.3;

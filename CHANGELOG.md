@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.44.0
+- Paratroopers. On night battles from wave 3, transports come over low in the dark and drop sticks of paratroopers behind our line: 1 aircraft at first, up to 3 (4 in Arcade), each with 6–8 men. You hear the engines; then pale canopies open overhead and the men steer down between and behind the nests. They land, roll and attack the nests from the flanks and rear. Shoot them in the air (the empty chute sinks after the man), swing round, or switch nests. Our riflemen turn round to fight them, and the searchlights swing up to catch canopies in their beams.
+- Air support. AIR (or C) calls in two of our fighters. They dive in from behind our line and strafe an 80 m strip running out along your line of fire, cutting down men, shooting up jeeps and pinning the rest. You earn one strike for every second wave won (up to 3 held); Arcade starts with 2 and adds one every 45 s.
+- Arcade difficulty levels: Recruit, Regular, Veteran and Hell, picked on the Arcade screen. They scale the number of men, how many are on the field at once, their toughness, aim and speed, the extra armour, mortars, snipers and planes, and the breaks between waves. Hell sends up to 240 men a wave. Each level keeps its own best score.
+- A new app icon: a water-cooled machine gun firing over sandbags against a night sky lit by the battle. It's used for the Android launcher (adaptive and round), the splash screen and the web icon.
+
 ## 0.43.0
 - Flame tanks attack at night. On night battles, from wave 3, 1 to 3 flame tanks come up (4 in Arcade), with a pilot flame flickering at the nozzle of a short projector. They close to about 35 m and hose the nest with long ropes of fire that set the sandbags burning and roast the crew; fuel that falls short burns on the ground. The radio warns when one opens up. Knocked out, its fuel goes up in a huge fireball and leaves the ground round it burning.
 - Flamethrower men carry about ten seconds of fuel and head back when they run dry. Hit one anywhere while his tanks hold fuel and they explode like a bomb (bigger the fuller they are), killing the men round him. He survives it for a few seconds as a running torch, screaming and flailing, veering blindly across the field and setting anyone he runs into alight, before he falls, still burning. A shot puts him down sooner.

@@ -17,6 +17,8 @@ import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
 import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
+import { Paradrops } from './paras.js';
+import { AirSupport } from './airsupport.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
@@ -46,6 +48,17 @@ const COOL_RATE = 0.24;
 const MAX_CORPSES = 28;
 const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
+// Arcade difficulty: how the waves are scaled on each level.
+export const ARCADE_LEVELS = {
+  easy: { name: 'RECRUIT', men: 0.5, alive: 0.6, hp: 0.8, aim: 0.65, speed: 0.92, gap: 1.5, armour: -1, extra: -1, air: 1.6, breakT: 1.4,
+    note: 'Half the men, slower and worse shots, less armour, longer breathers' },
+  normal: { name: 'REGULAR', men: 1, alive: 1, hp: 1, aim: 1, speed: 1, gap: 1, armour: 0, extra: 0, air: 1, breakT: 1,
+    note: 'Arcade as it comes: up to 160 men a wave' },
+  hard: { name: 'VETERAN', men: 1.25, alive: 1.15, hp: 1.2, aim: 1.25, speed: 1.05, gap: 0.8, armour: 1, extra: 0, air: 0.8, breakT: 0.85,
+    note: 'More men, tougher and better shots, an extra tank and jeep, shorter breathers' },
+  insane: { name: 'HELL', men: 1.5, alive: 1.25, hp: 1.4, aim: 1.5, speed: 1.1, gap: 0.6, armour: 2, extra: 1, air: 0.6, breakT: 0.7,
+    note: 'Everything they have: up to 240 men a wave, two more tanks, more mortars, snipers and planes' },
+};
 // How readily each way of crossing the ground makes for cover (personality.js: gait).
 const COVER_GAIT = { hopper: 0.9, creep: 0.75, bound: 0.6, weave: 0.45, straight: 0.12 };
 const MAX_FIRES = 26;
@@ -171,6 +184,8 @@ export class Game {
     this.enemyArty = new EnemyArtillery(this);
     this.deathCam = new DeathCam(this);
     this.cover = new Cover(this);
+    this.paras = new Paradrops(this);
+    this.air = new AirSupport(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -266,7 +281,7 @@ export class Game {
   /** "WAVE 3" in endless, "WAVE 2/4" in a mission. */
   get waveLabel() {
     if (this.mode === 'campaign') return `${this.arcadeOn ? 'ARCADE · ' : ''}WAVE ${Math.max(1, this.missionWave)}/${this.mission.waves.length}`;
-    if (this.mode === 'arcade') return `ARCADE · WAVE ${Math.max(1, this.wave)}`;
+    if (this.mode === 'arcade') return `ARCADE${this.opts.arcadeLevel && this.opts.arcadeLevel !== 'normal' ? ' ' + this.arcadeLevel.name : ''} · WAVE ${Math.max(1, this.wave)}`;
     return `WAVE ${Math.max(1, this.wave)}`;
   }
 
@@ -278,7 +293,7 @@ export class Game {
   difficulty(w) {
     const k = Math.max(0, w - 1);
     const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
-    return {
+    const D = {
       tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
       // How many come on foot: 30 in the first wave, up to 90; Arcade throws in everything it can.
       men: this.arcadeOn ? Math.min(160, Math.round(50 + k * 14)) : Math.min(90, Math.round(30 + k * 8)),
@@ -305,7 +320,27 @@ export class Game {
       planeGap: Math.max(16, 42 - w * 2.2),
       breakT: Math.max(6, 10 - w * 0.3),
     };
+    if (this.arcadeOn) {
+      // The arcade difficulty level scales the whole wave.
+      const L = this.arcadeLevel;
+      D.men = Math.round(D.men * L.men); D.menCap = Math.round(D.menCap * L.men);
+      D.maxAlive = Math.min(100, Math.round(D.maxAlive * L.alive));
+      D.hp *= L.hp; D.aim *= L.aim; D.speed *= L.speed;
+      D.groupGap *= L.gap; D.planeGap *= L.air; D.breakT *= L.breakT;
+      if (w >= 4) D.tanks = Math.max(0, D.tanks + L.armour);
+      if (w >= 2) D.jeeps = Math.max(0, D.jeeps + L.armour);
+      if (w >= 3) { D.mortars = Math.max(0, D.mortars + L.extra); D.snipers = Math.max(0, D.snipers + L.extra); }
+    }
+    return D;
   }
+
+  /** Where the best score is kept: Arcade keeps one for each difficulty level. */
+  get bestKey() {
+    const lvl = this.opts.arcadeLevel || 'normal';
+    return this.arcadeOn ? 'mg_best_arcade' + (lvl !== 'normal' ? '_' + lvl : '') : 'mg_best';
+  }
+
+  get arcadeLevel() { return ARCADE_LEVELS[this.opts.arcadeLevel] || ARCADE_LEVELS.normal; }
 
   /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
   randomTod(w) {
@@ -319,7 +354,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0;
+    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -488,6 +523,8 @@ export class Game {
     return out.set(_v2.x + dir.x / flat * 170, 0, _v2.z + dir.z / flat * 170);
   }
 
+  callAir() { this.air.call(); }
+
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
     this.arty--;
@@ -516,6 +553,7 @@ export class Game {
     const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
     if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
     this.toSpawn = D.men; this.nextGroup = 0;
+    this.paras.wave(this.wave);
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
@@ -1473,7 +1511,7 @@ export class Game {
   gameOver() {
     this.over = true;
     this.firing = false;
-    const key = this.arcadeOn ? 'mg_best_arcade' : 'mg_best';
+    const key = this.bestKey;
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
     localStorage.setItem(key, best);
     this.hud.gameOver(this, best);
@@ -1483,6 +1521,7 @@ export class Game {
   // ------------------------------------------------------------ enemy AI
   updateEnemy(e, dt) {
     if (e.state === 'torch') { this.updateTorch(e, dt); return; }
+    if (e.state === 'para') { if (e.para) this.paras.updateMan(e, dt); else e.state = 'advance'; return; }
     if (e.state === 'ride') { this.updateRider(e, dt); return; }
     if (e.state === 'dragged') { this.updateDragged(e, dt); return; }
     if (e.team && e.team.withdrawn && e.state !== 'medicLeave') { e.state = 'medicLeave'; }
@@ -1856,6 +1895,8 @@ export class Game {
       tgt = _v2.set(laneX - e.pos.x, 0, e.target.pos.z - 3 - e.pos.z);
       // Flanking along our line after a nest falls: go straight at the next one.
       if (Math.abs(e.pos.z - e.target.pos.z) < 8 || storming) tgt.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+      // Paratroopers come from behind our line: at the nest's flank and rear, not round its front.
+      if (e.landed && e.pos.z > e.target.pos.z - 1) tgt.set(T.x + e.paraSide * 5 - e.pos.x, 0, T.z + 3 - e.pos.z);
       // Across a canal with a bridge most rush the bridge rather than swim: make for its far
       // end, then straight over.
       const B = MAP.bridge;
@@ -2268,6 +2309,7 @@ export class Game {
     this.health = Math.min(100, this.health + 25);
     if (!(this.mode === 'campaign' && this.mission.artyRation)) this.arty++;
     else if (this.arty <= 0) this.notify('Artillery rationed: no rounds to spare', 'warn');
+    this.air.waveWon(this.wave);
     this.score += 500 * this.wave;
     this.hud.banner(`WAVE ${this.wave} REPELLED`, 3);
     // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
@@ -2609,6 +2651,8 @@ export class Game {
     this.houseFires.update(dt);
     this.enemyArty.update(dt);
     this.cover.update(dt);
+    this.paras.update(dt);
+    this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;
 
     // Physics

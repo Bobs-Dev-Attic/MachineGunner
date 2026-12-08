@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- MachineGunner app icon. A 108x108 canvas in Android adaptive-icon units: the middle 66
+       (21..87) is always shown; the rest may be cropped by the launcher's mask. Two layers:
+       #bg (the night sky with the glow of the battle on the horizon) and #fg (the gun on its
+       sandbags, firing). scripts/make-icons.cjs renders them to the Android and web icons. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121410"/>
+      <stop offset="0.48" stop-color="#2a2418"/>
+      <stop offset="0.72" stop-color="#7a3d16"/>
+      <stop offset="1" stop-color="#d8701e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.56" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#ff9a3a" stop-opacity="0.75"/>
+      <stop offset="0.5" stop-color="#e0661c" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#e0661c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flash" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe8"/>
+      <stop offset="0.35" stop-color="#ffe08a"/>
+      <stop offset="0.75" stop-color="#ff9a2a" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tracer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffcf6a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff3c0"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a08a5c"/>
+      <stop offset="1" stop-color="#5e4e30"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b5046"/>
+      <stop offset="0.35" stop-color="#2a2d27"/>
+      <stop offset="1" stop-color="#141512"/>
+    </linearGradient>
+  </defs>
+
+  <g id="bg">
+    <rect width="108" height="108" fill="url(#sky)"/>
+    <rect width="108" height="108" fill="url(#glow)"/>
+    <!-- Distant hills against the glow, and a flare hanging high up. -->
+    <path d="M0 80 L14 74 L26 77 L40 71 L54 75 L68 70 L82 74 L96 69 L108 73 L108 108 L0 108 Z" fill="#1a1712" opacity="0.85"/>
+    <circle cx="37" cy="31" r="5" fill="#ffe7a8" opacity="0.18"/>
+    <circle cx="37" cy="31" r="1.6" fill="#fff6d8"/>
+  </g>
+
+  <g id="fg">
+   <g transform="translate(54 60) scale(0.86) translate(-54 -60)">
+    <!-- Tracers streaking out toward the top right. -->
+    <path d="M84 40 L106 30.2" stroke="url(#tracer)" stroke-width="1.7" stroke-linecap="round" opacity="0.95"/>
+    <path d="M80 34 L97 26.4" stroke="url(#tracer)" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
+    <!-- Tripod legs, splayed down behind the parapet. -->
+    <g stroke="#141512" stroke-width="2.2" stroke-linecap="round">
+      <path d="M50 60 L42 72"/><path d="M52 60 L60 72"/>
+    </g>
+    <!-- The gun, angled up over the parapet. -->
+    <g transform="rotate(-24 48 60)">
+      <!-- Spade grips and receiver. -->
+      <rect x="21" y="53.5" width="6" height="7" rx="2" fill="#141512"/>
+      <rect x="26" y="51" width="20" height="12" rx="1.6" fill="url(#steel)"/>
+      <rect x="31" y="48.5" width="10" height="3.5" rx="1" fill="#22251f"/>
+      <!-- Water jacket with its cooling holes, then the muzzle. -->
+      <rect x="45" y="51.5" width="27" height="10" rx="2.4" fill="url(#steel)"/>
+      <g fill="#0b0c0a">
+        <circle cx="50" cy="54.5" r="0.9"/><circle cx="55" cy="54.5" r="0.9"/><circle cx="60" cy="54.5" r="0.9"/><circle cx="65" cy="54.5" r="0.9"/>
+        <circle cx="52.5" cy="58.3" r="0.9"/><circle cx="57.5" cy="58.3" r="0.9"/><circle cx="62.5" cy="58.3" r="0.9"/><circle cx="67.5" cy="58.3" r="0.9"/>
+      </g>
+      <rect x="45" y="51.5" width="27" height="1.2" rx="0.6" fill="#6a7062" opacity="0.8"/>
+      <rect x="71.5" y="54" width="6" height="5" rx="1" fill="#141512"/>
+      <!-- Muzzle flash. -->
+      <circle cx="82" cy="56.5" r="8" fill="url(#flash)"/>
+      <path d="M78 56.5 L92 52.5 L85 56.5 L93 60.5 Z M80 56.5 L83 48 L84 55 Z M80 56.5 L83 65 L84 58 Z" fill="#ffe9a8"/>
+      <circle cx="80.5" cy="56.5" r="2.4" fill="#fffdf2"/>
+    </g>
+    <!-- The ammunition box on the parapet and the belt of brass rounds feeding the gun. -->
+    <rect x="15" y="64" width="12" height="10" rx="1.2" fill="#4a5132" stroke="#1d2014" stroke-width="1"/>
+    <rect x="15" y="64" width="12" height="2.2" rx="1" fill="#5d6640"/>
+    <path d="M40.5 63.5 C 36 70, 29 62, 22 65" stroke="#6a4c16" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+    <path d="M40.5 63.5 C 36 70, 29 62, 22 65" stroke="#e6b84c" stroke-width="2.8" fill="none" stroke-dasharray="1.2 0.8"/>
+    <!-- Sandbag parapet. -->
+    <g stroke="#2c2416" stroke-width="1.1">
+      <rect x="18" y="77" width="25" height="10" rx="5" fill="url(#bag)"/>
+      <rect x="42" y="77" width="25" height="10" rx="5" fill="url(#bag)"/>
+      <rect x="66" y="77" width="25" height="10" rx="5" fill="url(#bag)"/>
+      <rect x="28" y="69" width="24" height="9.5" rx="4.75" fill="url(#bag)"/>
+      <rect x="51" y="69" width="24" height="9.5" rx="4.75" fill="url(#bag)"/>
+    </g>
+    <g fill="#c9b07a" opacity="0.45">
+      <rect x="22" y="78.4" width="16" height="1.4" rx="0.7"/><rect x="46" y="78.4" width="16" height="1.4" rx="0.7"/><rect x="70" y="78.4" width="16" height="1.4" rx="0.7"/>
+      <rect x="32" y="70.3" width="15" height="1.3" rx="0.65"/><rect x="55" y="70.3" width="15" height="1.3" rx="0.65"/>
+    </g>
+  </g>
+  </g>
+</svg>

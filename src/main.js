@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Game } from './game.js';
+import { Game, ARCADE_LEVELS } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars, TRAITS } from './stations.js';
 import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, unlockedIn, nextMission } from './campaign.js';
@@ -44,6 +44,8 @@ const hud = {
     $('heat').parentElement.classList.toggle('over', g.overheated);
     setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : g.soak > 0.6 ? 'BARREL HEAT · SOAKED' : g.soak > 0.3 ? 'BARREL HEAT · WARM' : 'BARREL HEAT');
     setText('arty-n', String(g.arty));
+    setText('air-n', String(g.air.count));
+    $('air-btn').classList.toggle('empty', g.air.count <= 0 || g.air.planes.length > 0);
     $('zoom-btn').classList.toggle('on', !!g.zoom);
     $('arty-btn').classList.toggle('empty', g.arty <= 0);
     $('vignette').classList.toggle('low', g.health <= 30 && !g.over);
@@ -110,8 +112,8 @@ const hud = {
   },
   missionComplete(g) {
     if (g.arcadeOn) {
-      const best = Math.max(g.score, +(localStorage.getItem('mg_best_arcade') || 0));
-      localStorage.setItem('mg_best_arcade', best);
+      const best = Math.max(g.score, +(localStorage.getItem(g.bestKey) || 0));
+      localStorage.setItem(g.bestKey, best);
       $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place} &middot; arcade<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
         `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Arcade best: <b>${best.toLocaleString()}</b>`;
       $('next-btn').classList.add('hidden');
@@ -214,6 +216,7 @@ $('arcade-btn').addEventListener('click', () => showArcade());
 /** Arcade: an open battlefield of your choosing, or any historical battle, all unlocked. */
 function showArcade() {
   $('a-map').value = settings.map; $('a-weather').value = settings.weather; $('a-tod').value = settings.tod;
+  $('a-level').value = settings.arcadeLevel || 'normal'; levelNote();
   const box = $('arc-list');
   if (!box.childElementCount) {
     for (const [id, C] of Object.entries(CAMPAIGNS)) {
@@ -232,6 +235,12 @@ function showArcade() {
 }
 for (const [id, key] of [['a-map', 'map'], ['a-weather', 'weather'], ['a-tod', 'tod']]) $(id).addEventListener('input', (e) => setOpt(key, e.target.value));
 $('arcade-go').addEventListener('click', () => start(null, true));
+function levelNote() {
+  const L = ARCADE_LEVELS[settings.arcadeLevel] || ARCADE_LEVELS.normal;
+  const best = +(localStorage.getItem('mg_best_arcade' + (settings.arcadeLevel && settings.arcadeLevel !== 'normal' ? '_' + settings.arcadeLevel : '')) || 0);
+  $('a-level-note').textContent = L.note + (best ? ` · Best: ${best.toLocaleString()}` : '');
+}
+$('a-level').addEventListener('input', (e) => { setOpt('arcadeLevel', e.target.value); levelNote(); });
 $('arcade-back').addEventListener('click', () => toMenu());
 
 // ---------------------------------------------------------------- options page
@@ -247,6 +256,7 @@ const TOD_NAMES = { random: 'changing light', day: 'day', dawn: 'dawn', dusk: 'd
 function applyOptions() {
   game.opts.dogs = settings.dogs; game.opts.squad = settings.squad;
   game.opts.arcade = { ...settings.arcade };
+  game.opts.arcadeLevel = settings.arcadeLevel || 'normal';
   audio.setVolume(settings.volume);
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
@@ -505,6 +515,7 @@ const tapBtn = (id, fn) => {
 };
 tapBtn('reload-btn', () => game.reload());
 tapBtn('arty-btn', () => game.callArtillery());
+tapBtn('air-btn', () => game.callAir());
 tapBtn('zoom-btn', () => game.toggleZoom());
 tapBtn('flare-btn', () => game.fireFlare());
 for (const el of stEls) tapBtn(el, () => game.switchStation(+el.dataset.i));
@@ -529,6 +540,7 @@ window.addEventListener('keydown', (e) => {
   if (!running) return;
   if (e.code === 'KeyR') game.reload();
   if (e.code === 'KeyF') game.callArtillery();
+  if (e.code === 'KeyC') game.callAir();
   if (e.code === 'KeyG') game.fireFlare();
   if (e.code === 'Space') game.firing = true;
   if (e.code === 'KeyP' || (e.code === 'Escape' && document.pointerLockElement !== canvas)) pause(!paused);

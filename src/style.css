@@ -86,8 +86,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #ammo.low b { color: #ff6a4a; }
 
 #controls { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; gap: 12px; align-items: end; }
-#fire-btn { grid-column: 2; grid-row: 2 / span 2; width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;
+  display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto auto; gap: 12px; align-items: end; }
+#zoom-btn { grid-column: 2; grid-row: 1; } #arty-btn { grid-column: 3; grid-row: 1; justify-self: center; }
+#reload-btn { grid-column: 2; grid-row: 2; } #flare-btn { grid-column: 2; grid-row: 3; } #air-btn { grid-column: 1; grid-row: 3; }
+#air-btn { border-color: rgba(170, 210, 255, .6); } #air-btn.empty { opacity: .35; } #air-btn b { font-size: 16px; }
+#fire-btn { grid-column: 3; grid-row: 2 / span 2; width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;
   background: radial-gradient(circle at 40% 35%, rgba(200, 60, 40, .75), rgba(110, 20, 10, .75)); border: 3px solid rgba(255, 220, 190, .6);
   letter-spacing: 2px; touch-action: none; }
 #fire-btn.active { transform: scale(.94); background: radial-gradient(circle at 40% 35%, rgba(255, 120, 60, .9), rgba(150, 30, 10, .9)); }
@@ -236,3 +239,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #over #final { font-size: 13px; line-height: 1.5; max-width: 760px; text-shadow: 0 1px 3px #000; }
 #over .menu-row .big { margin-top: 4px; }
 @keyframes overIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Arcade difficulty picker */
+.arc-level { margin: 4px 0 8px; font-size: 14px; letter-spacing: 1px; }
+.arc-level select { margin-left: 8px; font-size: 14px; }
+.arc-level small { display: block; opacity: .7; margin-top: 4px; font-size: 12px; }

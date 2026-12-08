@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1b1a16" />
   <title>Machine Gunner: Hold the Line</title>
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-512.png">
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -40,6 +42,7 @@
     <div id="controls">
       <button id="zoom-btn" class="small">SIGHTS</button>
       <button id="arty-btn" class="small">ARTY<br /><b id="arty-n">1</b></button>
+      <button id="air-btn" class="small">AIR<br /><b id="air-n">0</b></button>
       <button id="reload-btn" class="small">RELOAD</button>
       <button id="flare-btn" class="small hidden">FLARE<br /><b id="flare-n">3</b></button>
       <button id="fire-btn">FIRE</button>
@@ -143,6 +146,10 @@
   <div id="arcade" class="screen hidden">
     <h1>ARCADE</h1>
     <p class="sub-intro">Endless ammo, a battery that keeps firing, and the other arcade rules from OPTIONS. Pick a battlefield, or fight one of the historical battles.</p>
+    <div class="arc-level"><label>DIFFICULTY <select id="a-level">
+      <option value="easy">Recruit (easy)</option><option value="normal">Regular</option>
+      <option value="hard">Veteran (hard)</option><option value="insane">Hell (insane)</option></select></label>
+      <small id="a-level-note"></small></div>
     <div class="arc-pick">
       <section>
         <h3>BATTLEFIELD</h3>

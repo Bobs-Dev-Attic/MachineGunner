@@ -187,8 +187,13 @@ export class Searchlights {
       const x = L.side * 22 + Math.sin(s * 0.21 + L.i * 2) * 52;
       const z = -70 + Math.sin(s * 0.083 + L.i) * 42;
       L.want.set(x, heightAt(x, z), z);
+      // Paratroopers coming down: the crews swing the beam up and hold a canopy in it.
+      if (L.coolT <= 0 && L.on > 0.6 && g.paras && Math.random() < dt * 0.6) {
+        const up = g.paras.inAir().filter((e) => e.pos.distanceTo(L.lamp) < 200);
+        if (up.length) { L.lock = up[(Math.random() * up.length) | 0]; L.lockT = 4 + Math.random() * 4; }
+      }
       // Catch someone: a man standing in the pool of light gets held.
-      if (L.coolT <= 0 && L.on > 0.6) {
+      if (!L.lock && L.coolT <= 0 && L.on > 0.6) {
         for (const e of g.enemies) {
           if (!e.alive || e.vehicle || e.isMedic) continue;
           if (Math.hypot(e.pos.x - L.aim.x, e.pos.z - L.aim.z) < 4 + L.aim.distanceTo(L.lamp) * Math.tan(ANGLE)) {
