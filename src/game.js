@@ -962,7 +962,12 @@ export class Game {
     mesh.position.copy(pos);
     this.scene.add(mesh);
     this.bombs.push({ mesh, vel });
-    if (pos.distanceTo(this.playerPos) < 140) this.audio.bombWhistle();
+    // How long it will fall, and roughly where it will land: the whistle ends as it hits.
+    const h = Math.max(0.5, pos.y - Math.max(heightAt(pos.x, pos.z), waterLevel(pos.x, pos.z)));
+    const tf = (vel.y + Math.sqrt(vel.y * vel.y + 2 * 9.8 * h)) / 9.8;
+    const land = _v3.set(pos.x + vel.x * tf, pos.y, pos.z + vel.z * tf);
+    const dl = Math.hypot(land.x - this.playerPos.x, land.z - this.playerPos.z);
+    if (dl < 140 && !this.audio.fallWhistle(tf, dl, this.panOf(land))) this.audio.bombWhistle();
   }
 
   /** A shot from a vehicle-mounted MG at a nest (tracer, hit roll, near-miss effects). */
@@ -2839,6 +2844,12 @@ export class Game {
     // Artillery: support shells and ambient enemy barrage in no-man's land.
     for (const sh of this.shells) {
       sh.t -= dt;
+      // Mortar bombs and shells: the recorded falling whistle, timed to end as they land.
+      if ((sh.whistle || sh.incoming) && !sh.whistled && this.audio.samples.fall && sh.t < (sh.incoming ? 3.2 : 2.4)) {
+        sh.whistled = true;
+        const d = sh.pos.distanceTo(this.playerPos);
+        if (d < (sh.incoming ? 130 : 60)) this.audio.fallWhistle(sh.t, d, this.panOf(sh.pos));
+      }
       if (sh.whistle && sh.t < 1.15 && !sh.whistled) { sh.whistled = true; if (sh.pos.distanceTo(this.playerPos) < 35) this.audio.mortarWhistle(); }
       // Enemy shells coming in on our line: a rising shriek, loudest for the ones landing close.
       // Someone at the nest it's coming down on sees it and yells.

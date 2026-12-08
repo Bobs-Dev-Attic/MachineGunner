@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.11
+- Falling bombs, mortar bombs and shells whistle down with seven recorded whistles. Each is timed to end the instant it lands, so the whistle runs straight into the blast. When there isn't time for the whole whistle, you hear its last part. Louder and sharper the closer it's coming down.
+- Mortars launching, both the enemy's teams and our own pits, use seven recorded launches.
+
 ## 0.49.10
 - Rain is recorded: two different recordings of falling rain play together at slightly different speeds, so the sound never repeats exactly. It rises and falls with the weather.
 

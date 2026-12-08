@@ -22,7 +22,10 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`),
   planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
   tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`),
-  rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`) };
+  rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`),
+  // Falling whistles, each cut to end the instant the bomb or shell lands.
+  fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
+  mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -460,6 +463,28 @@ export class Audio {
     this._tone(1500, 1.15, { type: 'sawtooth', gain: v * 0.35, slide: -950 });
     this._noise(1.1, { freq: 1800, q: 2, type: 'bandpass', gain: v, attack: 0.6, decay: 1.0 });
   }
+  /** A bomb or shell coming down `timeLeft` s from now, `dist` m off where it will land: a
+   *  recorded falling whistle (one of seven), timed so it ends as it lands, the last part of it
+   *  if there isn't time for all of it. Returns false if not loaded (the caller synthesizes). */
+  fallWhistle(timeLeft, dist = 30, pan = 0) {
+    const set = this.samples.fall;
+    if (!this.ctx || !set || timeLeft <= 0.2) return false;
+    // A whistle long enough for the time left, if there is one.
+    const fits = set.filter((b) => b.duration >= Math.min(timeLeft, 4));
+    const buf = (fits.length ? fits : set)[(Math.random() * (fits.length || set.length)) | 0];
+    const now = this.ctx.currentTime, start = now + Math.max(0, timeLeft - buf.duration);
+    const offset = Math.max(0, buf.duration - timeLeft);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const v = Math.max(0.04, 0.7 - dist / 180);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(v, start + (offset ? 0.25 : 0.05));
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(1500, 12000 - dist * 60);
+    src.connect(f); f.connect(g);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this.master);
+    src.start(start, offset);
+    return true;
+  }
   bombWhistle() { this._tone(1300, 1.4, { type: 'sine', gain: 0.07, slide: -800 }); }
 
   /**
@@ -584,6 +609,8 @@ export class Audio {
   mortarThump(dist, pan) {
     const v = Math.max(0.08, 0.6 - dist / 220);
     const delay = dist / 340;
+    // A recorded launch (one of seven): the hollow cough of the tube, duller the farther off.
+    if (this._sample('mortar', { gain: Math.min(1, v * 1.4), pan, delay, rate: 0.9 + Math.random() * 0.2, lowpass: Math.max(700, 9000 - dist * 35) })) return;
     this._noise(0.35, { freq: 220, gain: v, decay: 0.3, pan, delay });
     this._tone(90, 0.25, { gain: v * 0.5, slide: -40, delay });
   }
