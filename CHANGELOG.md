@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.48.2
+- Rifle fire is recorded too: every enemy rifleman, our own riflemen along the line and the nests' crews firing at aircraft use a real shot, each rifle pitched a little differently, duller and later the further off it is, with the report rolling across the field from far away. Snipers fire a heavier version of it followed by its echo. From the BBC Sound Effects archive.
+
 ## 0.48.1
 - Your gun now sounds like a real machine gun: each round is a recorded shot (one of five takes, varied a little in pitch and level), and when you let go of the trigger the report rolls away across the field. The other nests' guns use the same recording, quieter and duller the further off they are. The recording is from the BBC Sound Effects archive. If it can't load, the old synthesized sound plays.
 

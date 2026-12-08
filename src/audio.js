@@ -1,6 +1,6 @@
 // Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
-const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'] };
+const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; }
@@ -229,6 +229,12 @@ export class Audio {
   }
   rifle(dist, pan) {
     const v = Math.max(0.03, 0.35 - dist / 400);
+    if (this.samples.rifle) {
+      // The recorded shot: duller and later with distance, each rifle pitched a little differently.
+      this._sample('rifle', { gain: v * 1.5, pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.16, lowpass: Math.max(1100, 9000 - dist * 45) });
+      if (dist > 60) this._noise(0.5, { freq: 420, gain: v * 0.35, attack: 0.04, decay: 0.45, pan, delay: dist / 340 + 0.05 });  // rolling off the field
+      return;
+    }
     this._noise(0.4, { freq: 900 - dist * 3, gain: v, decay: 0.35, pan, delay: dist / 340 });
   }
   impact(dist) {
@@ -408,7 +414,9 @@ export class Audio {
     const v = Math.max(0.12, 0.6 - dist / 300);
     const delay = dist / 340;
     this._noise(0.08, { freq: 4200, type: 'highpass', gain: v * 0.5, decay: 0.06, pan });
-    this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });
+    // A heavier rifle than the rest: the recording pitched down, then its echo off the field.
+    if (this.samples.rifle) this._sample('rifle', { gain: v * 1.4, pan, delay, rate: 0.8, lowpass: Math.max(1500, 8000 - dist * 30) });
+    else this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });
     this._noise(1.6, { freq: 380, gain: v * 0.35, attack: 0.08, decay: 1.5, pan: -pan * 0.5, delay: delay + 0.25 });
   }
   /** Bullet passing very close: a supersonic snap. */
