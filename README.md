@@ -36,7 +36,11 @@ the sounds are made with WebAudio.
   keeps crawling forward.
   - Riflemen: accurate at range. SMG gunners: fire bursts, deadly only up close.
   - **Flamethrowers** (from wave 2): close to about 15 m and hose the nest, setting the
-    sandbags alight. Body hits can rupture the fuel tanks into a fireball.
+    sandbags alight. They carry about ten seconds of fuel; once it's gone they head back.
+    Hit one anywhere while his tanks still hold fuel and they go up like a bomb (the fuller,
+    the bigger), killing the men round him. He lives through it for a few seconds, a
+    running torch: screaming, flailing, veering blindly across the field and setting
+    anyone he blunders into alight, until he falls, still burning. Any hit puts him down.
   - **Grenadiers** throw grenades; shoot the satchel to set it off. **Officers** take more hits.
 - **Wounds depend on where you hit them.**
   - Leg: he goes down. Tough soldiers get straight back up and limp on, slower; a second leg
@@ -62,6 +66,17 @@ the sounds are made with WebAudio.
   - *bound*: sprints a few seconds, drops to kneel or go prone and fires, then sprints again;
   - *creep*: bent double, slower, a small low target;
   - *hopper*: dashes from shell hole to shell hole and ducks into each for a moment.
+- **Cover**: attackers dash from one piece of cover to the next: a tree, a fallen log, a shell
+  hole, the wall of a house, a wrecked or burning vehicle, or behind a tank or jeep as it
+  advances. They crouch or kneel on the far side from the guns and fire round it, or throw
+  themselves down behind it. Hoppers, creepers and bounders use it most, head-down chargers
+  hardly at all, and under heavy fire anyone near cover runs and dives for it. Trunks,
+  walls and hulks stop bullets, yours and the crews'. Lying flat, down in a hole or behind
+  something solid they also survive blasts much closer than a man standing in the open.
+- **They rush when a gun goes quiet**: while you change belts, the barrel is overheated or
+  you are running to another nest, the men facing that gun get up off the ground and out
+  of cover and run at it (and the crawlers crawl faster). The same goes for a crew's gun
+  when it reloads or runs dry. When it opens up again they go to ground.
 - **Our crews are individuals too**: each gunner has his own height and build (the
   replacement who ran up is the man you see at the gun) and one trait, shown on the nest's
   card: *steady* (keeps his head under fire), *eagle-eyed* (sees further, tighter groups),
@@ -120,7 +135,12 @@ the sounds are made with WebAudio.
   then walk onto the nest, so move or kill it. Bullets glance off with sparks and ricochets;
   hit the **driver's visor** or aim at it and call artillery. A wrecked
   tank loses its turret and burns. Tanks pull back once their infantry is beaten.
-  At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
+  **Flame tanks** come only on night battles, from wave 3 (1 at first, up to 3; 4 in Arcade).
+  Instead of a gun they carry a short flame projector with a pilot flame flickering at its
+  nozzle. They close to about 35 m and hose the nest with long ropes of burning fuel that
+  set the parapet alight and burn the men behind it; fuel splashed short burns on the
+  ground. Kill one and its fuel goes up in a huge fireball that leaves the ground round it
+  burning. At night tanks come from wave 3, more of them (up to 4) and sooner in the wave. They shell
   the nests from further out in the dark: you see only the flash of the gun and the glowing
   streak of the shell, and the radio warns that a tank is firing on us from the dark.
 - **Aircraft** (from wave 3) dive on a nest and strafe it: impacts walk across the ground
@@ -447,6 +467,7 @@ also deletes saved progress.
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
+| `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
 | `src/deathcam.js` | The camera when the position is overrun: the pull-out and the looping shots of the battlefield |
 | `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |

@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.43.0
+- Flame tanks attack at night. On night battles, from wave 3, 1 to 3 flame tanks come up (4 in Arcade), with a pilot flame flickering at the nozzle of a short projector. They close to about 35 m and hose the nest with long ropes of fire that set the sandbags burning and roast the crew; fuel that falls short burns on the ground. The radio warns when one opens up. Knocked out, its fuel goes up in a huge fireball and leaves the ground round it burning.
+- Flamethrower men carry about ten seconds of fuel and head back when they run dry. Hit one anywhere while his tanks hold fuel and they explode like a bomb (bigger the fuller they are), killing the men round him. He survives it for a few seconds as a running torch, screaming and flailing, veering blindly across the field and setting anyone he runs into alight, before he falls, still burning. A shot puts him down sooner.
+- Attackers use cover. They dash from cover to cover: trees, fallen logs, shell holes, house walls, wrecked and burning vehicles, and the back of an advancing tank or jeep. They crouch or kneel on the far side to fire, or throw themselves down behind it. Under heavy fire, men near cover run and dive for it. Cover stops bullets, and men lying flat, in a hole or behind something solid survive blasts much closer than men in the open.
+- Attackers rush when a gun goes quiet. While you reload, overheat or switch nests, the men facing that gun get up out of cover and charge it, and crawlers crawl faster. They go to ground again when it fires. AI crews' guns draw the same rush when they reload or run dry.
+- Fixed: shell-hole hoppers picked holes behind them instead of ahead.
+
 ## 0.42.0
 - Overrun cinematic. When you go down the camera leaves the gun and pulls up and back over your nest, then wanders the battlefield in slow motion behind letterbox bars, cutting between shots. It looks over the shoulder of an attacker running at our guns, tracks low along the trench past the silent nests, circles a burning wreck or house, and looks down on the whole field from high above. It loops behind a lighter overrun screen until you try again.
 - Enemy tanks shell our nests at night. On night battles tanks come from wave 3, up to 4 of them, earlier in the wave. They open fire from further out in the dark: all you see is the gun's flash and the glowing streak of the shell. The radio warns when a tank starts firing on us from the dark.

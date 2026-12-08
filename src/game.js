@@ -16,13 +16,14 @@ import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
 import { DeathCam } from './deathcam.js';
+import { Cover } from './cover.js';
 import { TracerGlow } from './tracerglow.js';
 import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
 import { rollPersonality } from './personality.js';
 import { buildGun } from './gun.js';
 import { Particles } from './particles.js';
 import { createStations, crewLabel, SOAK_PER_SHOT, SOAK_DRAIN, soakHeat, soakCool, climate } from './stations.js';
-import { Jeep, Tank, Plane } from './vehicles.js';
+import { Jeep, Tank, FlameTank, Plane } from './vehicles.js';
 import { Weather } from './weather.js';
 import { SniperTeam, MGNest } from './teams.js';
 import { MISSIONS } from './campaign.js';
@@ -45,12 +46,14 @@ const COOL_RATE = 0.24;
 const MAX_CORPSES = 28;
 const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
 const JUMP_TIME = 0.55;
+// How readily each way of crossing the ground makes for cover (personality.js: gait).
+const COVER_GAIT = { hopper: 0.9, creep: 0.75, bound: 0.6, weave: 0.45, straight: 0.12 };
 const MAX_FIRES = 26;
 
 const _shA = new THREE.Vector3(), _shB = new THREE.Vector3(), _shC = new THREE.Vector3(), _shX = new THREE.Vector3(), _shY = new THREE.Vector3(), _shZ = new THREE.Vector3();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(); // scratch that must not alias _v/_v2
+const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _w3 = new THREE.Vector3(); // scratch that must not alias _v/_v2
 const raycaster = new THREE.Raycaster();
 
 export class Game {
@@ -167,6 +170,7 @@ export class Game {
     // The enemy's guns, shelling our line from the second wave on.
     this.enemyArty = new EnemyArtillery(this);
     this.deathCam = new DeathCam(this);
+    this.cover = new Cover(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -315,6 +319,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
+    this.cover.t = 0; this.rushCryT = 0;
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -522,6 +527,11 @@ export class Game {
     // At night armour comes up under cover of the dark: from the third wave, and one more than by day.
     const tanks = this.weather.night && this.wave >= 3 ? Math.min(4, D.tanks + 1) : D.tanks;
     for (let i = 0; i < tanks; i++) this.vq.push({ kind: 'tank', t: (this.weather.night ? 6 : 10) + i * 20 + Math.random() * 10 });
+    // Flame tanks come only in the dark, from the third wave: they need to get close unseen.
+    if (this.weather.night && this.wave >= 3) {
+      const ft = Math.min(this.arcadeOn ? 4 : 3, 1 + Math.floor((this.wave - 3) / 3) + (this.arcadeOn ? 1 : 0));
+      for (let i = 0; i < ft; i++) this.vq.push({ kind: 'flametank', t: 14 + i * 18 + Math.random() * 12 });
+    }
     for (let i = 0; i < D.mortars; i++) this.vq.push({ kind: 'mortar', t: 3 + i * 11 + Math.random() * 10 });
     for (let i = 0; i < D.snipers; i++) this.vq.push({ kind: 'sniper', t: 6 + i * 20 + Math.random() * 12 });
     for (let i = 0; i < D.mgnests; i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 18 + Math.random() * 8 });
@@ -546,7 +556,9 @@ export class Game {
     if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
     // What's coming, so the player can see the war getting harder.
     const parts = [`${this.toSpawn} men`];
-    if (D.tanks) parts.push(D.tanks === 1 ? '1 tank' : `${D.tanks} tanks`);
+    const nt = this.vq.filter((q) => q.kind === 'tank').length, nf = this.vq.filter((q) => q.kind === 'flametank').length;
+    if (nt) parts.push(nt === 1 ? '1 tank' : `${nt} tanks`);
+    if (nf) parts.push(nf === 1 ? '1 flame tank' : `${nf} flame tanks`);
     if (D.mortars) parts.push(D.mortars === 1 ? '1 mortar' : `${D.mortars} mortars`);
     if (D.mgnests) parts.push(D.mgnests === 1 ? '1 MG team' : `${D.mgnests} MG teams`);
     this.notify(`${D.tier}: ${parts.join(', ')}`, this.wave >= 5 ? 'warn' : 'info');
@@ -646,6 +658,7 @@ export class Game {
       suppress: 0, fireT: 0, thrown: false, throwT: 0, blend: 1,
       jumpT: 0, jumped: [], wounded: false, prone: false, proneFire: 0, proneShot: false,
       flameRange: 13 + Math.random() * 4, flameT: 0, flameOn: false, flameAcc: 0, flameSnd: 0, burnAcc: 0,
+      fuel: weapon === 'flamer' ? 1 : 0, empty: false, torchT: 0, torchDir: 0, torchAcc: 0,
       target: null, isMedic: !!force.medic, patient: force.patient || null, medic: null, vehicle: null, seat: null, stepT: 0,
     };
     e.target = this.pickStation(e.pos, 30);
@@ -690,11 +703,12 @@ export class Game {
       }
       this.vehicles.push(j);
       this.radio.spot('jeep', j.pos);
-    } else if (kind === 'tank') {
-      const tk = new Tank(this, x, target);
+    } else if (kind === 'tank' || kind === 'flametank') {
+      const flame = kind === 'flametank';
+      const tk = flame ? new FlameTank(this, x, target) : new Tank(this, x, target);
       this.vehicles.push(tk);
       this.radio.spot('tank', tk.pos);
-      this.hud.banner('ENEMY ARMOR!', 2.2);
+      this.hud.banner(flame ? 'FLAME TANK!' : 'ENEMY ARMOR!', 2.2);
       if (!this.armourHint) { this.armourHint = true; this.notify('Bullets bounce off: hit the driver\'s visor or call artillery', 'info'); }
       if (this.arty <= 0) { this.arty = 1; this.notify('Battery ready: 1 artillery strike', 'good'); }
     }
@@ -1067,11 +1081,18 @@ export class Game {
     if (enemy && enemy.alive) {
       const credit = mine ? 1 : 0.25; // the crews' kills count for the line, not for your score
       if (ud.part === 'satchel') { this.explode(p.clone(), 6, 9, enemy); this.score += Math.round(150 * credit); if (mine) this.hud.popup('SATCHEL!'); return; }
-      // Rupturing a flamethrower's fuel tanks.
-      if (enemy.weapon === 'flamer' && (ud.part === 'torso' || ud.part.startsWith('uArm')) && Math.random() < 0.3) {
-        const c = enemy.pos.clone(); c.y += 1;
-        this.explode(c, 5, 9, enemy, true);
-        this.score += Math.round(200 * credit); if (mine) this.hud.popup('TANK RUPTURED!');
+      // A round into a flamethrower man while his tanks still hold fuel: they go up like a bomb.
+      if (enemy.weapon === 'flamer' && enemy.fuel > 0.04 && enemy.state !== 'torch') {
+        this.ruptureFlamer(enemy);
+        this.score += Math.round(200 * credit); if (mine) { this.hud.popup('TANK RUPTURED!'); this.audio.hitMarker(); this.hud.hitMarker(false); }
+        return;
+      }
+      // A man on fire: any hit puts him down.
+      if (enemy.state === 'torch') {
+        this.particles.blood(p, dir);
+        this.killEnemy(enemy, { part: ud.part, point: p, dir, impulse: 30 * enemy.pers.size, cause: 'shot', burning: true, by });
+        this.score += Math.round(100 * credit);
+        if (mine) { this.audio.hitMarker(); this.hud.hitMarker(true); this.hud.popup('MERCY'); }
         return;
       }
       this.particles.blood(p, dir);
@@ -1165,7 +1186,7 @@ export class Game {
     return rd;
   }
 
-  explode(pos, radius, power, source, incendiary = false) {
+  explode(pos, radius, power, source, incendiary = false, _armour = false, spare = null) {
     const gh = heightAt(pos.x, pos.z);
     pos.y = Math.max(pos.y, gh);
     const wl = waterLevel(pos.x, pos.z), wet = wl > pos.y;
@@ -1209,8 +1230,9 @@ export class Game {
       if (d < radius * 0.6 && Math.random() < 0.5) this.gib(r, pos, 0.5);
     }
     for (const e of this.enemies) {
-      if (!e.alive) continue;
-      const d = e.pos.distanceTo(pos);
+      if (!e.alive || e === spare) continue;
+      // Lying flat, down in a hole or behind something solid, a blast has to be closer to hurt.
+      const d = e.pos.distanceTo(pos) / this.cover.shield(e, pos);
       if (d < radius) {
         const rd = this.killEnemy(e, { explosion: { center: pos, power }, burning: incendiary });
         this.score += 100;
@@ -1460,6 +1482,7 @@ export class Game {
 
   // ------------------------------------------------------------ enemy AI
   updateEnemy(e, dt) {
+    if (e.state === 'torch') { this.updateTorch(e, dt); return; }
     if (e.state === 'ride') { this.updateRider(e, dt); return; }
     if (e.state === 'dragged') { this.updateDragged(e, dt); return; }
     if (e.team && e.team.withdrawn && e.state !== 'medicLeave') { e.state = 'medicLeave'; }
@@ -1493,6 +1516,19 @@ export class Game {
       if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); this.score += 75; return; }
     }
 
+    // The gun facing him goes quiet (a new belt going in, an overheated barrel, the gunner
+    // changing guns): up and run while it can't fire.
+    if (!e.team && !e.isMedic && dist < 140 && this.gunQuiet(e.target)) {
+      if (e.rushT === undefined) e.rushT = 0.25 + Math.random() * 0.8 * (1.4 - pe.aggression);
+      else if (e.rushT > 0 && (e.rushT -= dt) <= 0) {
+        e.rushing = true; e.cov = null; e.suppress = 0;
+        if (e.state === 'prone' && e.proneFire <= 0 && !e.crippled) { e.state = 'getup'; e.stateT = 0.3; }
+        else if (e.state === 'crouch' || e.state === 'kneel') { e.state = 'advance'; e.stateT = 3; }
+        if (this.rushCryT <= 0 && dist < 90) { this.rushCryT = 1.5 + Math.random() * 2; this.enemyVoice(e, 'battleCry'); }
+        if (!this.rushHint && e.target.isPlayer) { this.rushHint = true; this.notify('They rush when your gun goes quiet: reload behind the crew\'s fire', 'info'); }
+      }
+    } else if (e.rushT !== undefined) { e.rushT = undefined; e.rushing = false; }
+
     const upright = !e.isMedic && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel' || e.state === 'push' || e.state === 'remount');
     // Fear breaks the timid: they turn and run.
     if (upright && e.fear > 0.35 + pe.courage * 1.5 && !e.crippled) {
@@ -1501,7 +1537,10 @@ export class Game {
     }
     // Heavy fire: duck, or throw themselves flat and crawl. Brave men shrug off more.
     if (upright && e.suppress > 1.2 + pe.courage * 2.4) {
-      if (Math.random() < 0.35 + pe.agility * 0.4 && pe.aggression < 0.9) { e.state = 'fall'; e.stateT = 0.45; }
+      // Cover close by: run for it and throw himself down behind it.
+      const near = e.state === 'advance' && !e.cov && !e.inCover && Math.random() < 0.45 + pe.agility * 0.45 ? this.cover.pick(e, T, 9, -2) : null;
+      if (near) { e.cov = near; e.covT = 0; e.covDive = true; e.suppress *= 0.5; }
+      else if (Math.random() < 0.35 + pe.agility * 0.4 && pe.aggression < 0.9) { e.state = 'fall'; e.stateT = 0.45; }
       else { e.state = 'crouch'; e.stateT = (1.6 - pe.courage) * (0.8 + Math.random()); }
     }
 
@@ -1516,11 +1555,12 @@ export class Game {
         // Mortar men go back to their tube once they've recovered.
         if (e.team && !e.team.withdrawn) { e.state = 'mortarRun'; break; }
         pose = e.jumpT > 0 ? 'jump' : 'run';
-        moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1);
+        moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1) * (e.rushing ? 1.25 : 1);
+        if (!e.cov) e.inCover = null;   // up and away from it
         // How this man crosses the ground (personality.js: gait).
         const gait = pe.gait;
         if (gait === 'creep' && e.jumpT <= 0 && dist > 12 && !storming) { pose = 'creep'; moveSpeed *= 0.66; }
-        else if (gait === 'bound' && ranged && !storming && dist > 20 && dist < 110 && limp === 1) {
+        else if (gait === 'bound' && ranged && !storming && !e.rushing && !e.cov && dist > 20 && dist < 110 && limp === 1) {
           // Rush, drop, fire, rush again.
           moveSpeed *= 1.12;
           e.boundT = (e.boundT ?? 1.5 + Math.random() * 3) - dt;
@@ -1530,27 +1570,34 @@ export class Game {
             else { e.state = 'fall'; e.stateT = 0.45; }
             break;
           }
-        } else if (gait === 'hopper' && !storming && dist > 18 && limp === 1) {
-          // Shell hole to shell hole: dash to the next one ahead and duck into it for a moment.
-          if (!e.hole) {
-            e.holes = e.holes || new Set();
-            let bestD = Infinity;
-            for (const c of craters) {
-              if (c.pond || e.holes.has(c)) continue;
-              const ahead = e.pos.z - c.z, side = Math.abs(c.x - e.pos.x);
-              if (ahead < 3 || ahead > 18 || side > 11) continue;
-              const dd = ahead + side * 0.7;
-              if (dd < bestD) { bestD = dd; e.hole = c; }
+        }
+        // Cover: dash from one piece of cover to the next (cover.js), more or less often by how
+        // he crosses the ground; rounds cracking past send anyone looking for it. Not while the
+        // gun is quiet: then they run straight for it.
+        if (!storming && !e.rushing && limp === 1 && dist > 14) {
+          if (!e.cov) {
+            e.covCD = (e.covCD ?? Math.random() * 2) - dt;
+            if (e.covCD <= 0 && e.jumpT <= 0) {
+              e.covCD = 1.2 + Math.random() * 1.5;
+              const want = (COVER_GAIT[gait] ?? 0.3) + Math.min(0.5, e.suppress * 0.25) + (1 - pe.courage) * 0.15;
+              if (Math.random() < want) { e.cov = this.cover.pick(e, T, 22, 2.5); e.covT = 0; }
             }
           }
-          if (e.hole) {
-            heading = _v2.set(e.hole.x - e.pos.x, 0, e.hole.z - e.pos.z);
+          if (e.cov) {
+            const sp = this.cover.spot(e.cov, T, _w3);
+            heading = _v2.set(sp.x - e.pos.x, 0, sp.z - e.pos.z);
             const dh = heading.length(); heading.normalize();
-            moveSpeed *= 1.15;
-            if (dh < 1.3) {
-              e.holes.add(e.hole); e.hole = null;
-              e.state = Math.random() < 0.5 && ranged ? 'kneel' : 'crouch';
-              e.stateT = 0.9 + Math.random() * 1.6; e.fireT = 0.4 + Math.random() * 0.5;
+            moveSpeed *= 1.15; if (pose === 'creep') pose = 'run';
+            e.covT += dt;
+            if (dh < 1.0 || e.covT > 9) {
+              const c = e.cov; e.cov = null; e.covUsed.add(c.key);
+              if (e.covT <= 9) {
+                e.inCover = c;
+                // Throw himself down behind it, or drop to a knee and fire round it.
+                if (e.covDive || ((c.kind === 'hole' || c.kind === 'log') && Math.random() < 0.6) || !ranged) { e.state = 'fall'; e.stateT = 0.4; }
+                else { e.state = Math.random() < 0.6 ? 'kneel' : 'crouch'; e.stateT = (1.4 + Math.random() * 2.4) * (1.3 - pe.aggression * 0.5); e.fireT = 0.4 + Math.random() * 0.5; }
+              }
+              e.covDive = false;
               break;
             }
           }
@@ -1566,12 +1613,12 @@ export class Game {
         // Berserkers bellow as they make their final charge.
         if (!e.cried && pe.aggression > 0.8 && dist < 40) { e.cried = true; this.enemyVoice(e, 'battleCry'); }
         if (e.grenadier && dist < 24 && !e.thrown && !e.inj.armR) { e.state = 'throw'; e.throwT = 0; break; }
-        if (e.weapon === 'flamer' && !e.inj.disarmed) {
+        if (e.weapon === 'flamer' && !e.inj.disarmed && e.fuel > 0) {
           if (dist < e.flameRange) { e.state = 'flame'; e.flameT = 2.2; e.flameOn = true; }
           break;
         }
         if (!storming && dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
-        if (e.stateT <= 0 && ranged && !storming) {
+        if (e.stateT <= 0 && ranged && !storming && !e.rushing && !e.cov) {
           const r = Math.random();
           // Aggressive men rarely stop; cautious ones stop, kneel and go prone more.
           const stopChance = (e.grenadier ? 0.25 : 0.85 - pe.aggression * 0.6);
@@ -1680,7 +1727,7 @@ export class Game {
           if (e.proneFire < 0.6 && !e.proneShot) { e.proneShot = true; this.enemyShoot(e, dist); }
         } else {
           pose = 'crawl';
-          moveSpeed = dist > 4 ? (e.crippled ? 0.35 : 0.5 + pe.agility * 0.4) : 0;
+          moveSpeed = (dist > 4 ? (e.crippled ? 0.35 : 0.5 + pe.agility * 0.4) : 0) * (e.rushing ? 1.6 : 1);
           e.phase += dt * 4.5;
           // One scrape per elbow pull (every half crawl cycle).
           const step = Math.floor(e.phase / Math.PI);
@@ -1703,7 +1750,7 @@ export class Game {
         heading = _v2.set(e.zig * 0.4, 0, -1).normalize();
         if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic'); }
         if (e.pos.z < -118) { this.routEnemy(e); return; }
-        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
+        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage && !e.empty) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
         break;
       }
       case 'throw': {
@@ -1787,6 +1834,8 @@ export class Game {
         e.flameT -= dt;
         if (e.flameT <= 0) { e.flameOn = !e.flameOn; e.flameT = e.flameOn ? 2.2 + Math.random() : 1.2 + Math.random(); }
         if (e.flameOn && dist < e.flameRange + 3) this.sprayFlame(e, dist, dt);
+        // Tanks dry: nothing left to burn with, so he heads back for more.
+        if (e.fuel <= 0) { e.flameOn = false; e.empty = true; e.state = 'flee'; e.stateT = Infinity; break; }
         if (dist > e.flameRange + 4 || e.inj.disarmed) e.state = 'advance';
         break;
       }
@@ -2000,6 +2049,8 @@ export class Game {
   }
 
   sprayFlame(e, dist, dt) {
+    // About ten seconds of fire in his tanks.
+    e.fuel = Math.max(0, e.fuel - dt / 10);
     const st = e.target, T = st.aimPos;
     e.rig.muzzle.getWorldPosition(_v2);
     // Aim at the parapet on the side facing him (short of the gunner's face).
@@ -2018,6 +2069,82 @@ export class Game {
         const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.6;
         this.addFire(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.8, st.ground + 0.3, st.pos.z + Math.cos(a) * 1.8), 3 + Math.random() * 3, 0.6);
       }
+    }
+  }
+
+  /** Is the gun at nest `st` unable to fire just now? */
+  gunQuiet(st) {
+    if (st.isPlayer) return this.reloading > 0 || this.overheated || this.switchT > 0;
+    return st.reloading > 0 || st.overheated || st.dry || !st.crew.alive;
+  }
+
+  /** A flamethrower man's fuel tanks burst. The fuel goes up like a bomb, the fuller the
+   *  bigger; he lives through it for a few seconds, a running torch. */
+  ruptureFlamer(e) {
+    const full = e.fuel;
+    e.fuel = 0; e.flameOn = false;
+    // The tanks are on his back: the blast is just behind him.
+    const back = e.rig.root.rotation.y;
+    const c = new THREE.Vector3(e.pos.x - Math.sin(back) * 0.4, e.pos.y + 1.1, e.pos.z - Math.cos(back) * 0.4);
+    this.explode(c, 3.2 + full * 3, 6 + full * 5, null, true, false, e);
+    // A ball of burning fuel rolling up off him.
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3;
+      this.particles.flame.spawn(c, { x: Math.cos(a) * sp, y: 4 + Math.random() * 6, z: Math.sin(a) * sp }, 0.35 + Math.random() * 0.35, Math.random() < 0.5 ? 0xff8a2a : 0xffc04a, 0.8 + Math.random() * 0.6);
+    }
+    if (e.alive) this.setAlight(e);
+  }
+
+  /** A man catches fire: he runs blind, screaming, until he falls. */
+  setAlight(e) {
+    if (!e.alive || e.state === 'torch' || e.vehicle || e.state === 'ride' || e.state === 'dragged') return;
+    if (e.weapon === 'flamer' && e.fuel > 0.04) { this.ruptureFlamer(e); return; }   // his own tanks go up too
+    e.state = 'torch'; e.torchT = 2.8 + Math.random() * 3.5; e.voiceT = 0;
+    e.torchDir = e.rig.root.rotation.y + (Math.random() - 0.5) * 2.5;
+    e.medic = null; e.flameOn = false;
+    if (e.seat) e.seat.e = null;
+    this.addFire(new THREE.Vector3(), e.torchT + 0.4, 0.55, 'fire', e.rig.root);
+    this.enemyVoice(e, 'burnScream');
+  }
+
+  updateTorch(e, dt) {
+    e.torchT -= dt; e.voiceT -= dt;
+    const pe = e.pers;
+    // Blind, veering, flailing: he runs nowhere in particular, slowing as he burns out.
+    e.torchDir += (Math.random() - 0.5) * dt * 8 + Math.sin(this.time * 2.7 + e.phase * 0.1) * dt * 2;
+    const sp = e.speed * 1.15 * Math.min(1, 0.35 + e.torchT * 0.35);
+    e.vel.set(Math.sin(e.torchDir) * sp, 0, Math.cos(e.torchDir) * sp);
+    e.pos.addScaledVector(e.vel, dt);
+    e.pos.y = heightAt(e.pos.x, e.pos.z);
+    e.phase += dt * sp * 2.4 / pe.size;
+    let dy = e.torchDir - e.rig.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    e.rig.root.rotation.y += dy * Math.min(1, dt * 10);
+    e.rig.root.position.copy(e.pos);
+    // Beating at the flames now and then.
+    const flail = (e.torchT % 1.4) < 0.4;
+    animateSoldier(e.rig, flail ? 'spin' : 'run', e.phase, Math.min(1, dt * 12), 0, e.inj);
+    e.prone = false;
+    // Flames all over him, dripping fuel behind.
+    e.torchAcc += dt * 45;
+    while (e.torchAcc >= 1) {
+      e.torchAcc--;
+      _v2.set(e.pos.x + (Math.random() - 0.5) * 0.45, e.pos.y + 0.2 + Math.random() * 1.6, e.pos.z + (Math.random() - 0.5) * 0.45);
+      this.particles.flame.spawn(_v2, { x: -e.vel.x * 0.3 + (Math.random() - 0.5), y: 2 + Math.random() * 2.5, z: -e.vel.z * 0.3 + (Math.random() - 0.5) },
+        0.12 + Math.random() * 0.14, Math.random() < 0.4 ? 0xffc050 : 0xff7a2a, 0.35 + Math.random() * 0.35);
+    }
+    if (Math.random() < dt * 6) this.particles.smoke.spawn(_v2.set(e.pos.x, e.pos.y + 1.9, e.pos.z), { x: -e.vel.x * 0.2, y: 1.5, z: -e.vel.z * 0.2 }, 0.3, 0x2a2624, 1.6);
+    if (Math.random() < dt * 0.7) this.addFire(new THREE.Vector3(e.pos.x, e.pos.y, e.pos.z), 2.5 + Math.random() * 2.5, 0.3);
+    if (e.voiceT <= 0) { e.voiceT = 0.8 + Math.random() * 0.7; this.enemyVoice(e, 'burnScream'); }
+    // Anyone he blunders into may catch.
+    for (const o of this.enemies) {
+      if (o === e || !o.alive || o.state === 'torch' || o.team) continue;
+      if (Math.abs(o.pos.x - e.pos.x) < 1.3 && Math.abs(o.pos.z - e.pos.z) < 1.3 && Math.random() < dt * 1.2) this.setAlight(o);
+    }
+    if (e.torchT <= 0) {
+      // Down at last, still burning.
+      this.killEnemy(e, { part: 'torso', point: _v2.set(e.pos.x, e.pos.y + 1, e.pos.z).clone(), dir: _v.set(Math.sin(e.torchDir), -0.3, Math.cos(e.torchDir)), impulse: 22 * pe.size, cause: 'burn', burning: true });
+      this.enemySound(e, 'bodyDrop');
+      this.score += 50;
     }
   }
 
@@ -2481,6 +2608,8 @@ export class Game {
     this.searchlights.update(dt);
     this.houseFires.update(dt);
     this.enemyArty.update(dt);
+    this.cover.update(dt);
+    this.rushCryT = (this.rushCryT || 0) - dt;
 
     // Physics
     this.world.step(1 / 60, dt, 4);

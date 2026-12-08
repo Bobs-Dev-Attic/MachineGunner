@@ -675,9 +675,9 @@ export class Tank extends GroundVehicle {
     // At night it stands off further and shells the nests out of the dark, its muzzle flash the
     // only thing that gives it away.
     const night = g.weather.cur.night > 0.5;
-    if (dist < (this.stuck ? 150 : night ? 145 : 120) && aimed) {
+    if (dist < (this.fireRange || (this.stuck ? 150 : night ? 145 : 120)) && aimed) {
       this.fireT -= dt;
-      if (this.fireT <= 0) { this.fireT = 7 + Math.random() * 3; this.fireMain(); }
+      if (this.fireT <= 0) { this.fireT = this.reload ? this.reload() : 7 + Math.random() * 3; this.fireMain(); }
       // Coaxial MG bursts between main-gun rounds.
       this.coaxT -= dt;
       if (this.coaxT <= 0 && this.coaxN <= 0) { this.coaxN = 6 + ((Math.random() * 6) | 0); this.coaxT = 3 + Math.random() * 3; }
@@ -775,6 +775,108 @@ export class Tank extends GroundVehicle {
     this.makeWreck({ x: 1.4, y: 0.7, z: 2.8 }, 20000, { x: 0, y: 1.5, z: 0, spin: 0.3 });
     g.addFire(this.pos.clone().setY(this.pos.y + 1.6), 150, 1.6);
     g.vehicleDestroyed(this, byPlayer ? 1500 : 400, 'TANK DESTROYED');
+  }
+}
+
+// ================================================================== flame tank
+// A flamethrower tank: it comes in the dark, closer than a gun tank dares, and hoses the nest with
+// burning fuel. Instead of a long gun it has a short, fat projector with a pilot flame flickering
+// at its nozzle (the first thing you see of it at night). Each burst arcs a roaring rope of fire
+// 40-odd metres onto the sandbags, sets the parapet alight and roasts whoever is behind it. Its
+// fuel tanks make it go up in a huge fireball.
+export class FlameTank extends Tank {
+  constructor(game, x, target) {
+    super(game, x, target);
+    this.flamer = true;
+    this.standoff = 30 + Math.random() * 6;
+    this.fireRange = 44;
+    this.fireT = 2 + Math.random() * 2;
+    this.sprayT = 0; this.sprayAcc = 0; this.burnAcc = 0; this.sndT = 0; this.pilotT = 0;
+    this.fuel = 1;
+    this.called = false;
+    // Swap the long gun for the projector: a short, thick tube with a nozzle.
+    for (const c of [...this.barrel.children]) if (c !== this.muzzle) { this.barrel.remove(c); const i = this.hitMeshes.indexOf(c); if (i >= 0) this.hitMeshes.splice(i, 1); }
+    const dark = lam(0x262624), hull = this.mat(0x4a4d42);
+    const tube = cyl(0.16, 0.19, 1.5, 8, dark, 0, 0, 0.75, this.barrel, 'turret', this); tube.rotation.x = Math.PI / 2;
+    const noz = cyl(0.09, 0.14, 0.35, 8, dark, 0, 0, 1.6, this.barrel, 'turret', this); noz.rotation.x = Math.PI / 2;
+    this.muzzle.position.set(0, 0, 1.85);
+    // Armoured fuel trailer box on the back deck.
+    box(1.9, 0.55, 1.1, hull, 0, 1.75, -2.2, this.group, 'hull', this);
+    // The pilot light: a small flickering flame and its glow.
+    this.pilot = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.pilot.scale.setScalar(0.35); this.pilot.position.set(0, 0, 1.95); this.barrel.add(this.pilot);
+  }
+
+  reload() { return 4 + Math.random() * 3; }
+
+  /** A burst: the jet runs for a few seconds (handled in update). */
+  fireMain() {
+    if (this.fuel <= 0) return;
+    this.sprayT = 2.4 + Math.random() * 1.4;
+    const g = this.game;
+    if (!this.called) {
+      this.called = true;
+      g.radio.say('flametank', this.target.name, 'Flame tank! It\'s burning us out!', 'bad', 0, 8);
+      if (this.target.isPlayer) g.notify('Flame tank: kill it or get off this gun', 'bad');
+    }
+  }
+
+  update(dt) {
+    super.update(dt);
+    if (!this.alive || this.wreck) return;
+    const g = this.game;
+    // Pilot flame flickering at the nozzle.
+    this.pilotT += dt;
+    const fl = 0.7 + 0.3 * Math.sin(this.pilotT * 31) * Math.sin(this.pilotT * 13.7);
+    this.pilot.scale.setScalar((0.28 + fl * 0.16) * (this.sprayT > 0 ? 2.2 : 1));
+    this.pilot.material.opacity = 0.65 + fl * 0.35;
+    if (this.withdrawing) { this.sprayT = 0; return; }
+    if (this.sprayT <= 0) return;
+    this.sprayT -= dt;
+    this.fuel = Math.max(0, this.fuel - dt / 70);
+    const st = this.target, T = st.aimPos;
+    this.muzzle.getWorldPosition(_v2);
+    const ax = this.pos.x - T.x, az = this.pos.z - T.z, al = Math.hypot(ax, az) || 1;
+    const dist = Math.hypot(ax, az);
+    const reach = Math.min(1, this.fireRange / dist);
+    // Short of the nest if out of reach; onto the parapet and over it when close.
+    _v.set(T.x + ax * (1 - reach) + ax / al * 1.5 + (Math.random() - 0.5) * 2.5, T.y - 0.3 + Math.random() * 0.8, T.z + az * (1 - reach) + az / al * 1.5);
+    this.sprayAcc += dt * 70;
+    while (this.sprayAcc >= 1) { this.sprayAcc--; g.particles.flameJet(_v2, _v, 34); }
+    if (Math.random() < dt * 30) g.particles.flame.spawn(_v2, { x: (Math.random() - 0.5) * 1.5, y: 1 + Math.random(), z: (Math.random() - 0.5) * 1.5 }, 0.25, 0xffb050, 0.3);
+    this.sndT -= dt;
+    if (this.sndT <= 0) { this.sndT = 0.12; g.audio.flame(Math.max(5, st.aimPos.distanceTo(g.playerPos) * 0.6 + 6)); }
+    // The nest's own glow, and its light on the ground round the tank at night.
+    if (st.isPlayer) g.flameGlow = Math.max(g.flameGlow, 0.9);
+    g.booms.sky = Math.min(1, g.booms.sky + dt * g.nightDark() * 0.25);
+    if (reach >= 0.97) {
+      this.burnAcc += dt * 26;
+      if (this.burnAcc >= 4) { this.burnAcc -= 4; g.hitStation(st, 5, true); }
+      if (Math.random() < dt * 1.6) {
+        const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.8;
+        g.addFire(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.9, st.ground + 0.3, st.pos.z + Math.cos(a) * 1.9), 4 + Math.random() * 4, 0.7);
+      }
+    } else if (Math.random() < dt * 0.8) {
+      // Burning fuel splashed short on the ground.
+      g.addFire(new THREE.Vector3(_v.x, heightAt(_v.x, _v.z), _v.z), 5 + Math.random() * 5, 0.6);
+    }
+  }
+
+  destroy(byPlayer) {
+    if (!this.alive) return;
+    const c = this.pos.clone(); c.y += 1.5;
+    super.destroy(byPlayer);
+    // The fuel goes up: a rolling fireball and burning fuel thrown all round.
+    const g = this.game;
+    this.pilot.visible = false;
+    if (this.fuel > 0.05) {
+      g.explode(c.clone(), 5 + this.fuel * 4, 9, null, true);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 6;
+        const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+        g.addFire(new THREE.Vector3(x, heightAt(x, z), z), 25 + Math.random() * 30, 0.8 + Math.random() * 0.4);
+      }
+    }
   }
 }
 
