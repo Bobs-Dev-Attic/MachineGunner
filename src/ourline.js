@@ -33,6 +33,7 @@ export class OurLine {
     if (waterLevel(x, z) > y - 0.1) return false;
     if (STATION_SITES.some((s) => Math.hypot(s.x - x, s.z - z) < clear)) return false;
     if ((g.env.houses || []).some((h) => Math.hypot(h.x - x, h.z - z) < Math.max(h.L, h.W) * 0.8 + 3)) return false;
+    if ((g.env.trees || []).some((t) => Math.hypot(t.pos.x - x, t.pos.z - z) < 2.4)) return false; // a copse on the line
     // Not on a steep slope.
     if (Math.abs(heightAt(x + 2, z) - heightAt(x - 2, z)) > 1.6 || Math.abs(heightAt(x, z + 2) - heightAt(x, z - 2)) > 1.6) return false;
     return true;

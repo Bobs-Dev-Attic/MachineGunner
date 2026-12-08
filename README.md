@@ -276,7 +276,7 @@ the sounds are made with WebAudio.
 - **Campaign**: five missions on different maps, unlocked in turn. Each sets the weather
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe), Frozen Forest
-  (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes).
+  (snowy pines), Ruined Town (rubble and broken houses) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
 - **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,
@@ -586,7 +586,7 @@ also deletes saved progress.
 | `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
-| `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
+| `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |

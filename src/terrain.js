@@ -12,11 +12,15 @@ export function mulberry32(a) {
 }
 
 // Machine-gun nests along the line. facing: yaw of the nest's centre line (+ = left).
-export const STATION_SITES = [
-  { id: 'L', name: 'LEFT NEST', x: -26, z: 3, facing: -0.2 },
-  { id: 'C', name: 'CENTRE', x: 0, z: 0, facing: 0 },
-  { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2 },
+// `mound`: [height, spread] of the rise of ground the nest is dug into. A map can set its own
+// `sites` (same ids, left to right); setMap copies them into this list, so everything that holds
+// on to it (or to one of its sites) follows the map.
+const DEFAULT_SITES = [
+  { id: 'L', name: 'LEFT NEST', x: -26, z: 3, facing: -0.2, mound: [1.6, 110] },
+  { id: 'C', name: 'CENTRE', x: 0, z: 0, facing: 0, mound: [2.2, 220] },
+  { id: 'R', name: 'RIGHT NEST', x: 26, z: 2, facing: 0.2, mound: [1.6, 110] },
 ];
+export const STATION_SITES = DEFAULT_SITES.map((s) => ({ ...s }));
 
 // ---- maps: each one shapes the ground, colours it and decides what stands on it (environment.js).
 export const MAPS = {
@@ -61,6 +65,20 @@ export const MAPS = {
     wrecks: [[-32, -72, 0.6, 0.12], [27, -46, -0.9, -0.08], [55, -105, 2.2, 0.2], [-8, -112, 2.6, 0.15]],
     weather: ['rain', 'fog', 'clear', 'wind'],
     water: { streams: [], ponds: 0.4 }, // flooded shell holes
+    // The line holds the top of the hill: the ground falls away in front to the valley the attack
+    // comes up from, and behind to the reverse slope. The guns stand at different heights: the
+    // centre on the summit at the edge of the shattered copse, the left forward and lower on a
+    // spur, the right on the shoulder at the head of a draw that runs down the slope: dead ground
+    // the other two guns can't see into, and only the right gun can cover.
+    summit: { x: 2, z: 6, h: 9, sx: 62, sz: 58,
+      ridges: [{ x1: -14, z1: 2, x2: -38, z2: -50, h: 1.2, w: 7 },     // the spur
+        { x1: 20, z1: -16, x2: 36, z2: -100, h: -4.5, w: 6 }] },      // the draw
+    sites: [
+      { id: 'L', name: 'FORWARD SPUR', x: -30, z: -24, facing: -0.3, mound: [0.8, 40] },
+      { id: 'C', name: 'SUMMIT', x: 2, z: 4, facing: 0, mound: [0.6, 60] },
+      { id: 'R', name: 'RIGHT SHOULDER', x: 34, z: -14, facing: 0.25, mound: [0.6, 60] },
+    ],
+    copse: { x: 2, z: 15, r: 12, n: 26 }, // shell-stripped trees on the summit, behind the centre gun
   },
   bluffs: {
     name: 'Omaha Bluffs', seed: 1906, craters: 48, amp: 0.8, dunes: 0,
@@ -161,6 +179,7 @@ function streamDist(s, x, z) {
 export function setMap(id) {
   MAP = MAPS[id] || MAPS.fields;
   MAP.id = id in MAPS ? id : 'fields';
+  (MAP.sites || DEFAULT_SITES).forEach((d, i) => Object.assign(STATION_SITES[i], d));
   craters.length = 0;
   const water = MAP.water || NO_WATER;
   streams = water.streams;
@@ -168,7 +187,7 @@ export function setMap(id) {
   for (let i = 0; i < MAP.craters; i++) {
     const c = { x: (rng() - 0.5) * 150, z: -12 - rng() * 140, r: 2.5 + rng() * 4, d: 0.6 + rng() * 1.1 };
     const wet = rng();
-    if (Math.hypot(c.x, c.z) < 10) continue; // never right in front of a gun
+    if (MAP.sites ? STATION_SITES.some((s) => Math.hypot(c.x - s.x, c.z - s.z) < 10) : Math.hypot(c.x, c.z) < 10) continue; // never right in front of a gun
     if (streams.some((s) => streamDist(s, c.x, c.z) < s.w * 1.6 + c.r)) continue; // keep the banks whole
     c.pond = c.d > 0.9 && wet < water.ponds; // rainwater (or ice) lying in the bottom
     craters.push(c);
@@ -219,13 +238,17 @@ function baseHeight(x, z) {
   h += (Math.sin(x * 0.13 + z * 0.07) * 0.35 + Math.cos(x * 0.09 - z * 0.15) * 0.3) * A;
   // Sand dunes: long ridges across the field.
   if (MAP.dunes) h += (Math.sin(x * 0.06 + z * 0.025) * 0.9 + Math.sin(z * 0.11 - x * 0.02) * 0.45) * MAP.dunes * Math.min(1, Math.max(0, -z - 8) / 25);
-  // Rising ground behind the player, the defensive hill at the origin.
-  const d2 = x * x + z * z;
-  h += 2.2 * Math.exp(-d2 / 220);
-  // Smaller knolls under the flanking nests.
-  h += 1.6 * Math.exp(-((x + 26) ** 2 + (z - 3) ** 2) / 110);
-  h += 1.6 * Math.exp(-((x - 26) ** 2 + (z - 2) ** 2) / 110);
-  h += Math.max(0, z) * 0.08;
+  // The rise each nest is dug into (the centre's is the defensive hill), and the ground rising
+  // behind the line, unless the line is on a summit.
+  for (let i = 0; i < STATION_SITES.length; i++) {
+    const st = STATION_SITES[i], m = st.mound;
+    h += m[0] * Math.exp(-((x - st.x) ** 2 + (z - st.z) ** 2) / m[1]);
+  }
+  if (MAP.summit) {
+    const S = MAP.summit;
+    h += S.h * Math.exp(-((x - S.x) ** 2) / (2 * S.sx * S.sx) - ((z - S.z) ** 2) / (2 * S.sz * S.sz));
+    for (const r of S.ridges) h += r.h * ridgeK(r, x, z);
+  } else h += Math.max(0, z) * 0.08;
   // Distant ridges framing the battlefield.
   h += Math.max(0, Math.abs(x) - 70) * 0.25;
   h += Math.max(0, -z - 165) * 0.3;
@@ -250,6 +273,15 @@ function baseHeight(x, z) {
     }
   }
   return h;
+}
+
+/** 0..1: how much of a ridge (or, with negative height, a draw) along a segment lies at (x, z). */
+function ridgeK(r, x, z) {
+  const ax = r.x2 - r.x1, az = r.z2 - r.z1, L2 = ax * ax + az * az;
+  const t = Math.max(0, Math.min(1, ((x - r.x1) * ax + (z - r.z1) * az) / L2));
+  const dx = x - (r.x1 + ax * t), dz = z - (r.z1 + az * t);
+  const ends = Math.min(1, t / 0.15, (1 - t) / 0.15);
+  return Math.exp(-(dx * dx + dz * dz) / (2 * r.w * r.w)) * ends * ends * (3 - 2 * ends);
 }
 
 const SAND = new THREE.Color(0xb3a37a), BARE = new THREE.Color(0x7d6b4c), HULL = new THREE.Color(0x5d6266);

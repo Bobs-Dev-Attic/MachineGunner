@@ -399,9 +399,17 @@ export function createEnvironment(scene, world, groundMaterial) {
   const snow = FLORA.snow || MAP.id === 'forest';
   const trees = [];
   const nearWire = (z) => WIRE_LINES.some((w) => Math.abs(z - w) < 3.5);
-  for (let i = 0; i < MAP.trees.n; i++) {
+  // A copse on the line (Hill 112's summit): planted after the rest, from its own numbers, so the
+  // trees out in the field stay where they were.
+  const C = MAP.copse, crng = mulberry32(MAP.seed + 112);
+  for (let i = 0; i < MAP.trees.n + (C ? C.n : 0); i++) {
     let x, z;
-    if (rng() < MAP.trees.field) {
+    const inCopse = i >= MAP.trees.n;
+    if (inCopse) {
+      const a = crng() * Math.PI * 2, r = Math.sqrt(crng()) * C.r;
+      x = C.x + Math.cos(a) * r * 1.3; z = C.z + Math.sin(a) * r;
+      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 5)) continue;
+    } else if (rng() < MAP.trees.field) {
       // Out in no-man's land: cover that can be shot to splinters.
       x = (rng() - 0.5) * 110; z = -24 - rng() * 116;
       if (nearWire(z)) z -= 7;
@@ -410,7 +418,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       x = (rng() - 0.5) * 260; z = -30 - rng() * 190;
       if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
     }
-    const sp = pickSpecies(mix, rng);
+    const sp = inCopse ? 'stump' : pickSpecies(mix, rng);
     const y = heightAt(x, z);
     const h = {
       stump: 1.2 + rng() * 3.5, fir: 6 + rng() * 7, pine: 8 + rng() * 6, palm: 5 + rng() * 4, poplar: 9 + rng() * 6,

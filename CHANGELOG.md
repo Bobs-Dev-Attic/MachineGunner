@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.50.0
+- Hill 112 is a real hill now. The line holds the summit and the attack comes up a long slope from the valley, so the guns look down on it. The three guns are placed for the ground, each at its own height:
+  - **Summit** (centre): the highest, at the edge of a copse of shell-stripped trees.
+  - **Forward Spur** (left): lower and further forward, out on a spur of the hill, with the wire just in front.
+  - **Right Shoulder** (right): at the head of a draw that runs down the slope. The draw is dead ground the other two guns can't see into; men coming up it are hidden until they're close, unless the right gun is manned.
+- Maps can now place their own nests; the other maps keep the usual line.
+
 ## 0.49.18
 - More French voices for the Vichy French attackers: "Charge!" from men as they rush your line (mixed with "Attaque!"), and "Retraite!" when the attack breaks and falls back.
 

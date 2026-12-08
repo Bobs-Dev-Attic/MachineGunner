@@ -114,6 +114,9 @@ export class Station {
   place() {
     const site = this.site, g0 = heightAt(site.x, site.z);
     this.ground = g0;
+    // The map may have moved the nest and turned it (terrain.js copies its sites into ours).
+    this.name = site.name; this.facing = site.facing;
+    this.base.rotation.y = site.facing; this.yawObj.rotation.y = site.facing + (this.yaw || 0);
     // Gun pivot sits 0.45 m in front of the nest centre, along the nest's facing.
     const fx = -Math.sin(site.facing), fz = -Math.cos(site.facing);
     this.mount.set(site.x + fx * 0.45, g0 + 1.02, site.z + fz * 0.45);
