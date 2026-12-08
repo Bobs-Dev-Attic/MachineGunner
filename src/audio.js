@@ -39,7 +39,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   cryFrRetreat: Array.from({ length: 5 }, (_, i) => `cry_frretreat${i + 1}`), // "Retraite!"
   cryIt: Array.from({ length: 5 }, (_, i) => `cry_it${i + 1}`),               // "Attacca!"
   cryItCharge: [...Array.from({ length: 5 }, (_, i) => `cry_itcharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_it${i + 1}`)], // "Avanti!", "Attacca!"
-  cryItRetreat: Array.from({ length: 5 }, (_, i) => `cry_itretreat${i + 1}`) }; // "Ritirata!"
+  cryItRetreat: Array.from({ length: 5 }, (_, i) => `cry_itretreat${i + 1}`), // "Ritirata!"
+  radio: ['radio1', 'radio2', 'radio3'] }; // static and broken traffic on the net
 
 // Which recordings each nationality shouts: German (and the Afrika Korps) "Angriff!",
 // "Angreifen!", "Rückzug!"; Japanese "Kougekida!", "Tettai!" (banzai attacks never fall back);
@@ -639,16 +640,31 @@ export class Audio {
       },
     };
   }
-  /** A radio call: squelch, a second of muffled voice through static, and the click off. */
-  radio() {
+  /** A radio call lasting `dur` seconds: the squelch opening, a stretch of recorded static and
+   *  broken traffic through the set's narrow band, a mumble of voice under it, and the click off.
+   *  `kind` 'bad' (a mayday, a call for help) comes through louder and harsher. */
+  radio(dur = 2, kind = 'info') {
     if (!this.ctx) return;
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.05, loud = kind === 'bad' ? 1.3 : 1;
     this._noise(0.06, { freq: 2400, type: 'bandpass', q: 0.8, gain: 0.22, decay: 0.05 });
-    this._noise(1.1, { freq: 1800, type: 'bandpass', q: 0.6, gain: 0.05, attack: 0.03, decay: 1.05, delay: 0.05 });
-    // Clipped syllables, pitched like a man shouting into a handset.
-    const n = 3 + ((Math.random() * 3) | 0), base = 135 + Math.random() * 40;
-    for (let i = 0; i < n; i++)
-      this._voice(base * (0.9 + Math.random() * 0.25), 0.1 + Math.random() * 0.1, { gain: 0.07, slide: -15, formant: 900 + Math.random() * 600, delay: 0.1 + i * 0.17 });
-    this._noise(0.05, { freq: 3000, type: 'bandpass', q: 1, gain: 0.18, decay: 0.04, delay: 0.2 + n * 0.17 });
+    const set = this.samples.radio;
+    if (set) {
+      const buf = set[(Math.random() * set.length) | 0], len = Math.min(dur, buf.duration - 0.2);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.96 + Math.random() * 0.08;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.55;
+      const g = ctx.createGain(), v = 0.3 * loud;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.04);
+      g.gain.setValueAtTime(v, t0 + len - 0.08); g.gain.linearRampToValueAtTime(0, t0 + len);
+      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(t0, Math.random() * Math.max(0, buf.duration - len - 0.1), len + 0.05);
+    } else this._noise(dur, { freq: 1800, type: 'bandpass', q: 0.6, gain: 0.05, attack: 0.03, decay: dur - 0.05, delay: 0.05 });
+    // Clipped syllables, pitched like a man shouting into a handset, through the whole call.
+    const n = Math.max(3, Math.round(dur / 0.22)), base = (kind === 'bad' ? 165 : 135) + Math.random() * 40;
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < 0.18) continue; // a breath, or a word lost in the static
+      this._voice(base * (0.9 + Math.random() * 0.25), 0.08 + Math.random() * 0.1, { gain: (set ? 0.035 : 0.07) * loud, slide: -15, formant: 900 + Math.random() * 600, delay: 0.1 + i * (dur - 0.3) / n });
+    }
+    this._noise(0.05, { freq: 3000, type: 'bandpass', q: 1, gain: 0.18, decay: 0.04, delay: 0.05 + dur });
   }
   // ---- weather, flares, mortars
   thunder(delay = 2) {

@@ -340,6 +340,10 @@ the sounds are made with WebAudio.
   when they change belts, run dry, are pinned down, have wounded or have the enemy at their
   wire. Each gun has three spare belts a wave; one that runs dry is silent until an
   ammunition runner gets through.
+  Headquarters warns of each attack as it forms up, and of tanks and aircraft coming. It gives
+  orders and news in the lulls, and orders the gap closed when a gun is lost. Pilots call mayday
+  in the dogfights overhead, and other companies' traffic comes over the net. Every call comes
+  through recorded static.
 - **Trees** follow the campaign and season: oak, maple, poplar, birch, pine, fir, cypress,
   olive, umbrella pine, acacia and palm, each grown with its own limbs and crown. Broadleaf
   trees are bare in winter and turn in autumn; trees sway, shudder when hit and drop leaves.
@@ -376,7 +380,7 @@ the sounds are made with WebAudio.
 - **Time of day**: day, dawn, dusk or night. A low dawn or dusk sun stands in front of you
   and its glare (bloom and lens ghosts) washes out the view when you aim toward it, worst
   through the sights. Night brings the moon and stars.
-- **Sky**: a gradient sky, low-poly clouds after the cloud atlas (cumulus, stratocumulus and stratus, scud, cumulonimbus with anvils and rain curtains, altocumulus and lenticular, cirrus and cirrocumulus) mixed at random for the weather and drifting downwind on a steady wind, ground mist
+- **Sky**: a gradient sky, low-poly clouds after the cloud atlas (cumulus, stratocumulus and stratus, scud, cumulonimbus with anvils, cap clouds and rain curtains, altocumulus with trailing virga, lenticular, cirrus and cirrocumulus) mixed at random for the weather and drifting downwind on a steady wind, ground mist
   at dawn and in fog.
 - **Water**: a brook winds across the fields, a frozen creek through the forest, a canal
   through the town, and rain fills shell holes. Men and dogs wade slowly; rounds and shells
@@ -588,7 +592,7 @@ also deletes saved progress.
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
-| `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
+| `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help), warnings and orders from higher up, maydays, other units' traffic |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`) and how they're built (`NEST`: horseshoe, ring, deep, hasty, pit, wall; per map, per mission or per site), landforms (`features`: ridges, terraces, gullies), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |

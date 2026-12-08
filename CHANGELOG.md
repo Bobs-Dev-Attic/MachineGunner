@@ -4,6 +4,29 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.57.0
+- The radio comes through recorded static and broken traffic (three recordings), filtered
+  through the set's narrow band. Each call lasts as long as its message, and maydays and calls
+  for help come through louder.
+- More traffic on the net:
+  - **Warnings:** headquarters warns of each attack as it forms up, says how many tanks are
+    coming, and warns of enemy aircraft.
+  - **Orders and news:** in the lulls between attacks, headquarters gives orders (hold at all
+    costs, conserve ammunition, stretcher bearers coming up) and news of the companies on your
+    flanks.
+  - **Lost guns:** when a nest is overrun, headquarters orders the gap closed.
+  - **Aircraft:** in the dogfights overhead, our pilots call mayday when they are shot down,
+    or call out when they get one. Stricken bombers call as their crews bail out.
+  - **Other units:** now and then you overhear other companies calling for fire missions,
+    support and stretcher bearers.
+  - Call signs follow your army: Battalion and Able Company, Brigade and A Company, or Regiment
+    and 1st Company.
+- New clouds:
+  - **Cap cloud (pileus):** a smooth cap over some towering heaps and storm towers.
+  - **Virga:** grey streaks of rain trailing beneath mid-level cloud and drying up before they
+    reach the ground. Likeliest on a day turning wet, and in the desert heat.
+- Fixed: the grey rain curtain under storm towers never showed in 0.56.0.
+
 ## 0.56.0
 - Storm towers are much easier to see. They are taller and broader, with tops lit like real
   thunderheads, so they show up against a dark storm sky. The overcast breaks open toward them on

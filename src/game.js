@@ -665,6 +665,7 @@ export class Game {
     this.officerPending = this.wave >= 2;
     const cond = this.weather.label();
     this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
+    this.radio.wave(this, D, tanks);
     if (spec.note) this.notify(spec.note, 'info');
     else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
     if (spec.supply) this.supplyDrop(spec.supply);
@@ -2126,6 +2127,7 @@ export class Game {
     st.overrun = true;
     this.hud.banner(`${st.name} OVERRUN!`, 2.5);
     this.notify('Enemy flanking along the line', 'bad');
+    this.radio.overrun(st);
     for (const e of this.enemies) if (e.alive && e.target === st) e.target = this.pickStation(e.pos);
   }
 
@@ -2474,6 +2476,7 @@ export class Game {
     this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
     // Stragglers still out there: the next wave isn't far behind them.
     if (early) this.breakTimer = Math.min(this.breakTimer, 6);
+    this.radio.lull(this);
     if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
     this.pickConditions(this.wave + 1);
     // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.

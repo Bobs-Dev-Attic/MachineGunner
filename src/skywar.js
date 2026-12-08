@@ -159,6 +159,7 @@ export class SkyWar {
       const p = f.planes[(Math.random() * f.planes.length) | 0];
       p.down = true; p.vel.multiplyScalar(0.7); p.vel.y = Math.min(p.vel.y, -4);
       this.burst(p.m.position.clone());
+      g.radio?.planeDown(false);
     }
     // Then they scatter and are gone.
     if (f.t > f.life) {
@@ -247,6 +248,7 @@ export class SkyWar {
           const p = live[(Math.random() * live.length) | 0];
           p.down = true; p.vel.copy(f.dir).multiplyScalar(f.speed * 0.8); p.vel.y = -1;
           this.burst(p.m.position.clone());
+          g.radio?.planeDown(true);
         }
       }
     }

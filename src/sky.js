@@ -122,6 +122,30 @@ export class Sky {
       if (i < 6) { const s = 0.7 + r() * 0.3; g.scale(s * 1.3, s * 0.7, s); g.translate((i / 5 - 0.5) * 2.8, 0, (r() - 0.5) * 0.8); }
       else { const t = (i - 6) / 7, s = 0.75 - t * 0.3 + r() * 0.15; g.scale(s, s * 0.9, s); g.translate((r() - 0.5) * 1.5 * (1 - t * 0.5), 0.5 + t * 2.2, (r() - 0.5) * 0.7); }
     }), 0.55, 1.06, 0.22);
+    // Pileus: a smooth cap cloud draped just over a fast-rising crown, a little apart from it.
+    const pileus = (g0, y, w) => {
+      const cap = new THREE.IcosahedronGeometry(1, 2); cap.scale(w, 0.12, w * 0.85); cap.translate(0.1, y, 0);
+      const C = new Float32Array(cap.attributes.position.count * 3).fill(1.08);
+      cap.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      return mergeGeometries([g0, cap]);
+    };
+    const virga = () => { // a fringe of thin streaks, slanting back as they fall
+      const parts = [], r = mulberry32(91);
+      for (let i = 0; i < 22; i++) {
+        const g = new THREE.PlaneGeometry(0.1 + r() * 0.12, 1, 1, 6);
+        const P = g.attributes.position, A = new Float32Array(P.count * 4);
+        const len = 0.5 + r() * 0.5, x0 = (r() - 0.5) * 1.7, z0 = (r() - 0.5) * 1.2;
+        for (let k = 0; k < P.count; k++) {
+          const t = 0.5 - P.getY(k); // 0 at the cloud base, 1 at the foot
+          P.setXYZ(k, x0 + P.getX(k) * (1 - t * 0.5) - t * t * 0.55 * len, -t * len, z0);
+          A.set([0.74, 0.75, 0.8, 0.8 * (1 - t) * (1 - t)], k * 4);
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(A, 4));
+        g.rotateY((r() - 0.5) * 1.2);
+        parts.push(g);
+      }
+      return mergeGeometries(parts);
+    };
     const fractus = (seed) => shade(puffs(seed, 7, (g, i, n, r) => { // torn, wispy rags
       const s = 0.25 + r() * 0.35;
       g.scale(s * (1.5 + r()), s * 0.45, s * 0.8); g.rotateY(r() * 3);
@@ -183,10 +207,10 @@ export class Sky {
     // kind: shapes, how many of each, height band, size ranges (x along the wind), drift speed (times
     // the wind), shade (x the cloud colour), opacity, and how far the shape may turn off the wind.
     const KINDS = this.KINDS = {
-      cumulus: { geos: [heap(3), heap(11), congestus(13), fractus(17)], n: 16, y: [80, 120], sx: [16, 34], sy: [9, 15], sz: [11, 22], speed: 2.2, shade: 1, op: 0.94, turn: 0.7 },
+      cumulus: { geos: [heap(3), heap(11), congestus(13), fractus(17), pileus(congestus(19), 4.0, 1.15)], n: 13, y: [80, 120], sx: [16, 34], sy: [9, 15], sz: [11, 22], speed: 2.2, shade: 1, op: 0.94, turn: 0.7 },
       strato: { geos: [sheet(21), sheet(29), stratus(33)], n: 10, y: [62, 82], sx: [26, 40], sy: [6, 10], sz: [20, 30], speed: 1.8, shade: 0.82, op: 0.95, turn: 0.4 },
       scud: { geos: [fractus(37), fractus(39)], n: 9, y: [40, 54], sx: [12, 22], sy: [5, 8], sz: [8, 14], speed: 3.2, shade: 0.62, op: 0.85, turn: 0.4 },
-      tower: { geos: [tower(41, true), tower(47, false), tower(43, true)], n: 1, y: [32, 40], sx: [24, 30], sy: [17, 20], sz: [22, 27], speed: 0.08, shade: 1, op: 1, turn: 0.15, far: true },
+      tower: { geos: [tower(41, true), pileus(tower(47, false), 6.25, 1.6), tower(43, true)], n: 1, y: [32, 40], sx: [24, 30], sy: [17, 20], sz: [22, 27], speed: 0.08, shade: 1, op: 1, turn: 0.15, far: true },
       alto: { geos: [rows(51), rows(57), bands(53), lens(59)], n: 6, y: [128, 148], sx: [34, 52], sy: [6, 9], sz: [28, 42], speed: 3, shade: 1.02, op: 0.74, turn: 0.3 },
       cirrus: { geos: [streaks(61), streaks(67), hooks(63), grains(69)], n: 7, y: [165, 210], sx: [70, 130], sy: [6, 8], sz: [26, 40], speed: 4.5, shade: 1.12, op: 0.4, turn: 0.15 },
     };
@@ -203,15 +227,21 @@ export class Sky {
         if (K.far) { x = ((i + 0.5) / (K.n * K.geos.length) - 0.5) * 260 + (cr() - 0.5) * 30; z = -225 + cr() * 50; }
         // Towers come out middle first and grow into one storm mass (see plan()).
         const order = K.far ? [0.6, 0.05, 0.35][i % 3] : cr();
-        this.clouds.push({ kind, mesh: i % K.geos.length, x, z, y: R(K.y), sx: R(K.sx), sy: R(K.sy), sz: R(K.sz), rot: (cr() - 0.5) * 2 * K.turn, order });
+        this.clouds.push({ kind, mesh: i % K.geos.length, x, z, y: R(K.y), sx: R(K.sx), sy: R(K.sy), sz: R(K.sz), rot: (cr() - 0.5) * 2 * K.turn, order, streak: cr(), fall: 45 + cr() * 35 });
       }
     }
     // The rain curtains under the towers.
     this.curtainMat = mkMat(); this.curtainMat.depthWrite = false;
     this.curtain = new THREE.InstancedMesh(curtain(), this.curtainMat, KINDS.tower.n * KINDS.tower.geos.length);
-    this.curtain.frustumCulled = false; this.curtain.renderOrder = -9.5; // under the tower body, never over it scene.add(this.curtain); this.cloudMeshes.push(this.curtain);
+    // Drawn before the tower body, so the body always covers it.
+    this.curtain.frustumCulled = false; this.curtain.renderOrder = -9.5; scene.add(this.curtain); this.cloudMeshes.push(this.curtain);
+    // Virga: grey streaks of rain or snow hanging from mid-level cloud and drying up before they
+    // reach the ground. They fade out downward (vertex alpha) and trail back as they fall.
+    this.virgaMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.5, fog: false, depthWrite: false, side: THREE.DoubleSide, emissive: 0x404448 });
+    this.virga = new THREE.InstancedMesh(virga(), this.virgaMat, KINDS.alto.n * KINDS.alto.geos.length);
+    this.virga.frustumCulled = false; this.virga.renderOrder = -8.5; scene.add(this.virga); this.cloudMeshes.push(this.virga);
     // Shares of each kind out now and wanted (plan), and how thick the low cloud is.
-    const none = () => ({ cumulus: 0.4, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, thick: 1 });
+    const none = () => ({ cumulus: 0.4, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, virga: 0, thick: 1 });
     this.mix = none(); this.mixT = none();
 
     // Ground mist: low, wide banks drifting across no-man's land.
@@ -244,7 +274,7 @@ export class Sky {
    */
   plan(kind, instant) {
     const r = Math.random, pick = (p, lo, hi) => (r() < p ? lo + r() * (hi - lo) : 0);
-    const m = { cumulus: 0, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, thick: 0.6 + r() * 0.8 };
+    const m = { cumulus: 0, strato: 0, scud: 0, tower: 0, alto: 0, cirrus: 0, virga: 0, thick: 0.6 + r() * 0.8 };
     switch (kind) {
       case 'rain': Object.assign(m, { strato: 0.75 + r() * 0.25, scud: 0.3 + r() * 0.5, cumulus: pick(0.6, 0.2, 0.6), tower: pick(0.35, 0.25, 0.5) }); break;
       case 'storm': Object.assign(m, { strato: 0.8 + r() * 0.2, scud: 0.5 + r() * 0.5, tower: 0.45 + r() * 0.4, cumulus: pick(0.5, 0.2, 0.5), thick: 1.2 + r() * 0.2 }); break;
@@ -256,6 +286,10 @@ export class Sky {
       default: // clear: anything from a bare blue sky to a sky full of fair-weather heaps
         Object.assign(m, { cumulus: 0.05 + r() * 0.85, cirrus: pick(0.65, 0.25, 1), alto: pick(0.35, 0.3, 0.8), tower: pick(0.15, 0.15, 0.35), strato: pick(0.12, 0.1, 0.35) });
     }
+    // Mid-level cloud trailing streaks that never reach the ground: likeliest on a day that is
+    // turning wet, and in the dry heat where the rain evaporates on the way down.
+    if (m.alto > 0) m.virga = r() < ({ clear: 0.3, wind: 0.4, snow: 0.6, sandstorm: 0.8 }[kind] ?? 0.4) ? 0.3 + r() * 0.6 : 0;
+    if (kind === 'sandstorm' && r() < 0.5) Object.assign(m, { alto: 0.3 + r() * 0.4, virga: 0.5 + r() * 0.4 });
     Object.assign(this.mixT, m);
     if (instant) Object.assign(this.mix, m);
     // The storm stands somewhere new each battle; its cells overlap into one mass, so no slivers
@@ -303,6 +337,8 @@ export class Sky {
     }
     this.curtainMat.color.copy(_c).multiplyScalar(0.82); this.curtainMat.emissive.copy(this.curtainMat.color).multiplyScalar(0.35);
     this.curtainMat.opacity = 0.26 * s.cloudVis * (1 - s.night * 0.45);
+    this.virgaMat.color.copy(_c).multiplyScalar(0.9); this.virgaMat.emissive.copy(this.virgaMat.color).multiplyScalar(0.3 + s.night * 0.5);
+    this.virgaMat.opacity = 0.75 * s.cloudVis * (1 - s.night * 0.45) * Math.min(1, this.mix.alto * 3);
     const heading = Math.atan2(s.wind.z, s.wind.x), ws = Math.hypot(s.wind.x, s.wind.z);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const counts = new Map();
@@ -328,6 +364,10 @@ export class Sky {
       m4.compose(p.set(c.x, c.y - (c.kind === 'cumulus' ? cover * 12 : 0), c.z), q, sc.set(c.sx * big, c.sy * big * thick, c.sz * big));
       const mesh = K.meshes[c.mesh], n = counts.get(mesh) || 0;
       mesh.setMatrixAt(n, m4); counts.set(mesh, n + 1);
+      if (c.kind === 'alto' && c.streak < mix.virga && c.mesh !== 3) { // virga (not under the smooth lenses)
+        m4.compose(p.set(c.x, c.y - c.sy * 0.35, c.z), q, sc.set(c.sx * 0.55, c.fall, c.sz * 0.5));
+        const k = counts.get(this.virga) || 0; this.virga.setMatrixAt(k, m4); counts.set(this.virga, k + 1);
+      }
       if (c.kind === 'tower') { // its rain curtain, from the base to the ground
         m4.compose(p.set(c.x + c.sx * 0.3, c.y, c.z), q, sc.set(c.sx * 0.8, c.y + 2, c.sz * 0.7));
         const k = counts.get(this.curtain) || 0; this.curtain.setMatrixAt(k, m4); counts.set(this.curtain, k + 1);
