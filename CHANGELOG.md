@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.17
+- French voices for the Vichy French attackers in the Syria campaign missions: "Attaque!" from an officer as each wave goes in, and from men as they charge your line.
+
 ## 0.49.16
 - Italian voices for the attackers in the Italian campaign missions: "Attacca!" from an officer as each wave goes in, "Avanti!" and "Attacca!" from men as they charge your line, and "Ritirata!" when the attack breaks and falls back.
 - "Banzai!": Japanese men now shout it as they charge your line, mixed with "Kougekida!".
