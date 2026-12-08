@@ -22,6 +22,9 @@ the sounds are made with WebAudio.
   the screen has a small heat bar for its gun, blinking red when it has overheated. The
   weather matters: barrels cool off faster in rain and faster still in snow, while in the
   desert they heat up faster and cool more slowly.
+- **Sound**: your gun is a real recording, round by round, with the report rolling away when
+  you stop; the rest of the game's sounds are synthesized. Machine-gun recording: BBC Sound
+  Effects archive.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.
@@ -573,6 +576,7 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
+| `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away), loaded by `src/audio.js`; sources in `CREDITS.txt` |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help) |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |

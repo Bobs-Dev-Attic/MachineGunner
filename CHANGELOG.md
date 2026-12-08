@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.48.1
+- Your gun now sounds like a real machine gun: each round is a recorded shot (one of five takes, varied a little in pitch and level), and when you let go of the trigger the report rolls away across the field. The other nests' guns use the same recording, quieter and duller the further off they are. The recording is from the BBC Sound Effects archive. If it can't load, the old synthesized sound plays.
+
 ## 0.48.0
 - Pacific. A new historical campaign: Alligator Creek, Edson's Ridge and Henderson Field on Guadalcanal in 1942, and Off Okinawa in 1945. Two new maps, also playable in Endless and Arcade:
   - **Pacific Island**: palms and jungle in front, the line on a ridge above the beach, the fleet offshore. The attackers wear Japanese tropical kit, and their banzai attacks in the campaign never fall back.

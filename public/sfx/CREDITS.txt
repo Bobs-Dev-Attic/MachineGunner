@@ -1,0 +1,2 @@
+mg_shot1-5.wav, mg_tail.wav: cut from a machine-gun burst in the BBC Sound Effects archive
+(sound-effects.bbcrewind.co.uk), (c) BBC. Used under the BBC's RemArc licence.

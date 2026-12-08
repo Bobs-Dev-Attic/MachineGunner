@@ -1,6 +1,35 @@
-// All sounds synthesised with WebAudio: no asset files needed.
+// Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
+// loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
+const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'] };
+
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; }
+  /** Fetch and decode the recordings, each set as it arrives. */
+  loadSamples() {
+    for (const [key, names] of Object.entries(SAMPLES)) {
+      Promise.all(names.map((n) => fetch(`sfx/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+        .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))))
+        .then((bufs) => { this.samples[key] = bufs; })
+        .catch(() => { /* no recording: keep the synthesised sound */ });
+    }
+  }
+  /** Play a recording: a random take from the set, varied a little in pitch and level. */
+  _sample(key, { gain = 1, pan = 0, delay = 0, rate = 1, lowpass = 0 } = {}) {
+    const set = this.samples[key];
+    if (!this.ctx || !set) return null;
+    const t = this.ctx.currentTime + delay;
+    const src = this.ctx.createBufferSource();
+    src.buffer = set[(Math.random() * set.length) | 0];
+    src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+    const g = this.ctx.createGain(); g.gain.value = gain * (0.9 + Math.random() * 0.2);
+    let node = src;
+    if (lowpass) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; node.connect(f); node = f; }
+    node.connect(g); node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this.master);
+    src.start(t);
+    return src;
+  }
   /** Master volume 0..1 (options page). */
   setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume; }
   init() {
@@ -15,6 +44,7 @@ export class Audio {
     this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.loadSamples();
   }
   _noise(dur, { freq = 1000, q = 1, type = 'lowpass', gain = 1, attack = 0.002, decay = dur, pan = 0, delay = 0 } = {}) {
     if (!this.ctx) return;
@@ -181,6 +211,18 @@ export class Audio {
     }
   }
   mgShot() {
+    if (this.samples.mg) {
+      // The recorded gun: one round, a touch of low thump under it to carry the body of the
+      // burst between rounds, and the report rolling away once the burst ends (it is queued a
+      // little after each round, and the next round cancels it).
+      this._sample('mg', { gain: 0.85 });
+      this._noise(0.16, { freq: 300, gain: 0.25, decay: 0.14 });
+      if (this.samples.mgTail) {
+        if (this.tail) { try { this.tail.stop(); } catch { /* already finished */ } }
+        this.tail = this._sample('mgTail', { gain: 0.9, delay: 0.085 });
+      }
+      return;
+    }
     this._noise(0.12, { freq: 2200 + Math.random() * 600, gain: 0.55, decay: 0.09 });
     this._noise(0.25, { freq: 380, gain: 0.7, decay: 0.2 });
     this._tone(110, 0.08, { type: 'square', gain: 0.12, slide: -60 });
@@ -229,6 +271,12 @@ export class Audio {
   mgDistant(dist, pan) {
     const v = Math.max(0.05, 0.42 - dist / 120);
     const delay = dist / 340;
+    if (this.samples.mg) {
+      // The same gun further off: quieter, duller and later the further away.
+      this._sample('mg', { gain: v * 1.3, pan, delay, lowpass: Math.max(900, 5000 - dist * 45) });
+      this._noise(0.22, { freq: 300, gain: v * 0.6, decay: 0.18, pan, delay });
+      return;
+    }
     this._noise(0.1, { freq: 1700 + Math.random() * 400, gain: v * 0.6, decay: 0.08, pan, delay });
     this._noise(0.22, { freq: 300, gain: v, decay: 0.18, pan, delay });
   }
