@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.5
+- All the recorded sounds are now MP3s instead of WAVs: 1.5 MB instead of 6.3 MB, so the app is smaller and the sounds load faster. They sound the same. The game trims off any silence the decoder leaves at either end, so shots still start on time and the battle loop has no gap.
+
 ## 0.49.4
 - Rounds passing close by now whizz with a recorded sound (ten takes).
 - More of the battle around you: rifles crack away in ones and twos somewhere off to the sides, and every so often a firefight flares up farther along the line. There is more of it while an attack is on, it is muffled by distance, and it is fainter at sea.

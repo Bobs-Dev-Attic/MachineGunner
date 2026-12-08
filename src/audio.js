@@ -1,4 +1,4 @@
-// Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
+// Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx, MP3s,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
 const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'],
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
@@ -20,11 +20,24 @@ export class Audio {
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) {
-      Promise.all(names.map((n) => fetch(`sfx/${n}.wav`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
-        .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))))
+      Promise.all(names.map((n) => fetch(`sfx/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+        .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
+        .then((buf) => this._trim(buf))))
         .then((bufs) => { this.samples[key] = bufs; })
         .catch(() => { /* no recording: keep the synthesised sound */ });
     }
+  }
+  /** The recordings are MP3s, and an MP3 decoder may leave a few ms of silence at either end
+   *  (the encoder's padding): cut it off, so shots start on time and the battle loop has no gap. */
+  _trim(buf) {
+    const d = buf.getChannelData(0), n = d.length, max = Math.floor(buf.sampleRate * 0.08), q = 0.0008;
+    let a = 0, b = n;
+    while (a < max && a < n - 1 && Math.abs(d[a]) < q) a++;
+    while (n - b < max && b > a + 1 && Math.abs(d[b - 1]) < q) b--;
+    if (a === 0 && b === n) return buf;
+    const out = this.ctx.createBuffer(buf.numberOfChannels, b - a, buf.sampleRate);
+    for (let c = 0; c < buf.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, b));
+    return out;
   }
   /** Play a recording: a random take from the set, varied a little in pitch and level. */
   _sample(key, { gain = 1, pan = 0, delay = 0, rate = 1, lowpass = 0 } = {}) {
