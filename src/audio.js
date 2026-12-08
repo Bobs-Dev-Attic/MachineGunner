@@ -19,7 +19,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   ricochet: Array.from({ length: 11 }, (_, i) => `ricochet${i + 1}`),
   // The belt change, cut to fit the two reload times: with a loader (~1.8 s) and alone (~3 s).
   reloadFast: Array.from({ length: 5 }, (_, i) => `mgreload_fast${i + 1}`),
-  reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`) };
+  reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`),
+  planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -463,9 +464,41 @@ export class Audio {
    * Continuous engine voice. kind: 'jeep' | 'tank' | 'plane'. Returns a handle:
    * set(volume 0..1, pan, rate multiplier), stop().
    */
-  engine(kind) {
+  engine(kind, recorded = true) {
     if (!this.ctx) return { set() {}, stop() {} };
     const ctx = this.ctx;
+    // Aircraft: a recorded engine (one of five) looped; the caller still moves its loudness,
+    // direction and pitch as it comes over.
+    if (kind === 'plane' && recorded && this.samples.planeLoop) {
+      const set = this.samples.planeLoop;
+      const src = ctx.createBufferSource(); src.buffer = set[(Math.random() * set.length) | 0]; src.loop = true;
+      const r0 = 0.94 + Math.random() * 0.12;
+      src.playbackRate.value = r0;
+      const out = ctx.createGain(); out.gain.value = 0;
+      src.connect(out);
+      let node = out, panner = null;
+      if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); out.connect(panner); node = panner; }
+      node.connect(this.master);
+      src.start(ctx.currentTime, Math.random() * src.buffer.duration);
+      let stopped = false;
+      return {
+        set(vol, pan = 0, rate = 1) {
+          if (stopped) return;
+          const now = ctx.currentTime;
+          out.gain.setTargetAtTime(Math.max(0, vol) * 0.55, now, 0.08);
+          // `rate` was made for the synthesized engine: ease it for a recording (a deep bomber
+          // drone at 0.42 plays at ~0.6, a diving fighter's Doppler stays).
+          src.playbackRate.setTargetAtTime(r0 * Math.min(1.5, Math.max(0.55, Math.pow(rate, 0.6))), now, 0.1);
+          if (panner) panner.pan.setTargetAtTime(pan, now, 0.1);
+        },
+        stop() {
+          if (stopped) return; stopped = true;
+          const now = ctx.currentTime;
+          out.gain.setTargetAtTime(0, now, 0.15);
+          src.stop(now + 0.8);
+        },
+      };
+    }
     const base = kind === 'tank' ? 34 : kind === 'plane' ? 92 : 62;
     const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = base;
     const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = base * 0.5;

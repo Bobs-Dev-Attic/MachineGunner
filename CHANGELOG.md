@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.8
+- Aircraft engines are recorded: fighters, Stukas, kamikazes, our fighter-bombers, the transports dropping paratroopers and the bomber formations overhead use one of five recorded engines. The engine swells and fades with distance, pans across as the plane comes over, and drops in pitch as it passes. Bombers drone deeper. Gliders still only whistle through the air.
+
 ## 0.49.7
 - Enemy machine guns, submachine guns and strafing fighters now use the recorded machine gun. It is louder and sharper than our own guns at the same range, so it sounds aimed at you. Submachine guns are pitched up and lighter. Enemy submachine-gun bursts used to sound like rifle shots.
 - Rounds striking the ground and your sandbags now use 32 recorded impacts, and rounds glancing off rock, steel and tanks use 11 recorded ricochets. Enemy rounds hitting your parapet thud next to you, with the odd ricochet among them.

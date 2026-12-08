@@ -121,7 +121,7 @@ export class Glider {
     this.roll = 0; this.pitch = 0; this.yawOff = 0; this.drift = 0;
     this.smokeT = 0; this.unloadT = 0; this.hitMeshes = [];
     this.build();
-    this.rush = game.audio.engine('plane');
+    this.rush = game.audio.engine('plane', false);   // no engine: the synthesized rush of air
   }
 
   part(mesh, name) { mesh.userData.vehicle = this; mesh.userData.vpart = name; this.hitMeshes.push(mesh); return mesh; }
