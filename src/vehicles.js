@@ -845,7 +845,7 @@ export class FlameTank extends Tank {
     while (this.sprayAcc >= 1) { this.sprayAcc--; g.particles.flameJet(_v2, _v, 34); }
     if (Math.random() < dt * 30) g.particles.flame.spawn(_v2, { x: (Math.random() - 0.5) * 1.5, y: 1 + Math.random(), z: (Math.random() - 0.5) * 1.5 }, 0.25, 0xffb050, 0.3);
     this.sndT -= dt;
-    if (this.sndT <= 0) { this.sndT = 0.12; g.audio.flame(Math.max(5, st.aimPos.distanceTo(g.playerPos) * 0.6 + 6)); }
+    if (this.sndT <= 0) { this.sndT = 0.12; g.audio.flame(Math.max(5, st.aimPos.distanceTo(g.playerPos) * 0.6 + 6), g.panOf(this.pos)); }
     // The nest's own glow, and its light on the ground round the tank at night.
     if (st.isPlayer) g.flameGlow = Math.max(g.flameGlow, 0.9);
     g.booms.sky = Math.min(1, g.booms.sky + dt * g.nightDark() * 0.25);

@@ -33,6 +33,13 @@ export class FarBattle {
       this.fightT = g.inBreak ? rnd(40, 80) : rnd(18, 40);
       au.firefight(rnd(250, 500) / far, (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 0.95));
     }
+    // The crackle of the nearest fire, if anything is burning close enough to hear.
+    if ((this.fireT = (this.fireT || 0) - dt) <= 0) {
+      this.fireT = 0.4;
+      let best = null, bd = 45;
+      for (const f of g.fires) { if (f.kind && f.kind !== 'fire') continue; const d = Math.hypot(f.pos.x - g.playerPos.x, f.pos.z - g.playerPos.z) / Math.max(0.5, f.scale || 1); if (d < bd) { bd = d; best = f; } }
+      if (best) au.fire(Math.pow(1 - bd / 45, 1.5), g.panOf(best.pos), bd);
+    }
     // A man yelling somewhere out on the field while the attack is on.
     if (!g.inBreak && (this.yellT -= dt) <= 0) {
       this.yellT = rnd(7, 18);
@@ -46,6 +53,6 @@ export class FarBattle {
   }
 
   /** Quiet it when the game is paused, over or left. */
-  silence() { if (this.bed && !this.quiet) { this.bed.set(0); this.quiet = true; } }
+  silence() { this.game.audio.hushLoops?.(); if (this.bed && !this.quiet) { this.bed.set(0); this.quiet = true; } }
   reset() { this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); this.shotT = rnd(2, 6); this.fightT = rnd(20, 40); }
 }

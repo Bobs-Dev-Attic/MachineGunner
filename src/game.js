@@ -2210,7 +2210,7 @@ export class Game {
     e.flameAcc += dt * 55;
     while (e.flameAcc >= 1) { e.flameAcc--; this.particles.flameJet(_v2, target); }
     e.flameSnd -= dt;
-    if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(e.pos.distanceTo(this.playerPos)); }
+    if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(e.pos.distanceTo(this.playerPos), this.panOf(e.pos)); }
     if (st.isPlayer) this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25);
     if (dist < e.flameRange + 1) {
       e.burnAcc += dt * 20 * THREE.MathUtils.clamp(1.3 - dist / 18, 0.3, 1);

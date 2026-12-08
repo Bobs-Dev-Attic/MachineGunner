@@ -25,7 +25,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`),
   // Falling whistles, each cut to end the instant the bomb or shell lands.
   fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
-  mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`) };
+  mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`),
+  flameLoop: ['flame_loop1', 'flame_loop2', 'flame_loop3'], fireLoop: ['fire_loop'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -384,11 +385,47 @@ export class Audio {
     this._noise(0.1, { freq: 1800, type: 'bandpass', q: 3, gain: 0.4, decay: 0.08, delay: 1.4 });
     this._noise(0.1, { freq: 3000, type: 'bandpass', q: 3, gain: 0.4, decay: 0.08, delay: 2.2 });
   }
-  flame(dist) {
+  /** A recorded loop that only sounds while it is kept fed: `bump(v, pan)` raises it, and it
+   *  dies away on its own a moment after the last bump. Started when its recording loads. */
+  _fedLoop(key, k, hold = 0.22) {
+    const ctx = this.ctx, au = this;
+    const g = ctx.createGain(); g.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8000; lp.connect(g);
+    let node = g, panner = null;
+    if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); g.connect(panner); node = panner; }
+    node.connect(this.master);
+    let src = null;
+    return {
+      bump(v, pan = 0, dist = 0) {
+        if (!src) {
+          const set = au.samples[key]; if (!set) return false;
+          src = ctx.createBufferSource(); src.buffer = set[(Math.random() * set.length) | 0]; src.loop = true;
+          src.connect(lp); src.start(0, Math.random() * src.buffer.duration);
+        }
+        const now = ctx.currentTime;
+        g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(v * k, now, 0.04);
+        g.gain.setTargetAtTime(0, now + hold, 0.12);
+        lp.frequency.setTargetAtTime(Math.max(900, 10000 - dist * 90), now, 0.1);
+        if (panner) panner.pan.setTargetAtTime(pan, now, 0.1);
+        return true;
+      },
+      off() { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.1); },
+    };
+  }
+  /** A flamethrower spraying `dist` m off: the recorded roar, kept going while it sprays. */
+  flame(dist, pan = 0) {
     const v = Math.max(0.04, 0.4 - dist / 60);
+    if (this.ctx && (this.flameSnd ||= this._fedLoop('flameLoop', 1.6)).bump(Math.max(0.05, 0.75 - dist / 90), pan, dist)) return;
     this._noise(0.22, { freq: 420 + Math.random() * 200, gain: v, attack: 0.03, decay: 0.2 });
     this._noise(0.18, { freq: 2600, type: 'bandpass', q: 0.8, gain: v * 0.25, attack: 0.02, decay: 0.15 });
   }
+  /** Something burning `dist` m off (the nearest fire): the recorded crackle, fed while it burns. */
+  fire(v, pan = 0, dist = 0) {
+    if (!this.ctx) return;
+    (this.fireSnd ||= this._fedLoop('fireLoop', 0.7, 0.6)).bump(v, pan, dist);
+  }
+  /** Quiet the loops that are fed (pause / menu). */
+  hushLoops() { this.flameSnd?.off(); this.fireSnd?.off(); }
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
   hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
   whistleBlow() { this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }

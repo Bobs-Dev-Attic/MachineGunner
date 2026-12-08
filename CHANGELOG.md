@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.12
+- Flamethrowers roar with a recorded flame sound, enemy flamethrower men and flame tanks alike. It swells while they spray, dies away when they stop, comes from their direction and is muffled with distance.
+- Fires crackle: anything burning near you (wrecks, flame patches, burning bodies) can be heard, louder the closer and bigger the fire.
+
 ## 0.49.11
 - Falling bombs, mortar bombs and shells whistle down with seven recorded whistles. Each is timed to end the instant it lands, so the whistle runs straight into the blast. When there isn't time for the whole whistle, you hear its last part. Louder and sharper the closer it's coming down.
 - Mortars launching, both the enemy's teams and our own pits, use seven recorded launches.
