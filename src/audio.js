@@ -20,7 +20,8 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   // The belt change, cut to fit the two reload times: with a loader (~1.8 s) and alone (~3 s).
   reloadFast: Array.from({ length: 5 }, (_, i) => `mgreload_fast${i + 1}`),
   reloadSlow: Array.from({ length: 5 }, (_, i) => `mgreload_slow${i + 1}`),
-  planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`) };
+  planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
+  tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`) };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -467,15 +468,17 @@ export class Audio {
   engine(kind, recorded = true) {
     if (!this.ctx) return { set() {}, stop() {} };
     const ctx = this.ctx;
-    // Aircraft: a recorded engine (one of five) looped; the caller still moves its loudness,
-    // direction and pitch as it comes over.
-    if (kind === 'plane' && recorded && this.samples.planeLoop) {
-      const set = this.samples.planeLoop;
+    // Aircraft and tanks: a recorded engine (one of five) looped; the caller still moves its
+    // loudness, direction and pitch as it comes over or grinds forward. Duller the farther off.
+    const loop = kind === 'plane' ? this.samples.planeLoop : kind === 'tank' ? this.samples.tankLoop : null;
+    if (recorded && loop) {
+      const set = loop, k = kind === 'plane' ? 0.55 : 0.6;
       const src = ctx.createBufferSource(); src.buffer = set[(Math.random() * set.length) | 0]; src.loop = true;
       const r0 = 0.94 + Math.random() * 0.12;
       src.playbackRate.value = r0;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000;
       const out = ctx.createGain(); out.gain.value = 0;
-      src.connect(out);
+      src.connect(lp); lp.connect(out);
       let node = out, panner = null;
       if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); out.connect(panner); node = panner; }
       node.connect(this.master);
@@ -485,7 +488,8 @@ export class Audio {
         set(vol, pan = 0, rate = 1) {
           if (stopped) return;
           const now = ctx.currentTime;
-          out.gain.setTargetAtTime(Math.max(0, vol) * 0.55, now, 0.08);
+          out.gain.setTargetAtTime(Math.max(0, vol) * k, now, 0.08);
+          lp.frequency.setTargetAtTime(700 + Math.min(1, Math.max(0, vol)) * 9000, now, 0.1);
           // `rate` was made for the synthesized engine: ease it for a recording (a deep bomber
           // drone at 0.42 plays at ~0.6, a diving fighter's Doppler stays).
           src.playbackRate.setTargetAtTime(r0 * Math.min(1.5, Math.max(0.55, Math.pow(rate, 0.6))), now, 0.1);

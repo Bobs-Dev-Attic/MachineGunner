@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.9
+- Tank engines are recorded: tanks and flame tanks use one of five recorded engines, louder and less muffled as they close in, revving harder as they speed up. Aircraft engines now muffle with distance too. Jeeps still use the generated engine.
+
 ## 0.49.8
 - Aircraft engines are recorded: fighters, Stukas, kamikazes, our fighter-bombers, the transports dropping paratroopers and the bomber formations overhead use one of five recorded engines. The engine swells and fades with distance, pans across as the plane comes over, and drops in pitch as it passes. Bombers drone deeper. Gliders still only whistle through the air.
 
