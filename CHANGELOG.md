@@ -4,6 +4,9 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.2
+- "Enemy armor!" and "Enemy tank!" when a tank or flame tank comes up, and "Enemy jeep!" when a jeep does. The nest nearest the vehicle's line of advance calls it out. A second vehicle following right behind doesn't get a second call.
+
 ## 0.49.1
 - More voices:
   - "Fire!" when the first men of a wave come into range, from one of the nests along the line.

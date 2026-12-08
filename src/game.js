@@ -376,7 +376,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
+    this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {}; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -569,6 +569,17 @@ export class Game {
     if (this.cheat('infFlares') || T <= 0 || this.weather.cur.night <= 0.5 || this.weather.flareStock >= FLARES_HELD) return null;
     return Math.max(0, T - this.flareT);
   }
+  /** A vehicle sighted: the nest nearest its line of advance sees it first and yells
+   *  (`shoutArmor`, `shoutJeep`), and not again for the next one right behind it. */
+  spotCall(kind, pos) {
+    this.spotCallT ||= {};
+    if (this.time < (this.spotCallT[kind] || 0)) return;
+    this.spotCallT[kind] = this.time + 15;
+    let st = null, bd = Infinity;
+    for (const s of this.stations) { if (s.overrun || !s.crew.alive) continue; const d = Math.abs(s.pos.x - pos.x); if (d < bd) { bd = d; st = s; } }
+    if (st) this.audio[kind](st.isPlayer ? 1.2 : st.pos.distanceTo(this.playerPos), st.isPlayer ? 0.35 : this.panOf(st.pos));
+  }
+
   /** "Incoming!" from the nest nearest to where something is about to come down, if any
    *  nest is close enough to care; not more than one call every few seconds. */
   callIncoming(pos, reach = 28) {
@@ -816,12 +827,14 @@ export class Game {
       }
       this.vehicles.push(j);
       this.radio.spot('jeep', j.pos);
+      this.spotCall('shoutJeep', j.pos);
     } else if (kind === 'tank' || kind === 'flametank') {
       const flame = kind === 'flametank';
       const tk = flame ? new FlameTank(this, x, target) : new Tank(this, x, target);
       this.vehicles.push(tk);
       this.radio.spot('tank', tk.pos);
       this.hud.banner(flame ? 'FLAME TANK!' : 'ENEMY ARMOR!', 2.2);
+      this.spotCall('shoutArmor', tk.pos);
       if (!this.armourHint) { this.armourHint = true; this.notify('Bullets bounce off: hit the driver\'s visor or call artillery', 'info'); }
       if (this.arty <= 0) { this.arty = 1; this.notify('Battery ready: 1 artillery strike', 'good'); }
     }

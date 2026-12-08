@@ -5,7 +5,11 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
   shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'],
   shoutFireAtWill: ['shout_fireatwill1', 'shout_fireatwill2', 'shout_fireatwill3'],
-  shoutFire: ['shout_fire1', 'shout_fire2', 'shout_fire3', 'shout_fire4', 'shout_fire5'] };
+  shoutFire: ['shout_fire1', 'shout_fire2', 'shout_fire3', 'shout_fire4', 'shout_fire5'],
+  // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
+  shoutArmor: ['shout_armor1', 'shout_armor2', 'shout_armor3', 'shout_armor4', 'shout_armor5',
+    'shout_tank1', 'shout_tank2', 'shout_tank3', 'shout_tank4', 'shout_tank5'],
+  shoutJeep: ['shout_jeep1', 'shout_jeep2', 'shout_jeep3', 'shout_jeep4', 'shout_jeep5'] };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; }
@@ -267,6 +271,10 @@ export class Audio {
   shoutFireAtWill(dist = 1.5, pan = 0) { return this._shout('shoutFireAtWill', dist, pan, true); }
   /** "Fire!": an order to open fire, from the battery commander or a nest. */
   shoutFire(dist = 1.5, pan = 0) { return this._shout('shoutFire', dist, pan, true); }
+  /** "Enemy armor!" / "Enemy tank!": a tank sighted coming up. */
+  shoutArmor(dist = 1.5, pan = 0) { return this._shout('shoutArmor', dist, pan, true); }
+  /** "Enemy jeep!": a jeep load of them coming. */
+  shoutJeep(dist = 1.5, pan = 0) { return this._shout('shoutJeep', dist, pan, true); }
   /** A recorded call (never the same take twice running), fainter, duller and later the
    *  further off the man is, and none past earshot. One voice at a time; a warning can
    *  talk over an earlier call. */
