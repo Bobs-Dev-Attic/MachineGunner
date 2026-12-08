@@ -1797,7 +1797,9 @@ export class Game {
         } else {
           pose = 'crawl';
           moveSpeed = (dist > 4 ? (e.crippled ? 0.35 : 0.5 + pe.agility * 0.4) : 0) * (e.rushing ? 1.6 : 1);
-          e.phase += dt * 4.5;
+          // The crawl cycle keeps pace with the ground he covers (about 0.8 m a cycle); lying
+          // still he stops crawling, and only shifts a little.
+          e.phase += moveSpeed > 0 ? dt * (2 + moveSpeed * 5) : dt * 0.3;
           // One scrape per elbow pull (every half crawl cycle).
           const step = Math.floor(e.phase / Math.PI);
           if (moveSpeed > 0 && step !== e.crawlStep) { e.crawlStep = step; this.enemySound(e, 'crawl'); }

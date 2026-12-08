@@ -47,7 +47,11 @@ const hud = {
     const an = g.artyNext;
     setText('arty-t', an == null ? '' : ` ${Math.ceil(an)}s`);
     setText('air-n', String(g.air.count));
+    const airNext = g.air.next;
+    const airS = airNext == null ? 0 : Math.ceil(airNext);
+    setText('air-t', airNext == null ? '' : ` ${airS >= 60 ? Math.floor(airS / 60) + ':' + String(airS % 60).padStart(2, '0') : airS + 's'}`);
     $('air-btn').classList.toggle('empty', g.air.count <= 0 || g.air.planes.length > 0);
+    $('air-btn').classList.toggle('loading', g.air.count <= 0 && airNext != null);
     $('zoom-btn').classList.toggle('on', !!g.zoom);
     $('arty-btn').classList.toggle('empty', g.arty <= 0);
     $('arty-btn').classList.toggle('loading', g.arty <= 0 && an != null);
@@ -258,7 +262,7 @@ const TOD_NAMES = { random: 'changing light', day: 'day', dawn: 'dawn', dusk: 'd
 
 /** Push the options into the game, renderer and sound. */
 function applyOptions() {
-  game.opts.dogs = settings.dogs; game.opts.squad = settings.squad; game.opts.artyReload = +(settings.artyReload ?? 60);
+  game.opts.dogs = settings.dogs; game.opts.squad = settings.squad; game.opts.artyReload = +(settings.artyReload ?? 60); game.opts.airReload = +(settings.airReload ?? 120);
   game.opts.arcade = { ...settings.arcade };
   game.opts.arcadeLevel = settings.arcadeLevel || 'normal';
   audio.setVolume(settings.volume);
@@ -281,7 +285,7 @@ function applyOptions() {
 }
 function syncOptionsForm() {
   $('o-map').value = settings.map; $('o-weather').value = settings.weather; $('o-tod').value = settings.tod; $('o-fog').value = settings.fog;
-  $('o-arty').value = String(settings.artyReload ?? 60); $('o-dogs').checked = settings.dogs; $('o-squad').checked = settings.squad; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
+  $('o-arty').value = String(settings.artyReload ?? 60); $('o-air').value = String(settings.airReload ?? 120); $('o-dogs').checked = settings.dogs; $('o-squad').checked = settings.squad; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
   $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-dof').checked = settings.dof; $('o-mblur').checked = settings.motionBlur; $('o-minimap').checked = settings.minimap;
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
 }
@@ -300,7 +304,7 @@ function setOpt(key, value) {
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
 bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked');
-bind('o-arty', 'artyReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
+bind('o-arty', 'artyReload', 'value', Number); bind('o-air', 'airReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => {
     settings.arcade[el.dataset.arcade] = el.checked; saveOptions(settings); applyOptions();

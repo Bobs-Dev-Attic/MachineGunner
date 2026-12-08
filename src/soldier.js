@@ -423,6 +423,9 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   };
   const leg = (side) => {
     const hp = new THREE.Group(); hp.position.set(side * (0.11 + (build - 1) * 0.05), 0, 0); hips.add(hp);
+    // Swing out first, then twist about the thigh, then bend: lets a man lying flat draw a knee up
+    // along the ground beside him (the crawl) instead of only lifting his leg.
+    hp.rotation.order = 'ZYX';
     const th = part(side < 0 ? 'thighL' : 'thighR', GEO.thigh, trousers, hp, -0.22);
     th.scale.set(0.82 + build * 0.18, 1, 0.82 + build * 0.18);
     const kn = new THREE.Group(); kn.position.y = -0.44; hp.add(kn);
@@ -482,7 +485,7 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   const s = Math.sin(phase), c = Math.cos(phase);
   const P = {
     hipsY: 0.92, hipsRX: 0, spineX: 0.05, spineZ: 0, neckX: 0,
-    lTh: 0, rTh: 0, lKn: 0, rKn: 0,
+    lTh: 0, rTh: 0, lKn: 0, rKn: 0, lThY: 0, rThY: 0, lThZ: 0, rThZ: 0,
     lSh: [-0.9, 0.0, 0.35], rSh: [-0.5, 0, -0.2], lEl: -1.1, rEl: -1.3,
     rifle: [0.05, 0.28, 0.28, -0.7, 0.4, 0.6],
   };
@@ -523,15 +526,22 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   } else if (pose === 'prone' || pose === 'crawl' || pose === 'proneAim') {
     // Body rotated forward onto the ground, face down; head raised.
     P.hipsY = 0.17; P.hipsRX = 1.5; P.spineX = 0; P.neckX = -0.9;
-    P.lTh = 0.05; P.rTh = 0.05; P.lKn = 0.1; P.rKn = 0.1;
+    // Legs flat on the ground, a little apart, heels down.
+    P.lTh = 0.02; P.rTh = 0.02; P.lKn = 0.05; P.rKn = 0.05; P.lThZ = -0.14; P.rThZ = 0.14;
     P.lSh = [-2.5, 0, 0.3]; P.rSh = [-2.3, 0, -0.3]; P.lEl = -0.9; P.rEl = -1.1;
     P.rifle = [0.12, 0.75, 0.12, -1.5, 0, 0];
     if (pose === 'crawl') {
-      // Alternate elbow pulls and knee pushes.
-      P.lSh = [-2.4 - s * 0.5, 0, 0.35]; P.rSh = [-2.4 + s * 0.5, 0, -0.35];
-      P.lEl = -1.0 - Math.max(0, s) * 0.8; P.rEl = -1.0 - Math.max(0, -s) * 0.8;
-      P.lTh = 0.1 + Math.max(0, -s) * 0.6; P.rTh = 0.1 + Math.max(0, s) * 0.6;
-      P.lKn = 0.3 + Math.max(0, -s) * 1.2; P.rKn = 0.3 + Math.max(0, s) * 1.2;
+      // The low crawl: one knee drawn up along the ground beside him while the opposite elbow
+      // reaches forward, then he pulls on the elbow and pushes off the knee, and changes sides.
+      // The hips roll a little toward the drawn-up leg; the rifle rides across the forearms.
+      const a = Math.max(0, -s), b = Math.max(0, s);   // left knee up, right knee up
+      P.lThY = -1.57; P.rThY = 1.57;                   // knees turned out, so they bend along the ground
+      P.lThZ = -0.12 - a * 0.85; P.rThZ = 0.12 + b * 0.85;
+      P.lKn = 0.08 + a * 1.55; P.rKn = 0.08 + b * 1.55;
+      P.lTh = 0.02; P.rTh = 0.02;
+      P.spineZ = (a - b) * 0.1;
+      P.lSh = [-2.3 - b * 0.55, 0, 0.45]; P.rSh = [-2.3 - a * 0.55, 0, -0.45];
+      P.lEl = -1.25 + b * 0.55; P.rEl = -1.25 + a * 0.55;
       P.rifle = [0.22, 0.45, 0.1, -1.5, 0, 0.3];
     } else if (pose === 'proneAim') {
       P.neckX = -1.1;
@@ -628,6 +638,10 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   rig.neck.rotation.x = lerp(rig.neck.rotation.x, P.neckX, k);
   rig.LL.hp.rotation.x = lerp(rig.LL.hp.rotation.x, P.lTh, k);
   rig.RL.hp.rotation.x = lerp(rig.RL.hp.rotation.x, P.rTh, k);
+  rig.LL.hp.rotation.y = lerp(rig.LL.hp.rotation.y, P.lThY, k);
+  rig.RL.hp.rotation.y = lerp(rig.RL.hp.rotation.y, P.rThY, k);
+  rig.LL.hp.rotation.z = lerp(rig.LL.hp.rotation.z, P.lThZ, k);
+  rig.RL.hp.rotation.z = lerp(rig.RL.hp.rotation.z, P.rThZ, k);
   rig.LL.kn.rotation.x = lerp(rig.LL.kn.rotation.x, P.lKn, k);
   rig.RL.kn.rotation.x = lerp(rig.RL.kn.rotation.x, P.rKn, k);
   for (const [arm, sh, el] of [[rig.L, P.lSh, P.lEl], [rig.R, P.rSh, P.rEl]]) {

@@ -36,9 +36,12 @@ the sounds are made with WebAudio.
   your gun is aiming. Two streams of rounds walk across the ground, cutting down the men in
   their path and pinning the rest; jeeps get shot up, but rounds only spark off tanks. The
   strafe always starts well out in front of our trenches. You earn one strike every second
-  wave won and can hold up to 3; Arcade starts with 2 and adds one every 45 s.
+  wave won, and the squadron sends another pair a set time after (1 to 3 minutes, set on the
+  Options page; 2 minutes by default; the AIR button counts down). You can hold up to 3.
+  Arcade starts with 2 and adds one every 45 s.
 - **Enemies** run, vault the wire, hop shell holes, trip, kneel or stand to shoot, dive
-  flat under fire, crawl, and fire from prone. A leg hit can drop a soldier, who then
+  flat under fire, crawl (a low crawl: a knee drawn up along the ground, the other elbow
+  reaching out, then a pull and a push, side to side, at the pace he's moving), and fire from prone. A leg hit can drop a soldier, who then
   keeps crawling forward.
   - Riflemen: accurate at range. SMG gunners: fire bursts, deadly only up close.
   - **Flamethrowers** (from wave 2): close to about 15 m and hose the nest, setting the

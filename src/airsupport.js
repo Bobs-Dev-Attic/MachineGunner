@@ -3,8 +3,9 @@
 // streams of rounds walking across the ground ahead of them, kicking up dirt, cutting down the
 // men in their path and shooting up jeeps (bullets only spark off a tank). They pull up out over
 // the enemy side, bank away and are gone. Only on the enemy's side of the wire: the run starts
-// well out in front of our trenches. Strikes come one every second wave won (most in hand: 3);
-// Arcade's battery rule also keeps the fighters coming.
+// well out in front of our trenches. Strikes come one every second wave won, and the squadron
+// turns another pair round every so many seconds (Options; most in hand: 3). Arcade's battery
+// rule keeps them coming every 45 s.
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
 
@@ -25,6 +26,17 @@ export class AirSupport {
     this.planes = [];
     this.count = this.game.cheat('infArty') ? 2 : 0;
     this.coolT = 0;
+  }
+
+  /** Seconds until another pair of fighters is ready (0: only those earned by winning waves). */
+  get reloadTime() {
+    if (this.game.cheat('infArty')) return 45;
+    return this.game.opts.airReload ?? 120;
+  }
+  /** Seconds until the next strike is ready, or null if none is on the way. */
+  get next() {
+    const T = this.reloadTime;
+    return T > 0 && this.count < MAX ? Math.max(0, T - this.coolT) : null;
   }
 
   /** A wave won: one more strike every second wave. */
@@ -113,10 +125,18 @@ export class AirSupport {
   update(dt) {
     const g = this.game;
     // Arcade: the battery rule keeps the fighters coming too.
-    if (g.cheat('infArty') && this.count < MAX && !g.over) {
+    // Otherwise the squadron turns another pair round every so many seconds (Options).
+    const T = this.reloadTime;
+    if (T > 0 && this.count < MAX && !g.over) {
       this.coolT += dt;
-      if (this.coolT > 45) { this.coolT = 0; this.count++; }
-    }
+      if (this.coolT >= T) {
+        this.coolT = 0; this.count++;
+        if (!g.cheat('infArty')) {
+          g.notify(this.count === 1 ? 'Air support ready: 1 strike (AIR)' : `Air support ready: ${this.count} strikes`, 'good');
+          g.radio.say('air-ready', 'HQ', 'Fighters refuelled and rearmed, ready for another run', 'good', 20, 2);
+        }
+      }
+    } else if (this.count >= MAX) this.coolT = 0;
     for (const p of this.planes) {
       p.t += dt;
       if (p.t < 0) continue;
