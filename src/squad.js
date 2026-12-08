@@ -204,8 +204,10 @@ export class Rifleman {
     const dir = new THREE.Vector3(this.pos.x - from.x, 0, this.pos.z - from.z).normalize();
     g.particles.blood(new THREE.Vector3(this.pos.x, this.pos.y + (this.posture === 'prone' ? 0.3 : 1.0), this.pos.z), dir);
     const pd = this.pos.distanceTo(g.playerPos);
-    if (pd < 60) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.9 + Math.random() * 0.15);
     this.hp -= 40 + Math.random() * 40;
+    // Wounded, he yells it; killed outright, only a cry.
+    const yelled = this.hp > 0 && g.audio.shoutHit(pd, g.panOf(this.pos));
+    if (!yelled && pd < 60) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.9 + Math.random() * 0.15);
     if (this.hp <= 0) { this.die(dir.multiplyScalar(3).setY(1), 'was shot'); return; }
     this.wounded = true;
     this.goDown(1 + Math.random());

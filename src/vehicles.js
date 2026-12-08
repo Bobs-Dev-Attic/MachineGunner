@@ -1067,7 +1067,7 @@ export class Plane {
       v.x = THREE.MathUtils.lerp(v.x, Math.sin(a) * 62, dt); v.z = THREE.MathUtils.lerp(v.z, Math.cos(a) * 62, dt);
       this.roll = -v.x * 0.02;
     } else {
-      if (this.phase !== 'dive') { this.phase = 'dive'; this.diveT = 0; g.radio?.say?.('kamikaze', 'Lookout', 'He\'s coming straight down at us!', 'warn', 6, 2); }
+      if (this.phase !== 'dive') { this.phase = 'dive'; this.diveT = 0; g.callIncoming?.(this.target.pos, 40); g.radio?.say?.('kamikaze', 'Lookout', 'He\'s coming straight down at us!', 'warn', 6, 2); }
       this.diveT += dt;
       // A badly hit machine can't hold its aim: the dive goes wide.
       const miss = this.crippled ? 14 : this.damaged ? 5 : 0;

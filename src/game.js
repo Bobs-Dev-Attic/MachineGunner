@@ -376,7 +376,7 @@ export class Game {
 
   reset() {
     this.deathCam.stop();
-    this.cover.t = 0; this.rushCryT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
+    this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
     for (const d of this.dogs || []) d.dispose();
@@ -469,6 +469,7 @@ export class Game {
     this.reloadTime = this.cheat('fastReload') ? 0.6 : this.station.crew.alive ? RELOAD_LOADER : RELOAD_TIME;
     this.reloading = this.reloadTime;
     this.audio.reload();
+    this.audio.shoutReload(this.station.crew.alive ? 1.5 : 0.6, this.station.crew.alive ? -0.3 : 0);
   }
 
   /** Run to another nest. The gun state (belt, barrel heat) belongs to each gun. */
@@ -568,6 +569,22 @@ export class Game {
     if (this.cheat('infFlares') || T <= 0 || this.weather.cur.night <= 0.5 || this.weather.flareStock >= FLARES_HELD) return null;
     return Math.max(0, T - this.flareT);
   }
+  /** "Incoming!" from the nest nearest to where something is about to come down, if any
+   *  nest is close enough to care; not more than one call every few seconds. */
+  callIncoming(pos, reach = 28) {
+    if (this.time < (this.incomingCallT || 0)) return;
+    let best = null, bd = reach;
+    for (const st of this.stations) {
+      if (st.overrun || (!st.isPlayer && !st.crew.alive)) continue;
+      const d = Math.hypot(st.pos.x - pos.x, st.pos.z - pos.z);
+      if (d < bd) { bd = d; best = st; }
+    }
+    if (!best) return;
+    this.incomingCallT = this.time + 4 + Math.random() * 3;
+    const d = best.isPlayer ? (best.crew.alive ? 1.5 : 0.6) : best.pos.distanceTo(this.playerPos);
+    this.audio.shoutIncoming(d, best.isPlayer ? (best.crew.alive ? 0.3 : 0) : this.panOf(best.pos));
+  }
+
   /** The whole reload time the countdown is running down from. */
   get artyPeriod() { return this.cheat('infArty') ? 4 : this.artyReloadTime; }
 
@@ -1565,6 +1582,8 @@ export class Game {
     this.calmT = 0;
     this.health = Math.max(0, this.health - n);
     if (!burn || Math.random() < 0.3) this.audio.hurt();
+    // Hit hard: you yell it (now and then, not at every graze).
+    if (!burn && n >= 8 && this.health > 0 && this.time >= (this.hitCallT || 0)) { this.hitCallT = this.time + 7; this.audio.shoutHit(0.4, 0); }
     this.hud.hurt(n, burn);
     this.shake = Math.min(1, this.shake + 0.2);
     if (this.health <= 0) this.gameOver();
@@ -2804,6 +2823,8 @@ export class Game {
       sh.t -= dt;
       if (sh.whistle && sh.t < 1.15 && !sh.whistled) { sh.whistled = true; if (sh.pos.distanceTo(this.playerPos) < 35) this.audio.mortarWhistle(); }
       // Enemy shells coming in on our line: a rising shriek, loudest for the ones landing close.
+      // Someone at the nest it's coming down on sees it and yells.
+      if ((sh.incoming || sh.whistle) && sh.t < 1.8 && !sh.called) { sh.called = true; this.callIncoming(sh.pos); }
       if (sh.incoming && sh.t < 1.2 && !sh.whistled) { sh.whistled = true; const d = sh.pos.distanceTo(this.playerPos); if (d < 90) this.audio.shellShriek(d); }
       if (sh.t <= 0) this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
     }

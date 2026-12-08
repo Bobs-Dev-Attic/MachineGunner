@@ -125,7 +125,7 @@ export class Station {
 
   reset(expHint) {
     this.overrun = false; this.isPlayer = false;
-    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0;
+    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;
@@ -177,7 +177,13 @@ export class Station {
     if (!c.alive) return;
     c.hp -= n;
     this.pressure += n * 0.06;
-    if (c.hp <= 0) this.kill(cause);
+    if (c.hp <= 0) { this.kill(cause); return; }
+    // A real wound, not a graze: he yells it, once in a while.
+    const game = this.game;
+    if (n >= 10 && game.time >= (this.hitCallT || 0)) {
+      this.hitCallT = game.time + 8;
+      game.audio.shoutHit(this.isPlayer ? 1.2 : this.pos.distanceTo(game.playerPos), this.isPlayer ? 0.35 : game.panOf(this.pos));
+    }
   }
 
   kill(cause) {
@@ -420,6 +426,7 @@ export class Station {
           if (this.belts > 0 || game.cheat('infAmmo')) {
             this.belts--; this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1);
             game.radio.nest(this, 'reload');
+            game.audio.shoutReload(this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
           } else {
             this.dry = true; this.resupT = 11 + Math.random() * 7;
             game.radio.nest(this, 'dry');

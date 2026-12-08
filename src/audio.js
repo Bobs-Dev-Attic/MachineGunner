@@ -1,9 +1,12 @@
 // Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
-const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'] };
+const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'],
+  shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
+  shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
+  shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'] };
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) {
@@ -251,6 +254,36 @@ export class Audio {
     this._tone(60, 0.9, { gain: v * 0.6, slide: -30, delay });
   }
   whistle() { this._tone(1600, 1.3, { type: 'sine', gain: 0.06, slide: -900 }); }
+  /** A gunner shouting that he's reloading, one of the recorded calls. */
+  shoutReload(dist = 1.5, pan = 0) { this._shout('shoutReload', dist, pan); }
+  /** "Incoming!": someone at a nest seeing shells or a diving aircraft about to land on it. */
+  shoutIncoming(dist = 1.5, pan = 0) { this._shout('shoutIncoming', dist, pan, true); }
+  /** "I'm hit!": one of ours wounded. Returns true if it was played (the recording loaded and
+   *  nobody else was already shouting), so the caller can fall back to a synthesized cry. */
+  shoutHit(dist = 1.5, pan = 0) { return this._shout('shoutHit', dist, pan, true); }
+  /** A recorded call (never the same take twice running), fainter, duller and later the
+   *  further off the man is, and none past earshot. One voice at a time; a warning can
+   *  talk over an earlier call. */
+  _shout(key, dist, pan, urgent = false) {
+    const set = this.samples[key];
+    if (!this.ctx || !set || dist > 260) return false;
+    const now = this.ctx.currentTime;
+    if (now - this.shoutAt < (urgent ? 0.4 : 1.2)) return false;
+    this.shoutAt = now;
+    let i = (Math.random() * set.length) | 0;
+    if (i === this.lastShout[key]) i = (i + 1) % set.length;
+    this.lastShout[key] = i;
+    const src = this.ctx.createBufferSource(); src.buffer = set[i];
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const g = this.ctx.createGain(); g.gain.value = 0.75 / (1 + dist / 18);
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(900, 12000 - dist * 70);
+    src.connect(f); f.connect(g);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this.master);
+    src.start(now + (urgent ? 0.05 : 0.15) + dist / 340);
+    return true;
+  }
   reload() {
     this._noise(0.08, { freq: 3500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06 });
     this._noise(0.08, { freq: 2500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06, delay: 0.35 });

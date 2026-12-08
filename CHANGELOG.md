@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.49.0
+- Voices. The men on the line now shout:
+  - "Reloading!" when a gunner changes belts: your own loader right beside you, and the other nests from across the field.
+  - "Incoming!" from the nest that shells, mortar bombs or a diving kamikaze are about to land on.
+  - "I'm hit!" when you, a nest's gunner or one of our riflemen is wounded (a wound, not a graze, and not every time).
+- Each call is one of several recorded takes, never the same one twice in a row. The farther away the man is, the fainter, more muffled and later it sounds, and it comes from his side. Out of earshot you hear nothing. Only one man shouts at a time.
+
 ## 0.48.4
 - The rest of the battle can be heard: a recording of a battle in full swing plays quietly under everything, as the fight going on along the rest of the front. It grows louder while an attack is on and dies down to a mutter between waves, softer at night and farther off at sea. Every so often a flare-up swells somewhere off to the left or right and fades away. It goes quiet when you pause.
 
