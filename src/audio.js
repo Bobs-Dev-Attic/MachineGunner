@@ -9,10 +9,11 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
   shoutArmor: ['shout_armor1', 'shout_armor2', 'shout_armor3', 'shout_armor4', 'shout_armor5',
     'shout_tank1', 'shout_tank2', 'shout_tank3', 'shout_tank4', 'shout_tank5'],
-  shoutJeep: ['shout_jeep1', 'shout_jeep2', 'shout_jeep3', 'shout_jeep4', 'shout_jeep5'] };
+  shoutJeep: ['shout_jeep1', 'shout_jeep2', 'shout_jeep3', 'shout_jeep4', 'shout_jeep5'],
+  yell: Array.from({ length: 18 }, (_, i) => `yell${i + 1}`) };
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) {
@@ -275,6 +276,29 @@ export class Audio {
   shoutArmor(dist = 1.5, pan = 0) { return this._shout('shoutArmor', dist, pan, true); }
   /** "Enemy jeep!": a jeep load of them coming. */
   shoutJeep(dist = 1.5, pan = 0) { return this._shout('shoutJeep', dist, pan, true); }
+  /** A man's yell of pain or rage out on the field, recorded: `v` 0..1 loudness from distance,
+   *  `p` his pitch (personality). Its own voice, apart from the shouted calls. Returns true if
+   *  it played, so the caller can fall back to a synthesized cry. */
+  yell(v, pan = 0, p = 1, dist = 30) {
+    const set = this.samples.yell;
+    if (!this.ctx || !set || v < 0.03) return false;
+    const now = this.ctx.currentTime;
+    if (now - this.yellAt < 0.6) return false;
+    this.yellAt = now;
+    let i = (Math.random() * set.length) | 0;
+    if (i === this.lastShout.yell) i = (i + 1) % set.length;
+    this.lastShout.yell = i;
+    const src = this.ctx.createBufferSource(); src.buffer = set[i];
+    src.playbackRate.value = Math.max(0.85, Math.min(1.15, p)) * (0.96 + Math.random() * 0.08);
+    const g = this.ctx.createGain(); g.gain.value = 0.6 * v;
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(900, 12000 - dist * 70);
+    src.connect(f); f.connect(g);
+    let node = g;
+    if (this.ctx.createStereoPanner) { const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); node = pn; }
+    node.connect(this.master);
+    src.start(now + 0.02 + dist / 340);
+    return true;
+  }
   /** A recorded call (never the same take twice running), fainter, duller and later the
    *  further off the man is, and none past earshot. One voice at a time; a warning can
    *  talk over an earlier call. */

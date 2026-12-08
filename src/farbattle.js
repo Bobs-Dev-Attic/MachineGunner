@@ -7,7 +7,7 @@ import { MAP } from './terrain.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class FarBattle {
-  constructor(game) { this.game = game; this.bed = null; this.swellT = rnd(4, 10); this.quiet = false; }
+  constructor(game) { this.game = game; this.bed = null; this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); this.quiet = false; }
 
   update(dt) {
     const g = this.game, au = g.audio;
@@ -23,9 +23,19 @@ export class FarBattle {
       const side = Math.random() < 0.5 ? -1 : 1;
       au.battleSwell(side * rnd(0.35, 0.9), level);
     }
+    // A man yelling somewhere out on the field while the attack is on.
+    if (!g.inBreak && (this.yellT -= dt) <= 0) {
+      this.yellT = rnd(7, 18);
+      const alive = g.enemies.filter((e) => e.alive);
+      const e = alive[(Math.random() * alive.length) | 0];
+      if (e) {
+        const d = e.pos.distanceTo(g.playerPos);
+        au.yell(Math.max(0.08, Math.min(0.8, 1 - d / 150)), g.enemyPan(e), e.pers?.voice ?? 1, d);
+      }
+    }
   }
 
   /** Quiet it when the game is paused, over or left. */
   silence() { if (this.bed && !this.quiet) { this.bed.set(0); this.quiet = true; } }
-  reset() { this.swellT = rnd(4, 10); }
+  reset() { this.swellT = rnd(4, 10); this.yellT = rnd(6, 14); }
 }

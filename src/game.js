@@ -2189,6 +2189,8 @@ export class Game {
     const dist = e.pos.distanceTo(this.playerPos);
     const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
     if (v < 0.03) return;
+    // Often a recorded yell instead of the synthesized cry.
+    if ((kind === 'pain' || kind === 'deathScream') && Math.random() < 0.5 && this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist)) return;
     this.audio[kind](v, this.enemyPan(e), e.pers.voice);
   }
 

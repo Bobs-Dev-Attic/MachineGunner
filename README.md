@@ -26,7 +26,7 @@ the sounds are made with WebAudio.
   you stop, and so are the rifles (enemy, ours and snipers, muffled and delayed with
   distance) and the big guns (tanks, our battery, the enemy's guns, flak overhead). Under it all the rest of the battle rumbles on along the front, louder
   while an attack is on, with flare-ups off to either side. The rest of the game's sounds are
-  synthesized. The men shout too: "Reloading!", "Incoming!", "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", from wherever
+  synthesized. The men shout too: "Reloading!", "Incoming!", "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the wounded yell, from wherever
   they are on the line, fainter and more muffled with distance. Recordings: BBC Sound Effects
   archive, a battle-ambience recording, and voices made for the game.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
