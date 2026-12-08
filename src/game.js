@@ -2196,8 +2196,8 @@ export class Game {
     if (v < 0.03) return;
     // Often a recorded yell instead of the synthesized cry.
     if ((kind === 'pain' || kind === 'deathScream') && Math.random() < 0.5 && this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist)) return;
-    // German attackers shout "Angriff!" (recorded); the others keep the synthesized cry.
-    if (kind === 'battleCry' && (LOOK.foe === 'german' || LOOK.foe === 'afrika') && this.audio.cryDe(v, this.enemyPan(e), e.pers.voice, dist, 'charge')) return;
+    // The attackers' recorded cry in their own language, where there is one; else synthesized.
+    if (kind === 'battleCry' && this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist)) return;
     this.audio[kind](v, this.enemyPan(e), e.pers.voice);
   }
 
@@ -2440,9 +2440,9 @@ export class Game {
       }
       if (n) {
         // Their officer (or whoever is nearest) calls it: "Rückzug!"
-        if (LOOK.foe === 'german' || LOOK.foe === 'afrika') {
+        {
           const caller = fighters.find((e) => e.alive && e.officer) || fighters.filter((e) => e.retreat).sort((a, b) => a.pos.distanceTo(this.playerPos) - b.pos.distanceTo(this.playerPos))[0];
-          if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cryDe(Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d, 'retreat'); }
+          if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cry(LOOK.foe, 'retreat', Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d); }
         }
         this.radio.say('fallback', 'OP', n > 6 ? "They're falling back! The attack is breaking up" : "Some of them are pulling back", 'good', 20, 3);
         this.hud.popup('THEY\'RE FALLING BACK');
@@ -2882,13 +2882,13 @@ export class Game {
     this.impacts.update(dt);
     this.skyWar.update(dt);
     this.farBattle.update(dt);
-    // The wave going in: somewhere out there an officer bawls "Angriff!" (German attackers).
-    if (!this.inBreak && !this.over && !this.attackCalled && (LOOK.foe === 'german' || LOOK.foe === 'afrika')) {
+    // The wave going in: somewhere out there an officer bawls the order ("Angriff!", "Kougekida!").
+    if (!this.inBreak && !this.over && !this.attackCalled && !MAP.ship) {
       const e = this.enemies.find((x) => x.alive && x.pos.z > -112);
       if (e) {
         this.attackCalled = true;
         const d = e.pos.distanceTo(this.playerPos);
-        this.audio.cryDe(Math.max(0.12, Math.min(0.7, 1 - d / 160)), this.enemyPan(e), e.pers?.voice ?? 1, d);
+        this.audio.cry(LOOK.foe, 'attack', Math.max(0.12, Math.min(0.7, 1 - d / 160)), this.enemyPan(e), e.pers?.voice ?? 1, d);
       }
     }
     // The first of the wave coming into range: a nest gives the order to open fire.

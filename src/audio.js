@@ -30,7 +30,13 @@ const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5
   cryDe: Array.from({ length: 5 }, (_, i) => `cry_de${i + 1}`),            // "Angriff!"
   // "Angreifen!" and "Angriff!" together: what men shout as they rush the line.
   cryDeCharge: [...Array.from({ length: 5 }, (_, i) => `cry_decharge${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `cry_de${i + 1}`)],
-  cryDeRetreat: Array.from({ length: 5 }, (_, i) => `cry_deretreat${i + 1}`) }; // "Rückzug!"
+  cryDeRetreat: Array.from({ length: 5 }, (_, i) => `cry_deretreat${i + 1}`), // "Rückzug!"
+  cryJp: Array.from({ length: 5 }, (_, i) => `cry_jp${i + 1}`) };            // "Kougekida!" (attack)
+
+// Which recordings each nationality shouts: German (and the Afrika Korps) "Angriff!",
+// "Angreifen!", "Rückzug!"; Japanese "Kougekida!" (banzai attacks don't fall back).
+const DE = { attack: 'cryDe', charge: 'cryDeCharge', retreat: 'cryDeRetreat' };
+const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge: 'cryJp' } };
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
@@ -335,11 +341,14 @@ export class Audio {
    *  `p` his pitch (personality). Its own voice, apart from the shouted calls. Returns true if
    *  it played, so the caller can fall back to a synthesized cry. */
   yell(v, pan = 0, p = 1, dist = 30) { return this._man('yell', v, pan, p, dist); }
-  /** German voices, recorded, same terms as yell(): "Angriff!" as the wave goes in ('attack'),
-   *  "Angreifen!"/"Angriff!" as men rush ('charge'), "Rückzug!" as the attack breaks ('retreat'). */
-  cryDe(v, pan = 0, p = 1, dist = 30, what = 'attack') {
+  /** The attackers' own voices, recorded, by nationality (`foe`): the order as the wave goes in
+   *  ('attack'), the cry as men rush the line ('charge'), the call to fall back ('retreat').
+   *  Same terms as yell(). False if there's no recording for that foe and call. */
+  cry(foe, what, v, pan = 0, p = 1, dist = 30) {
+    const key = (FOE_CRIES[foe] || {})[what];
+    if (!key) return false;
     // The orders (attack, retreat) are heard over whoever else is yelling.
-    return this._man(what === 'charge' ? 'cryDeCharge' : what === 'retreat' ? 'cryDeRetreat' : 'cryDe', v, pan, p, dist, what !== 'charge');
+    return this._man(key, v, pan, p, dist, what !== 'charge');
   }
   /** One of the enemy's recorded voices (`key`), at loudness `v`, pitched to the man (`p`). */
   _man(key, v, pan, p, dist, force = false) {
