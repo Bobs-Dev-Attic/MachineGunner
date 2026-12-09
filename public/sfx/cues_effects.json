@@ -1047,6 +1047,69 @@
    "loop": false,
    "repeat": "every 2.5 to 6 seconds, more often the lower the health",
    "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "barrage_near_01.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_02.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_03.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_04.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_05.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_06.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "barrage_near_07.mp3",
+   "event": "barrage_near",
+   "play_when": "Enemy mortar bombs or shells are coming down around the player, more than one round",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "one at a time, at least 2 seconds apart",
+   "note": "MortarRoundsLanding takes, whole, faded out"
   }
  ]
 }

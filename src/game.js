@@ -3022,7 +3022,16 @@ export class Game {
       // Someone at the nest it's coming down on sees it and yells.
       if ((sh.incoming || sh.whistle) && sh.t < 1.8 && !sh.called) { sh.called = true; this.callIncoming(sh.pos); }
       if (sh.incoming && sh.t < 1.2 && !sh.whistled) { sh.whistled = true; const d = sh.pos.distanceTo(this.playerPos); if (d < 90) this.audio.shellShriek(d); }
-      if (sh.t <= 0) this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
+      if (sh.t <= 0) {
+        // Enemy rounds coming down near you, more than this one: the roar of the barrage under the blasts.
+        if (sh.incoming || sh.whistle) {
+          const d = sh.pos.distanceTo(this.playerPos);
+          const more = this.shells.some((o) => o !== sh && o.t > 0 && (o.incoming || o.whistle) && o.pos.distanceTo(this.playerPos) < 60)
+            || (this.enemyArty.shoot && this.enemyArty.shoot.left > 0 && this.enemyArty.shoot.st.pos.distanceTo(this.playerPos) < 40);
+          if (d < 50 && more) this.audio.barrageNear(d, this.panOf(sh.pos));
+        }
+        this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
+      }
     }
     this.shells = this.shells.filter((sh) => sh.t > 0);
     this.ambientTimer -= dt;

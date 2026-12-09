@@ -951,6 +951,19 @@ export class Audio {
     this._noise(0.22, { freq: 1300, q: 1.2, type: 'bandpass', gain: v, attack: 0.04, decay: 0.2, pan });
   }
 
+  /** Rounds coming down all around you (a few seconds of a recorded barrage landing close), as a
+   *  layer under the blasts themselves. One at a time, with a breath between. True if it played. */
+  barrageNear(dist, pan = 0) {
+    if (!this.ctx || !this.hasFx('barrage_near')) return false;
+    const now = this.ctx.currentTime;
+    if (now < (this.barrageEnd ?? 0)) return false;
+    const v = Math.max(0, Math.min(1, 1.15 - dist / 60));
+    if (v < 0.1) return false;
+    const src = this.fxPlay('barrage_near', v, pan * 0.6, dist * 0.3, 0.96 + Math.random() * 0.08);
+    if (!src) return false;
+    this.barrageEnd = now + src.buffer.duration + 2;
+    return true;
+  }
   /** Falling round: a descending whistle just before impact. */
   mortarWhistle() { if (this.fallWhistle(1.1, 20)) return; this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
   /** The battle going on along the rest of the front: the recording looped under everything,

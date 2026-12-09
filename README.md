@@ -214,7 +214,7 @@ the sounds are made with WebAudio.
   shells our line. It picks a nest, most often yours: you hear its guns thump far off, the radio
   warns which nest is being shelled, and the first rounds land wide while they range in. Then
   the salvos walk onto the nest and the trench beside it, each shell announced by a rising
-  shriek. Get off that gun, or ride it out behind the sandbags. At night their gun flashes
+  shriek, and when they're falling all around you, the roar of the barrage. Get off that gun, or ride it out behind the sandbags. At night their gun flashes
   flicker on the horizon. The guns lift once their own infantry is close to our wire.
 - **Rising difficulty**: every wave is a little harder than the last, and the wave's
   strength is announced as it starts (for example *Heavy assault: 61 men, 1 tank,

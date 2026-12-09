@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.5
+- **Barrages sound like barrages.** When enemy mortar bombs or shells come down around you (more
+  than a single ranging round), the roar of a recorded barrage landing close plays under the
+  blasts themselves (7 takes), from the side they're falling on, one at a time.
+
 ## 0.59.4
 - **Menus after a battle are no longer cut off.** The black letterbox bars of the last look at
   the battle stayed on screen over the menu and covered its bottom row; they now go when you
