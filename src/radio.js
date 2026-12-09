@@ -21,6 +21,7 @@ export class Radio {
   reset() {
     this.q = []; this.cool = new Map(); this.busy = 0; this.scanT = 2; this.time = 0; this.lastGroup = null;
     this.lastTx = 0; this.chatT = 20 + Math.random() * 20; this.later = [];
+    this.voWave = new Set(); this.voCool = new Map(); this.voCur = null; this.voPend = []; this.voLines = []; this.voNear = 0;
   }
 
   /** Bearing and range from the player's gun: "ten o'clock, 180 yards". */
@@ -57,6 +58,7 @@ export class Radio {
       dogs: ['Dogs loose', 'Attack dogs coming in'],
       flank: ['Enemy working round the flank', 'Men on the flank'],
     }[what] || ['Enemy'];
+    if (what === 'tank' && this.voCue('armor_spotted')) return true;
     const fromOP = LOOK.kit === 'soviet' ? 'Observer' : 'OP';
     return this.say('spot:' + what, fromOP, `${pick(msg)}, ${this.where(pos)}${extra}`, what === 'tank' || what === 'flank' ? 'bad' : 'warn', what === 'tank' ? 8 : 18, 2);
   }
@@ -79,7 +81,121 @@ export class Radio {
       hot: [['Barrel\'s red hot, letting it cool!'], 'info', 40, 0],
     }[what];
     if (!T) return false;
+    if (what === 'reload' && this.voReload(st)) return true;
+    if (what === 'dry' && this.voCue('ammo_empty')) return true;
+    if (what === 'hit' && this.voCue('man_hit')) return true;
     return this.say(`${st.site.id}:${what}`, who, pick(T[0]), T[1], T[2], T[3]);
+  }
+
+  // ---- spoken traffic: recorded exchanges (public/sfx/vo_*.mp3) played by the cue sheet
+  // (cues_radio.json): its priority, how often each may repeat, and its transcript, shown on the
+  // set as it plays. One clip at a time: a more urgent one cuts off a less urgent one, the rest
+  // wait their turn. Each method returns false if there's no clip for it, so the caller can
+  // fall back to a text call over the static.
+
+  /** The nests' call signs: yours is Able One, the other two Bravo Two and Charlie Three,
+   *  left to right. */
+  callsign(st) {
+    const g = this.game, mine = g.station || g.stations[1];
+    if (st === mine) return 'able1';
+    const others = g.stations.filter((o) => o !== mine).sort((a, b) => a.pos.x - b.pos.x);
+    return others.indexOf(st) === 0 ? 'bravo2' : 'charlie3';
+  }
+
+  /** Play the cue for `event`; `pick` narrows it (a call sign, a range, a sector). */
+  voCue(event, want = {}) {
+    const g = this.game, cues = g.audio.voCues;
+    if (!cues || g.over) return false;
+    let opts = cues.filter((c) => c.event === event && g.audio.samples['vo:' + c.file]);
+    if (want.yards != null) opts = opts.filter((c) => c.yards === want.yards);
+    if (want.sign) opts = opts.filter((c) => c.file.includes('_' + want.sign));
+    if (want.file) opts = opts.filter((c) => c.file === want.file);
+    if (!opts.length) return false;
+    const c = pick(opts);
+    // How often it may come up again (the sheet's "repeat").
+    const key = `${event}:${want.yards ?? want.sign ?? ''}`;
+    const rep = String(c.repeat || '');
+    if (/once per wave/.test(rep) && this.voWave.has(key)) return false;
+    const every = /every (\d+)/.exec(rep);
+    if (every && this.time - (this.voCool.get(event) ?? -1e9) < +every[1]) return false;
+    // "Skip if any other radio line is playing": the minor calls never wait or interrupt.
+    const minor = /Skip if any other/.test(c.note || '');
+    const busy = this.voCur && this.time < this.voCur.end;
+    if (minor && (busy || this.busy > 0)) return false;
+    if (busy && c.priority <= this.voCur.priority) {
+      // Wait for the air: a newer call of the same kind replaces an older one waiting.
+      this.voPend = this.voPend.filter((p) => p.c.event !== event);
+      this.voPend.push({ c, key, every, t: this.time });
+      this.voWave.add(key); if (every) this.voCool.set(event, this.time);
+      return true;
+    }
+    this.voWave.add(key); if (every) this.voCool.set(event, this.time);
+    return this.voPlay(c);
+  }
+
+  voPlay(c) {
+    const g = this.game, dur = g.audio.vo(c.file);
+    if (!dur) return false;
+    this.voCur = { priority: c.priority, end: this.time + dur };
+    this.voLines = [];
+    // Hold the text calls (and their static) until the clip has finished.
+    this.busy = Math.max(this.busy, dur + 0.4);
+    this.lastTx = this.time;
+    // The transcript, caller then reply.
+    const [ask, reply] = String(c.transcript || '').split(' / ');
+    const sign = /able1/.test(c.file) ? 'Able One' : /bravo2/.test(c.file) ? 'Bravo Two' : /charlie3/.test(c.file) ? 'Charlie Three' : 'Able One';
+    const kind = /eliminated|retreating/.test(c.event) ? 'good' : c.priority >= 7 ? 'bad' : c.priority >= 5 ? 'warn' : 'info';
+    if (ask) g.hud.radio && g.hud.radio(sign, ask, kind);
+    if (reply) this.voLines.push({ t: this.time + Math.max(1.5, dur * 0.48), from: c.event === 'artillery_called' ? 'Bravo Two' : 'Command', text: reply, kind });
+    return true;
+  }
+
+  /** Cut-off and waiting clips, the reply lines, the range calls. */
+  voUpdate() {
+    const g = this.game;
+    for (let i = this.voLines.length - 1; i >= 0; i--) {
+      const L = this.voLines[i];
+      if (this.time >= L.t) { this.voLines.splice(i, 1); g.hud.radio && g.hud.radio(L.from, L.text, L.kind); }
+    }
+    if (this.voCur && this.time >= this.voCur.end) this.voCur = null;
+    if (!this.voCur && this.voPend.length) {
+      this.voPend = this.voPend.filter((p) => this.time - p.t < 8); // stale news is dropped
+      this.voPend.sort((a, b) => b.c.priority - a.c.priority || a.t - b.t);
+      const p = this.voPend.shift();
+      if (p) this.voPlay(p.c);
+    }
+  }
+
+  /** How close the nearest attacker is: the range calls, closest first if several at once.
+   *  The battlefield is drawn small, so the ranges are scaled down to its depth. */
+  voRange() {
+    const g = this.game, P = g.playerPos;
+    let d = Infinity;
+    for (const e of g.enemies) {
+      if (!e.alive || e.isMedic || e.retreat || e.state === 'dragged') continue;
+      d = Math.min(d, Math.hypot(e.pos.x - P.x, e.pos.z - P.z));
+    }
+    const STEPS = [[1000, 125], [800, 95], [500, 72], [300, 55], [200, 38], [100, 22]];
+    let hit = -1;
+    for (let i = 0; i < STEPS.length; i++) if (d <= STEPS[i][1]) hit = i;
+    if (hit < 0 || hit < this.voNear) return;
+    // Everything up to here counts as called; only the closest is spoken.
+    for (let i = this.voNear; i < hit; i++) this.voWave.add(`enemy_distance:${STEPS[i][0]}`);
+    this.voNear = hit + 1;
+    this.voCue('enemy_distance', { yards: STEPS[hit][0] });
+  }
+
+  /** A nest reloading in the fight: about one in three is called in. */
+  voReload(st) {
+    if (this.game.inBreak || Math.random() > 1 / 3) return false;
+    return this.voCue('reloading', { sign: this.callsign(st) });
+  }
+
+  /** The artillery's fall of shot by sector: 1-3 left to right, Charlie-Delta-Echo near to far. */
+  voArtillery(pt) {
+    const n = pt.x < -15 ? 1 : pt.x < 15 ? 2 : 3;
+    const band = pt.z > -45 ? 'charlie' : pt.z > -75 ? 'delta' : 'echo';
+    return this.voCue('artillery_called', { file: `vo_artillery_${n}_${band}.mp3` });
   }
 
   // ---- the rest of the net: warnings from higher up, orders, other units, aircraft
@@ -97,6 +213,7 @@ export class Radio {
 
   /** A new attack coming in: what higher up knows about it. */
   wave(g, D, tanks) {
+    this.voWave.clear(); this.voNear = 0; // the cue sheet: reset when a new wave starts
     const N = this.net(), out = [];
     if (g.weather.night) out.push(['Movement out in front of you. They\'re using the dark', 'Listening post reports men crawling up through the wire']);
     else if ((g.mode === 'campaign' ? g.missionWave : g.wave) === 1) out.push(['Enemy forming up in front of you. Hold your fire till they\'re in range', 'Patrol reports the enemy moving up. Stand to']);
@@ -162,11 +279,12 @@ export class Radio {
   update(dt) {
     this.time += dt;
     const g = this.game;
+    this.voUpdate();
     // Watch the field once a second: a gun with the enemy at its sandbags calls for help,
     // a big bunch of men gets called in.
     if ((this.scanT -= dt) <= 0) {
       this.scanT = 1;
-      if (!g.inBreak && !g.over) this.scan();
+      if (!g.inBreak && !g.over) { this.scan(); this.voRange(); }
     }
     // Calls held back a few seconds (so they don't land on top of a banner or each other).
     for (let i = this.later.length - 1; i >= 0; i--) {
@@ -210,8 +328,11 @@ export class Radio {
         st.fawT = g.time + 25;
         g.audio.shoutFireAtWill(st.isPlayer ? 1.2 : st.pos.distanceTo(g.playerPos), st.isPlayer ? 0.35 : g.panOf(st.pos));
       }
+      // On the wire, then on top of the nest: the spoken calls, for your nest too.
+      const spoke = onTop >= 2 ? this.voCue('breakthrough', { sign: this.callsign(st) })
+        : near >= 2 ? this.voCue('enemy_danger_close', { sign: this.callsign(st) }) : false;
       if (st.isPlayer) continue;
-      if (near >= 2) this.nest(st, 'close');
+      if (near >= 2 && !spoke) this.nest(st, 'close');
       if (st.crew.hp < st.crew.maxHp * 0.45) this.nest(st, 'hit');
     }
     // Men slipping round the end of the line.

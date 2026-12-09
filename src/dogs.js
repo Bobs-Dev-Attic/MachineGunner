@@ -96,7 +96,8 @@ export class Dog {
     const dist = Math.hypot(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z);
     const pd = this.pos.distanceTo(g.playerPos), pan = g.panOf(this.pos);
     this.barkT -= dt;
-    if (this.barkT <= 0 && this.state !== 'maul') { this.barkT = 0.8 + Math.random() * 2.2; g.audio.bark(pd, pan, this.voice); }
+    // The recorded bark at most every fifteen seconds (the cue sheet); the synthesized one often.
+    if (this.barkT <= 0 && this.state !== 'maul') { this.barkT = g.audio.hasFx('dog_alert') ? 15 + Math.random() * 4 : 0.8 + Math.random() * 2.2; g.audio.bark(pd, pan, this.voice); }
 
     if (this.state === 'run') {
       // Weave toward the nest; the lane closes in as it gets near.

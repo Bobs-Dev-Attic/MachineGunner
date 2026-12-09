@@ -4,6 +4,30 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.58.0
+- **Spoken radio:** the recorded exchanges in `public/sfx` now play on the radio in every
+  mode, arcade included, as `cues_radio.json` sets out: each cue's priority and how often it
+  may come back. A more urgent call cuts off a less urgent one, two never play at once, and
+  the sheet resets with each wave. The words show on the radio set as they're spoken. The
+  clips carry their own static and clicks, so the game's static isn't added under them.
+  - Called in as the nearest attacker closes: 1,000, 800, 500, 300, 200 and 100 yards (only
+    the closest if several are crossed at once). The battlefield is drawn small, so the
+    ranges are scaled to it.
+  - Armor spotted, smoke screen, gliders inbound, enemy retreating, enemy troops eliminated
+    (the attack wiped out), ammunition out, man hit (at most every 30 s).
+  - Danger close and breakthrough from each nest by its call sign: yours is Able One, the
+    others Bravo Two and Charlie Three, left to right.
+  - Artillery called by the sector you aimed it at: columns 1–3 left to right, Charlie,
+    Delta and Echo near to far.
+  - Reloading: about one reload in three, only on a quiet net.
+  - Calls with no recording still go out as text over the static.
+- **Recorded effects** from `cues_effects.json`: the officer's whistle (once per charge),
+  the dogs' barks (at most every 15 s a dog), a burning man's scream (once per man), a hit
+  man's gasp (at most every 2 s), a wounded man's groan (every 5–10 s) and the jeep engines.
+  These replace the synthesized whistle, barks, screams, gasps and groans.
+- **Jeep engines** loop without a seam: each recording is levelled, cut, and crossfaded
+  from tail to head.
+
 ## 0.57.1
 - More of the battle uses the recordings, and less of it is synthesized:
   - **Enemy pain and death cries:** always a recorded yell. It used to be a recorded yell half

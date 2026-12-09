@@ -474,6 +474,7 @@ export class Game {
     this.reloading = this.reloadTime;
     this.audio.reload(this.reloadTime);
     this.audio.shoutReload(this.station.crew.alive ? 1.5 : 0.6, this.station.crew.alive ? -0.3 : 0);
+    this.radio.voReload(this.station);
   }
 
   /** Run to another nest. The gun state (belt, barrel heat) belongs to each gun. */
@@ -610,6 +611,7 @@ export class Game {
     // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
     const c = this.aimPoint(new THREE.Vector3());
     c.z = Math.min(c.z, -22); // never on our own trench
+    this.radio.voArtillery(c);
     this.audio.whistle();
     // Arcade batteries fire a heavier barrage.
     const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
@@ -1017,6 +1019,7 @@ export class Game {
 
   /** Enemy smoke screen: canisters land across no-man's land and pour out cover. */
   smokeScreen() {
+    this.radio.voCue('smoke_screen');
     const z = -40 - Math.random() * 30;
     const n = 3 + ((Math.random() * 3) | 0);
     for (let i = 0; i < n; i++) {
@@ -1464,6 +1467,8 @@ export class Game {
       return true;
     }
     this.woundEnemy(e, part.startsWith('thigh') ? (part === 'thighL' ? 'shinL' : 'shinR') : part, dir);
+    // Hit but still on his feet: a gasp (recorded only; at most one every two seconds).
+    if (this.audio.hasFx('soldier_hit')) this.enemyVoice(e, 'gasp');
     return false;
   }
 
@@ -2212,7 +2217,11 @@ export class Game {
     if ((kind === 'pain' || kind === 'deathScream') && this.audio.samples.yell) { this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist); return; }
     // The attackers' recorded cry in their own language, where there is one; else synthesized.
     if (kind === 'battleCry' && this.audio.hasCry(LOOK.foe, 'charge')) { this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist); return; }
-    this.audio[kind](v, this.enemyPan(e), e.pers.voice);
+    // The recorded ones by the cue sheet: a burning man screams once; a wounded man down
+    // groans every five to ten seconds.
+    if (kind === 'burnScream' && this.audio.hasFx('soldier_burning')) { if (e.burnCried) return; e.burnCried = true; }
+    if (kind === 'dyingGroan' && this.audio.hasFx('soldier_wounded')) { if (this.time < (e.groanAt || 0)) return; e.groanAt = this.time + 5 + Math.random() * 5; }
+    this.audio[kind](v, this.enemyPan(e), e.pers.voice, dist);
   }
 
   sprayFlame(e, dist, dt) {
@@ -2458,6 +2467,11 @@ export class Game {
           const caller = fighters.find((e) => e.alive && e.officer) || fighters.filter((e) => e.retreat).sort((a, b) => a.pos.distanceTo(this.playerPos) - b.pos.distanceTo(this.playerPos))[0];
           if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cry(LOOK.foe, 'retreat', Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d); }
         }
+        // Called in by the nest most of them were going for.
+        const tally = new Map();
+        for (const e of fighters) if (e.retreat && e.target) tally.set(e.target, (tally.get(e.target) || 0) + 1);
+        const from = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || this.station;
+        if (!this.radio.voCue('enemy_retreating', { sign: this.radio.callsign(from) }))
         this.radio.say('fallback', 'OP', n > 6 ? "They're falling back! The attack is breaking up" : "Some of them are pulling back", 'good', 20, 3);
         this.hud.popup('THEY\'RE FALLING BACK');
         this.score += 25 * n;
@@ -2473,6 +2487,8 @@ export class Game {
   }
 
   endWave(early = false) {
+    // The last man of the attack down: "Enemy troops eliminated."
+    if (!early && !this.enemies.some((e) => e.alive && !e.isMedic)) this.radio.voCue('wave_cleared');
     if (this.mode === 'campaign' && this.missionWave >= this.mission.waves.length) { this.missionComplete(); return; }
     this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
     // Stragglers still out there: the next wave isn't far behind them.

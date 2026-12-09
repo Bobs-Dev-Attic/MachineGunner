@@ -51,16 +51,63 @@ const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge:
   italian: { attack: 'cryIt', charge: 'cryItCharge', retreat: 'cryItRetreat' } };
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
-    for (const [key, names] of Object.entries(SAMPLES)) {
-      Promise.all(names.map((n) => fetch(`sfx/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
-        .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
-        .then((buf) => this._trim(buf))))
-        .then((bufs) => { this.samples[key] = bufs; })
-        .catch(() => { /* no recording: keep the synthesised sound */ });
-    }
+    for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names);
+    // The effects and the radio's spoken traffic come with cue sheets (public/sfx/cues_*.json)
+    // saying when each plays, how loud and how often. Effects load as sets by event
+    // ('fx:dog_alert'); each radio clip on its own ('vo:vo_man_hit.mp3').
+    const sheet = (name) => fetch(`sfx/${name}`).then((r) => { if (!r.ok) throw new Error(name); return r.json(); });
+    sheet('cues_effects.json').then((j) => {
+      const by = {};
+      for (const c of j.cues) (by[c.event] ||= []).push(c);
+      for (const [ev, cs] of Object.entries(by)) {
+        this.fx[ev] = { vol: cs[0].volume ?? 1, loop: !!cs[0].loop, repeat: cs[0].repeat };
+        this._loadSet('fx:' + ev, cs.map((c) => c.file.replace(/\.mp3$/, '')));
+      }
+    }).catch(() => { /* no sheet: the synthesised sounds */ });
+    sheet('cues_radio.json').then((j) => {
+      this.voCues = j.cues;
+      for (const c of j.cues) this._loadSet('vo:' + c.file, [c.file.replace(/\.mp3$/, '')]);
+    }).catch(() => { /* no sheet: text calls only */ });
+  }
+  _loadSet(key, names) {
+    Promise.all(names.map((n) => fetch(`sfx/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+      .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
+      .then((buf) => this._trim(buf))))
+      .then((bufs) => { this.samples[key] = bufs; })
+      .catch(() => { /* no recording: keep the synthesised sound */ });
+  }
+  /** A recorded effect from the effects cue sheet (`ev` is its event), at the sheet's volume
+   *  times `v`. Null if it isn't loaded. */
+  fxPlay(ev, v = 1, pan = 0, dist = 0, rate = 1) {
+    if (!this.samples['fx:' + ev]) return null;
+    return this._sample('fx:' + ev, { gain: (this.fx[ev]?.vol ?? 1) * v, pan, delay: dist / 340, rate, lowpass: dist ? Math.max(1000, 12000 - dist * 70) : 0 });
+  }
+  /** True once the recordings for effect `ev` have loaded. */
+  hasFx(ev) { return !!this.samples['fx:' + ev]; }
+  /** A spoken radio exchange (the clip already has the set's tone, static and key clicks). Stops
+   *  whatever clip is playing. Returns its length in seconds, or 0 if not loaded. */
+  vo(file) {
+    const set = this.samples['vo:' + file];
+    if (!this.ctx || !set) return 0;
+    this.voStop();
+    const src = this.ctx.createBufferSource(); src.buffer = set[0];
+    const g = this.ctx.createGain(); g.gain.value = 1.0;
+    src.connect(g); g.connect(this.master);
+    src.start(this.ctx.currentTime + 0.02);
+    this.voSrc = { src, g };
+    src.onended = () => { if (this.voSrc && this.voSrc.src === src) this.voSrc = null; };
+    return set[0].duration;
+  }
+  /** Cut off the radio clip that's playing (a more urgent call is coming through). */
+  voStop() {
+    if (!this.voSrc) return;
+    const { src, g } = this.voSrc, t = this.ctx.currentTime;
+    g.gain.setTargetAtTime(0, t, 0.03);
+    try { src.stop(t + 0.15); } catch { /* already stopped */ }
+    this.voSrc = null;
   }
   /** The recordings are MP3s, and an MP3 decoder may leave a few ms of silence at either end
    *  (the encoder's padding): cut it off, so shots start on time and the battle loop has no gap. */
@@ -217,14 +264,23 @@ export class Audio {
     this._vocal({ f0: 150 * p, dur: d, contour: [[0, 1.4], [0.1, 2.1 + Math.random() * 0.4], [0.55, 1.8], [1, 0.95]],
       formants: [[750, 1200]], formantsEnd: [[600, 1000]], gain: 0.38 * v, pan, vibrato: 0.045, vibRate: 7, breath: 0.3, rasp: 0.5 });
   }
-  burnScream(v, pan, p = 1) {
+  burnScream(v, pan, p = 1, dist = 30) {
+    if (this.fxPlay('soldier_burning', Math.min(1, v * 1.2), pan, dist, Math.max(0.9, Math.min(1.1, p)))) return;
     this._vocal({ f0: 160 * p, dur: 1.6, contour: [[0, 1.6], [0.1, 2.4], [0.3, 1.9], [0.45, 2.5], [0.7, 2.0], [1, 1.2]],
       formants: [[800, 1300]], gain: 0.4 * v, pan, vibrato: 0.08, vibRate: 9, breath: 0.35, rasp: 0.7 });
   }
-  gasp(v, pan, p = 1) {
+  gasp(v, pan, p = 1, dist = 30) {
+    // Recorded: no more than one every two seconds (the cue sheet), and none synthesized between.
+    if (this.hasFx('soldier_hit')) {
+      if (!this.ctx || this.ctx.currentTime - this.gaspAt < 2) return;
+      this.gaspAt = this.ctx.currentTime;
+      this.fxPlay('soldier_hit', Math.min(1, v * 1.3), pan, dist, Math.max(0.9, Math.min(1.1, p)));
+      return;
+    }
     this._vocal({ f0: 110 * p, dur: 0.12, contour: [[0, 1.2], [1, 0.8]], formants: [[500, 900]], gain: 0.18 * v, pan, breath: 0.6 });
   }
-  dyingGroan(v, pan, p = 1) {
+  dyingGroan(v, pan, p = 1, dist = 30) {
+    if (this.fxPlay('soldier_wounded', Math.min(1, v * 1.2), pan, dist, Math.max(0.9, Math.min(1.1, p)))) return;
     this._vocal({ f0: 105 * p, dur: 1.1, contour: [[0, 1.1], [0.3, 1.2], [1, 0.75]], formants: [[450, 800]], gain: 0.2 * v, pan,
       vibrato: 0.05, vibRate: 4, breath: 0.4, rasp: 0.2 });
   }
@@ -460,7 +516,7 @@ export class Audio {
   hushLoops() { this.flameSnd?.off(); this.fireSnd?.off(); }
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
   hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
-  whistleBlow() { this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
+  whistleBlow() { if (this.fxPlay('charge_signal', 0.7, (Math.random() - 0.5) * 0.6, 60)) return; this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
   /** General quarters: the ship's alarm, a harsh rising-and-falling klaxon, three times. */
   siren() {
     for (let i = 0; i < 3; i++) {
@@ -563,11 +619,11 @@ export class Audio {
   engine(kind, recorded = true) {
     if (!this.ctx) return { set() {}, stop() {} };
     const ctx = this.ctx;
-    // Aircraft and tanks: a recorded engine (one of five) looped; the caller still moves its
+    // Aircraft, tanks and jeeps: a recorded engine (one of five) looped; the caller still moves its
     // loudness, direction and pitch as it comes over or grinds forward. Duller the farther off.
-    const loop = kind === 'plane' ? this.samples.planeLoop : kind === 'tank' ? this.samples.tankLoop : null;
+    const loop = kind === 'plane' ? this.samples.planeLoop : kind === 'tank' ? this.samples.tankLoop : kind === 'jeep' ? this.samples['fx:jeep_moving'] : null;
     if (recorded && loop) {
-      const set = loop, k = kind === 'plane' ? 0.55 : 0.6;
+      const set = loop, k = kind === 'plane' ? 0.55 : kind === 'jeep' ? (this.fx.jeep_moving?.vol ?? 0.6) * 1.1 : 0.6;
       const src = ctx.createBufferSource(); src.buffer = set[(Math.random() * set.length) | 0]; src.loop = true;
       const r0 = 0.94 + Math.random() * 0.12;
       src.playbackRate.value = r0;
@@ -784,6 +840,7 @@ export class Audio {
   /** One or two sharp barks: a rasping vocal with a fast falling pitch. */
   bark(dist, pan, p = 1) {
     const v = Math.max(0.03, 0.42 - dist / 160);
+    if (this.fxPlay('dog_alert', Math.min(1, v * 2.2), pan, dist, Math.max(0.9, Math.min(1.12, p)))) return;
     const n = Math.random() < 0.6 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       this._vocal({ f0: 330 * p, dur: 0.11 + Math.random() * 0.04, contour: [[0, 1.25], [0.3, 1.1], [1, 0.6]], formants: [[900, 1700]],

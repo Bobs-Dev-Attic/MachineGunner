@@ -70,7 +70,7 @@ export class Gliders {
       const gl = new Glider(g, lx, lz, -460 - i * 60 - Math.random() * 20);
       this.list.push(gl);
     }
-    g.radio.say('glider-warn', 'OP', 'Gliders! Coming in silent over the line', 'bad', 0, 9);
+    if (!g.radio.voCue('gliders_inbound')) g.radio.say('glider-warn', 'OP', 'Gliders! Coming in silent over the line', 'bad', 0, 9);
     g.hud.banner('GLIDERS!', 2.4);
     if (!g.gliderHint) { g.gliderHint = true; g.notify('Gliders landing behind the line: shoot them up as they come over. Every hit can kill a man aboard', 'info'); }
   }

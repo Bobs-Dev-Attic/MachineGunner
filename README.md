@@ -335,7 +335,11 @@ the sounds are made with WebAudio.
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
   **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad, Monte Cassino, Pacific Island and Battleship included; on the Battleship every wave is an air raid), weather, time of day and fog set on
   the **Options** page.
-- **Field radio**: the observation post calls out enemy groups, tanks, mortars, machine
+- **Field radio**: spoken exchanges, recorded, for the main calls (the enemy's range as it
+  closes, armor, smoke, artillery by sector, danger close, breakthrough, retreat, a man hit,
+  out of ammunition, reloading, gliders, the attack wiped out), played by the cue sheet
+  `public/sfx/cues_radio.json` with the words shown on the set; the rest by text over static.
+  The observation post also calls out enemy groups, tanks, mortars, machine
   guns, snipers and dogs by clock bearing and range from your gun; the other guns report
   when they change belts, run dry, are pinned down, have wounded or have the enemy at their
   wire. Each gun has three spare belts a wave; one that runs dry is silent until an

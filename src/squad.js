@@ -213,6 +213,7 @@ export class Rifleman {
     }
     if (this.hp <= 0) { this.die(dir.multiplyScalar(3).setY(1), 'was shot'); return; }
     this.wounded = true;
+    g.radio.voCue('man_hit');
     this.goDown(1 + Math.random());
     this.posture = 'prone';
   }
