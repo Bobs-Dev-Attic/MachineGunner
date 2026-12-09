@@ -1408,7 +1408,7 @@ export class Game {
       this.addFire(new THREE.Vector3(pos.x, gh, pos.z), 8 + Math.random() * 14, 0.5 + Math.random() * 0.5);
     }
     const pd = pos.distanceTo(this.playerPos);
-    this.audio.explosion(pd, this.panOf(pos));
+    this.audio.explosion(pd, this.panOf(pos), radius);
     this.shake = Math.min(1.2, this.shake + Math.max(0, 1.5 - pd / 40));
     this.booms.flash(pos, THREE.MathUtils.clamp(radius / 5.5, 0.7, 1.4));
     if (source && source.alive) this.gib(this.killEnemy(source, { explosion: { center: pos, power }, burning: incendiary }), pos, 0.9);

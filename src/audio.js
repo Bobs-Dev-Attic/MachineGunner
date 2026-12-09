@@ -446,11 +446,17 @@ export class Audio {
     this._sample('firefight', { gain: Math.max(0.05, 0.4 - dist / 800), pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 4500 - dist * 8) });
   }
   hitMarker() { this._tone(1400, 0.05, { type: 'triangle', gain: 0.08 }); }
-  explosion(dist = 30, pan = 0) {
+  /** A blast `dist` m off. `radius` (m) picks the recording: small (under 5 m: grenades, small
+   *  charges, a jeep going up), medium (to 8.5 m: shells, satchels, bombs, most vehicles) or
+   *  large; none (the front far off) the general set of eight. Duller the farther off; the
+   *  synthesized one if nothing is loaded. */
+  explosion(dist = 30, pan = 0, radius = 0) {
     const v = Math.max(0.15, 1.2 - dist / 120);
     const delay = dist / 340;
-    // A recorded blast (one of eight), duller the farther off; the synthesized one if not loaded.
-    if (this._sample('explosion', { gain: Math.min(1.1, v * 0.85), pan, delay, rate: 0.85 + Math.random() * 0.25, lowpass: Math.max(450, 9000 - dist * 40) })) return;
+    const tier = !radius ? null : radius < 5 ? ['small_blast', 0.8] : radius < 8.5 ? ['medium_blast', 0.92] : ['large_blast', 1];
+    const opts = (k) => ({ gain: Math.min(1.1, v * 0.85 * k), pan, delay, rate: 0.88 + Math.random() * 0.2, lowpass: Math.max(450, 9000 - dist * 40) });
+    if (tier && this.samples['fx:' + tier[0]] && this._sample('fx:' + tier[0], opts(tier[1] * (this.fx[tier[0]]?.vol ?? 1)))) return;
+    if (this._sample('explosion', { ...opts(1), rate: 0.85 + Math.random() * 0.25 })) return;
     this._noise(1.8, { freq: 160, gain: v, decay: 1.6, pan, delay });
     this._noise(0.5, { freq: 1200, gain: v * 0.5, decay: 0.4, pan, delay });
     this._tone(60, 0.9, { gain: v * 0.6, slide: -30, delay }); // the thump in the chest

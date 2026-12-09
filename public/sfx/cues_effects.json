@@ -2955,6 +2955,195 @@
    "loop": false,
    "repeat": "once per overheat",
    "note": "Cut from HotBarrel takes"
+  },
+  {
+   "file": "small_blast_1.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_2.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_3.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_4.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_5.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_6.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_7.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "small_blast_8.mp3",
+   "event": "small_blast",
+   "play_when": "A small explosion (blast radius under 5 m): a grenade, a small charge, a jeep going up",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from SmallExplosion takes"
+  },
+  {
+   "file": "medium_blast_1.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_2.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_3.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_4.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_5.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_6.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_7.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "medium_blast_8.mp3",
+   "event": "medium_blast",
+   "play_when": "A medium explosion (blast radius 5 to 8.5 m): a shell, a satchel charge, a bomb, most vehicles",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from MediumExplosion takes"
+  },
+  {
+   "file": "large_blast_1.mp3",
+   "event": "large_blast",
+   "play_when": "A large explosion (blast radius 8.5 m or more): heavy shells, a fuel-laden wreck, a glider crash",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from LargeExplosion takes"
+  },
+  {
+   "file": "large_blast_2.mp3",
+   "event": "large_blast",
+   "play_when": "A large explosion (blast radius 8.5 m or more): heavy shells, a fuel-laden wreck, a glider crash",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from LargeExplosion takes"
+  },
+  {
+   "file": "large_blast_3.mp3",
+   "event": "large_blast",
+   "play_when": "A large explosion (blast radius 8.5 m or more): heavy shells, a fuel-laden wreck, a glider crash",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from LargeExplosion takes"
+  },
+  {
+   "file": "large_blast_4.mp3",
+   "event": "large_blast",
+   "play_when": "A large explosion (blast radius 8.5 m or more): heavy shells, a fuel-laden wreck, a glider crash",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from LargeExplosion takes"
+  },
+  {
+   "file": "large_blast_5.mp3",
+   "event": "large_blast",
+   "play_when": "A large explosion (blast radius 8.5 m or more): heavy shells, a fuel-laden wreck, a glider crash",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per explosion",
+   "note": "Cut from LargeExplosion takes"
   }
  ]
 }

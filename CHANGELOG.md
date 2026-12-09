@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.11
+- **Explosions sound their size:** recorded small blasts (8 takes) for grenades, small charges
+  and a jeep going up; medium (8) for shells, satchels, bombs and most vehicles; and large (5) for
+  heavy shells, fuel-laden wrecks and a glider crashing. The battle far along the front keeps the
+  general set.
+
 ## 0.60.10
 - **The overheated barrel hisses, recorded:** a burst of hiss as it overheats (3 takes), then a
   steady hiss (four takes joined into a seamless loop) that grows quieter as the barrel cools and

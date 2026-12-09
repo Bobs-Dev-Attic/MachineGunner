@@ -270,7 +270,7 @@ export class Glider {
     p.y = gy + 1.3;
     const d = p.distanceTo(g.playerPos);
     g.audio.treeCrash(d, g.panOf(p));
-    g.audio.explosion(Math.max(30, d * 1.6), g.panOf(p));
+    g.audio.explosion(Math.max(30, d * 1.6), g.panOf(p), 9);
     for (let i = 0; i < 4; i++) g.particles.dirt(_v.set(p.x + (Math.random() - 0.5) * 6, gy, p.z + (Math.random() - 0.5) * 6), 2.4);
     for (let i = 0; i < 24; i++) g.particles.debris.spawn(p, { x: (Math.random() - 0.5) * 10, y: 2 + Math.random() * 6, z: (Math.random() - 0.5) * 10 }, 0.05 + Math.random() * 0.08, 0x6a5a40, 1.4);
     const before = this.men;
