@@ -487,6 +487,10 @@ the sounds are made with WebAudio.
   Your artillery shows as blue target circles with a closing crosshair while the shells are
   in the air; enemy shells about to land near our line are orange crosses; every impact
   flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
+- **Fire missions**: artillery isn't instant. You radio the request for the sector in your
+  sights; the battery fires 5 to 13 seconds later (now and then up to 20, while it finishes
+  another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the
+  shells land a few seconds after that. Aim ahead of a moving target.
 - **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
   time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
   and AIR buttons show a reload timer: a clock under the count and a fill rising up the button. Battles where shells are rationed reload at half speed.

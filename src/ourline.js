@@ -215,6 +215,7 @@ export class OurLine {
       if (g.audio.shoutFire(_v.distanceTo(g.playerPos), g.panOf(_v))) lead = 0.7;
     }
     for (let i = 0; i < rounds; i++) this.queue.push({ t: lead + i * gap * 0.9 + Math.random() * 0.1, i });
+    return lead;
   }
 
   update(dt) {

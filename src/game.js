@@ -430,7 +430,7 @@ export class Game {
     this.yawObj.position.copy(this.station.mount);
     this.playerPos.copy(this.station.aimPos);
     this.flameLight.position.set(this.station.pos.x, this.station.ground + 1.5, this.station.pos.z - 4);
-    this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = [];
+    this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = []; this.fireMissions = [];
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
@@ -607,23 +607,35 @@ export class Game {
   callArtillery() {
     if (this.arty <= 0 || this.over) return;
     this.arty--;
-    this.shock = Math.min(0.4, this.shock + 0.2); // shells coming down rattle the whole attack
     // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
     const c = this.aimPoint(new THREE.Vector3());
     c.z = Math.min(c.z, -22); // never on our own trench
     this.radio.voArtillery(c);
-    this.audio.whistle();
+    // The battery takes a while to lay its guns: longer some times than others, and now and
+    // then much longer while it finishes another mission. Arcade batteries are quicker.
+    const wait = this.cheat('infArty') ? 2.5 + Math.random() * 3
+      : 5 + Math.random() * 8 + (Math.random() < 0.2 ? 5 + Math.random() * 6 : 0);
+    this.fireMissions.push({ c, t: wait });
+    this.hud.banner('FIRE MISSION REQUESTED', 1.5);
+  }
+
+  /** The battery fires a mission: the guns go off, the radio says so, and a few seconds later
+   *  the shells come down. */
+  fireMission(c) {
+    this.radio.voArtillery(c, true);
     // Arcade batteries fire a heavier barrage.
     const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
+    // Our battery on the flank fires the barrage: flashes and the roar of the guns, gun by gun.
+    const lead = this.ourLine.salvo(rounds, gap) || 0;
+    // Time of flight, a little longer the further out.
+    const flight = 3 + Math.random() * 1.2 + Math.max(0, -c.z - 40) * 0.015;
     // The further out, the wider the shells spread.
     const spread = 9 + Math.max(0, -c.z - 40) * 0.06;
     for (let i = 0; i < rounds; i++) {
       const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
-      this.shells.push({ pos: p, t: 1.3 + i * gap + Math.random() * 0.2, friendly: true });
+      this.shells.push({ pos: p, t: lead + flight + i * gap + Math.random() * 0.2, friendly: true, mission: true, fall: i === 0 });
     }
-    // Our battery on the flank fires the barrage: flashes and the roar of the guns, gun by gun.
-    this.ourLine.salvo(rounds, gap);
-    this.hud.banner('ARTILLERY INBOUND', 1.5);
+    this.hud.banner('ARTILLERY ON THE WAY', 1.5);
   }
 
   // ------------------------------------------------------------ waves
@@ -2882,8 +2894,18 @@ export class Game {
     this.grenades = this.grenades.filter((g2) => g2.fuse > 0);
 
     // Artillery: support shells and ambient enemy barrage in no-man's land.
+    // A battery ready to fire waits for the net to clear (up to six seconds) so its "on the way"
+    // is heard as the guns go off (a less urgent call it simply cuts off).
+    const onAir = this.radio.voCur && this.radio.time < this.radio.voCur.end && this.radio.voCur.priority >= 6;
+    for (const m of this.fireMissions) {
+      m.t -= dt;
+      if (m.t <= 0 && !this.over && (!onAir || m.t < -6)) { m.fired = true; this.fireMission(m.c); }
+    }
+    this.fireMissions = this.fireMissions.filter((m) => !m.fired);
     for (const sh of this.shells) {
       sh.t -= dt;
+      // Our own barrage: the first shell whistles in, and the attack flinches as it lands.
+      if (sh.fall && sh.t < 1.3) { sh.fall = false; this.audio.whistle(); this.shock = Math.min(0.4, this.shock + 0.2); }
       // Mortar bombs and shells: the recorded falling whistle, timed to end as they land.
       if ((sh.whistle || sh.incoming) && !sh.whistled && this.audio.samples.fall && sh.t < (sh.incoming ? 3.2 : 2.4)) {
         sh.whistled = true;

@@ -113,7 +113,7 @@ export class Radio {
     if (!opts.length) return false;
     const c = pick(opts);
     // How often it may come up again (the sheet's "repeat").
-    const key = `${event}:${want.yards ?? want.sign ?? ''}`;
+    const key = `${event}:${want.yards ?? want.sign ?? ''}`, part = want.part || null;
     const rep = String(c.repeat || '');
     if (/once per wave/.test(rep) && this.voWave.has(key)) return false;
     const every = /every (\d+)/.exec(rep);
@@ -124,17 +124,18 @@ export class Radio {
     if (minor && (busy || this.busy > 0)) return false;
     if (busy && c.priority <= this.voCur.priority) {
       // Wait for the air: a newer call of the same kind replaces an older one waiting.
-      this.voPend = this.voPend.filter((p) => p.c.event !== event);
-      this.voPend.push({ c, key, every, t: this.time });
+      this.voPend = this.voPend.filter((p) => p.c.event !== event || p.part !== part);
+      this.voPend.push({ c, part, key, every, t: this.time });
       this.voWave.add(key); if (every) this.voCool.set(event, this.time);
       return true;
     }
     this.voWave.add(key); if (every) this.voCool.set(event, this.time);
-    return this.voPlay(c);
+    return this.voPlay(c, part);
   }
 
-  voPlay(c) {
-    const g = this.game, dur = g.audio.vo(c.file);
+  /** Play a cue; `part` 'a' or 'b' plays only the call or only the reply. */
+  voPlay(c, part = null) {
+    const g = this.game, dur = g.audio.vo(c.file, part);
     if (!dur) return false;
     this.voCur = { priority: c.priority, end: this.time + dur };
     this.voLines = [];
@@ -145,8 +146,9 @@ export class Radio {
     const [ask, reply] = String(c.transcript || '').split(' / ');
     const sign = /able1/.test(c.file) ? 'Able One' : /bravo2/.test(c.file) ? 'Bravo Two' : /charlie3/.test(c.file) ? 'Charlie Three' : 'Able One';
     const kind = /eliminated|retreating/.test(c.event) ? 'good' : c.priority >= 7 ? 'bad' : c.priority >= 5 ? 'warn' : 'info';
+    if (part === 'b') { if (reply) g.hud.radio && g.hud.radio(c.event === 'artillery_called' ? 'Bravo Two' : 'Command', reply, kind); return true; }
     if (ask) g.hud.radio && g.hud.radio(sign, ask, kind);
-    if (reply) this.voLines.push({ t: this.time + Math.max(1.5, dur * 0.48), from: c.event === 'artillery_called' ? 'Bravo Two' : 'Command', text: reply, kind });
+    if (reply && part !== 'a') this.voLines.push({ t: this.time + Math.max(1.5, dur * 0.48), from: c.event === 'artillery_called' ? 'Bravo Two' : 'Command', text: reply, kind });
     return true;
   }
 
@@ -162,7 +164,7 @@ export class Radio {
       this.voPend = this.voPend.filter((p) => this.time - p.t < 8); // stale news is dropped
       this.voPend.sort((a, b) => b.c.priority - a.c.priority || a.t - b.t);
       const p = this.voPend.shift();
-      if (p) this.voPlay(p.c);
+      if (p) this.voPlay(p.c, p.part);
     }
   }
 
@@ -192,10 +194,17 @@ export class Radio {
   }
 
   /** The artillery's fall of shot by sector: 1-3 left to right, Charlie-Delta-Echo near to far. */
-  voArtillery(pt) {
-    const n = pt.x < -15 ? 1 : pt.x < 15 ? 2 : 3;
-    const band = pt.z > -45 ? 'charlie' : pt.z > -75 ? 'delta' : 'echo';
-    return this.voCue('artillery_called', { file: `vo_artillery_${n}_${band}.mp3` });
+  artySector(pt) {
+    return [pt.x < -15 ? 1 : pt.x < 15 ? 2 : 3, pt.z > -45 ? 'charlie' : pt.z > -75 ? 'delta' : 'echo'];
+  }
+  /** The fire mission: the call for it now, and the battery's answer when its guns fire
+   *  (`fired`). Either goes out as text if there's no recording. */
+  voArtillery(pt, fired = false) {
+    const [n, band] = this.artySector(pt);
+    if (this.voCue('artillery_called', { file: `vo_artillery_${n}_${band}.mp3`, part: fired ? 'b' : 'a' })) return true;
+    const words = ['one', 'two', 'three'][n - 1] + ' ' + band[0].toUpperCase() + band.slice(1);
+    if (fired) return this.say('arty-shot', 'Bravo Two', `Shot, over. Rounds on the way, sector ${words}`, 'warn', 0, 7);
+    return this.say('arty-call', 'Able One', `Fire mission, sector ${words}, over`, 'warn', 0, 7);
   }
 
   // ---- the rest of the net: warnings from higher up, orders, other units, aircraft

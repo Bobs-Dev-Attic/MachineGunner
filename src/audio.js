@@ -89,17 +89,37 @@ export class Audio {
   hasFx(ev) { return !!this.samples['fx:' + ev]; }
   /** A spoken radio exchange (the clip already has the set's tone, static and key clicks). Stops
    *  whatever clip is playing. Returns its length in seconds, or 0 if not loaded. */
-  vo(file) {
+  vo(file, part = null) {
     const set = this.samples['vo:' + file];
     if (!this.ctx || !set) return 0;
+    const buf = set[0];
+    // Half a clip: 'a' the call, 'b' the reply, either side of the silent gap between them.
+    let from = 0, len = buf.duration;
+    if (part) {
+      const cut = this.voSplit(buf);
+      if (cut == null) { if (part === 'b') return 0; }
+      else if (part === 'a') len = cut;
+      else { from = cut; len = buf.duration - cut; }
+    }
     this.voStop();
-    const src = this.ctx.createBufferSource(); src.buffer = set[0];
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
     const g = this.ctx.createGain(); g.gain.value = 1.0;
     src.connect(g); g.connect(this.master);
-    src.start(this.ctx.currentTime + 0.02);
+    src.start(this.ctx.currentTime + 0.02, from, len);
     this.voSrc = { src, g };
     src.onended = () => { if (this.voSrc && this.voSrc.src === src) this.voSrc = null; };
-    return set[0].duration;
+    return len;
+  }
+  /** Where a two-part radio exchange breaks: the middle of the longest dead-silent stretch
+   *  (at least 0.15 s) in the middle of the clip, or null if there's none. */
+  voSplit(buf) {
+    if (buf._split !== undefined) return buf._split;
+    const d = buf.getChannelData(0), sr = buf.sampleRate;
+    let best = 0, bestAt = null, run = 0;
+    for (let i = (d.length * 0.2) | 0, end = (d.length * 0.85) | 0; i < end; i++) {
+      if (Math.abs(d[i]) < 2e-4) { run++; if (run > best) { best = run; bestAt = i - run / 2; } } else run = 0;
+    }
+    return (buf._split = best >= sr * 0.15 ? bestAt / sr : null);
   }
   /** Cut off the radio clip that's playing (a more urgent call is coming through). */
   voStop() {

@@ -4,6 +4,17 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.58.1
+- **Artillery takes time:** calling a strike now radios the request ("Bravo Two, artillery
+  sector two Echo"), and the battery fires some seconds later: usually 5 to 13, sometimes up to
+  20 while it finishes another mission, 3 to 5 in arcade. As its guns go off, the battery's
+  reply comes over the radio ("artillery on the way, over"). The shells land 3 to 5 seconds after
+  that, a little later the farther out the target. The two halves of each recorded exchange
+  play at those two moments; a text call stands in where there's no recording.
+- The barrage's whistle and the shock to the attack now come with the first shell landing,
+  not with the call. If an urgent radio call is playing when the battery is ready, it waits
+  (up to 6 s) for the net to clear.
+
 ## 0.58.0
 - **Spoken radio:** the recorded exchanges in `public/sfx` now play on the radio in every
   mode, arcade included, as `cues_radio.json` sets out: each cue's priority and how often it
