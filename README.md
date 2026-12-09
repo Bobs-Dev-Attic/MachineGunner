@@ -119,7 +119,8 @@ the sounds are made with WebAudio.
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy
   smoke screens covering an assault.
 - **When the battle is over** the distant battle along the rest of the front stops, and what's
-  left on the field fades over a few seconds to a murmur.
+  left on the field fades over a few seconds to a murmur. The home page and the other menus are
+  silent.
 - **Positional movement sounds**: nearby enemies grunt and rattle their gear when they
   jump, thud when they land or dive flat, and scrape through the dirt as they crawl
   (wounded crawlers groan).

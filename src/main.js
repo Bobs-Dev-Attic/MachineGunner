@@ -316,7 +316,13 @@ for (const el of document.querySelectorAll('[data-arcade]')) {
     for (const o of document.querySelectorAll(`[data-arcade="${el.dataset.arcade}"]`)) o.checked = el.checked;
   });
 }
-$('o-volume').addEventListener('change', () => { audio.init(); audio.reload(); }); // a sample of the new level
+// A sample of the new level (heard even though the menus are otherwise silent).
+$('o-volume').addEventListener('change', () => {
+  audio.init();
+  if (!running) { audio.fadeTo(1, 0.03); clearTimeout(volPreviewT); volPreviewT = setTimeout(() => { if (!running) audio.fadeTo(0, 0.3); }, 2500); }
+  audio.reload();
+});
+let volPreviewT = 0;
 // The pause screen keeps its own sensitivity and invert controls.
 $('sens').addEventListener('input', (e) => { settings.sens = +e.target.value; saveOptions(settings); });
 $('invert').addEventListener('change', (e) => { settings.invert = e.target.checked; saveOptions(settings); });
@@ -369,16 +375,17 @@ function showBattles() {
   for (const s of ['menu', 'over', 'won', 'campaign']) $(s).classList.add('hidden');
   $('battles').classList.remove('hidden');
 }
-/** Leaving the end of a battle for a menu: the last look at the battle (and its letterbox bars,
- *  which would cover the bottom of the menu) ends there. */
-function endCine() { if (game.deathCam.active) game.deathCam.stop(); }
+/** Going to a menu (the home page, arcade, campaign or battle lists): the last look at the battle
+ *  (and its letterbox bars, which would cover the bottom of the menu) ends there, and whatever is
+ *  left of the battle's sound fades to silence. The next battle brings it back up. */
+function endCine() { if (game.deathCam.active) game.deathCam.stop(); audio.fadeTo(0, 0.8); }
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   endCine();
   running = false; paused = false; releasePointer();
   for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
-  game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); audio.fadeTo(1, 0.5);
+  game.weather.mute(); game.skyWar.silence(); game.farBattle.silence();
   $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));

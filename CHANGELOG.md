@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.7
+- **Quieter after the battle, silent in the menus.** Won or lost, the sound now fades lower at
+  the end of a battle, and the home page, arcade menu and mission lists are silent; the next battle
+  brings the sound back. Changing the volume in Options still plays a sample of the new level.
+
 ## 0.59.6
 - **The distant battle stops when yours is over.** Won or lost, the recording of the fighting
   along the rest of the front fades out instead of carrying on as a murmur; the rest of the sound

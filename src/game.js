@@ -1690,8 +1690,8 @@ export class Game {
   }
 
   /** The battle is over: the distant battle along the rest of the front stops, and what's left
-   *  on the field fades over a few seconds to a murmur. */
-  battleOverSound() { this.farBattle.silence(); this.audio.fadeTo(0.3, 6, this.health <= 0 ? 1.5 : 0); }
+   *  on the field fades over a few seconds to a murmur (silent once you're back in the menus). */
+  battleOverSound() { this.farBattle.silence(); this.audio.fadeTo(0.15, 5, this.health <= 0 ? 1.5 : 0); }
 
   gameOver() {
     this.over = true; this.skyWar.silence(); this.battleOverSound();
