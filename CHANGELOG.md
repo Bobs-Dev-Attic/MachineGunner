@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.9
+- **The wind is recorded:** four takes levelled and joined into one seamless 15-second loop,
+  played twice from different points at slightly different speeds so it never repeats, at the
+  same loudness as the synthesized wind it replaces.
+- **Thunder is recorded** (5 takes): a roll after each lightning flash in heavy rain.
+
 ## 0.60.8
 - **Footsteps** (8 takes): you hear attackers' feet as they run or creep in within 20 m of
   your gun, a step each half stride, softer creeping, and no more than one every 0.07 s

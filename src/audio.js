@@ -26,6 +26,7 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
   tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`),
   rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`),
+  windLoop: ['wind_loop'],
   // Falling whistles, each cut to end the instant the bomb or shell lands.
   fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
   mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`),
@@ -819,6 +820,8 @@ export class Audio {
   }
   // ---- weather, flares, mortars
   thunder(delay = 2) {
+    // A recorded roll (one of five), each pitched a little differently.
+    if (this._sample('fx:thunder', { gain: (this.fx.thunder?.vol ?? 1) * (0.75 + Math.random() * 0.25), delay, pan: Math.random() * 0.8 - 0.4, rate: 0.9 + Math.random() * 0.15 })) return;
     this._noise(3.5, { freq: 110, gain: 0.9, attack: 0.25, decay: 3.2, delay });
     this._noise(1.2, { freq: 600, gain: 0.25, attack: 0.05, decay: 1.0, delay });
     this._tone(42, 2.5, { gain: 0.35, slide: -10, delay });
@@ -1103,24 +1106,28 @@ export class Audio {
     }
     n.start();
     const base = kind === 'rain' ? 0.22 : kind === 'stream' ? 0.12 : 0.3;
-    if (kind !== 'rain') return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
-    // Rain: the recording once it has loaded, two different takes layered at slightly different
-    // speeds so the pattern never repeats; the synthesized hiss until then.
+    const loop = { rain: 'rainLoop', wind: 'windLoop' }[kind];
+    if (!loop) return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
+    // Rain and wind: the recording once it has loaded, two takes (or one loop twice, from
+    // different points) layered at slightly different speeds so the pattern never repeats; the
+    // synthesized bed until then.
     const au = this, rg = ctx.createGain(); rg.gain.value = 0; rg.connect(this.master);
+    const recGain = kind === 'rain' ? 0.42 : 0.24;
     let rec = false;
     return {
       set(v) {
         const now = ctx.currentTime;
-        if (!rec && au.samples.rainLoop) {
+        if (!rec && au.samples[loop]) {
           rec = true;
-          const set = au.samples.rainLoop, a = (Math.random() * set.length) | 0;
-          [[a, 0.97], [(a + 1 + ((Math.random() * (set.length - 1)) | 0)) % set.length, 1.03]].forEach(([i, r]) => {
+          const set = au.samples[loop], a = (Math.random() * set.length) | 0;
+          const b = set.length > 1 ? (a + 1 + ((Math.random() * (set.length - 1)) | 0)) % set.length : a;
+          [[a, 0.97], [b, 1.03]].forEach(([i, r]) => {
             const src = ctx.createBufferSource(); src.buffer = set[i]; src.loop = true; src.playbackRate.value = r;
             src.connect(rg); src.start(now, Math.random() * src.buffer.duration);
           });
           g.gain.setTargetAtTime(0, now, 0.4);
         }
-        if (rec) rg.gain.setTargetAtTime(Math.max(0, v) * 0.42, now, 0.4);
+        if (rec) rg.gain.setTargetAtTime(Math.max(0, v) * recGain, now, 0.4);
         else g.gain.setTargetAtTime(Math.max(0, v) * base, now, 0.4);
       },
     };

@@ -319,3 +319,8 @@ shovel_dig_15.mp3,shovel_dig,A spade biting into earth as a team digs in or fill
 shovel_dig_16.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
 shovel_dig_17.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
 shovel_dig_18.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+thunder_1.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
+thunder_2.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
+thunder_3.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
+thunder_4.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
+thunder_5.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"

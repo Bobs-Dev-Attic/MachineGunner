@@ -2883,6 +2883,51 @@
    "loop": false,
    "repeat": "one stroke after another while digging",
    "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "thunder_1.mp3",
+   "event": "thunder",
+   "play_when": "Thunder rolling in a moment after a lightning flash in heavy rain",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flash, every 9 to 25 s",
+   "note": "Thunder takes, faded out"
+  },
+  {
+   "file": "thunder_2.mp3",
+   "event": "thunder",
+   "play_when": "Thunder rolling in a moment after a lightning flash in heavy rain",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flash, every 9 to 25 s",
+   "note": "Thunder takes, faded out"
+  },
+  {
+   "file": "thunder_3.mp3",
+   "event": "thunder",
+   "play_when": "Thunder rolling in a moment after a lightning flash in heavy rain",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flash, every 9 to 25 s",
+   "note": "Thunder takes, faded out"
+  },
+  {
+   "file": "thunder_4.mp3",
+   "event": "thunder",
+   "play_when": "Thunder rolling in a moment after a lightning flash in heavy rain",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flash, every 9 to 25 s",
+   "note": "Thunder takes, faded out"
+  },
+  {
+   "file": "thunder_5.mp3",
+   "event": "thunder",
+   "play_when": "Thunder rolling in a moment after a lightning flash in heavy rain",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flash, every 9 to 25 s",
+   "note": "Thunder takes, faded out"
   }
  ]
 }
