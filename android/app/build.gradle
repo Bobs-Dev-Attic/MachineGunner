@@ -61,8 +61,8 @@ android {
         }
     }
     // Each flavour's release build takes its own key (left unsigned where the key isn't given).
-    productFlavors.sideload.signingConfig = System.getenv("MG_KEYSTORE") ? signingConfigs.debug : null
-    productFlavors.play.signingConfig = System.getenv("MG_UPLOAD_KEYSTORE") ? signingConfigs.upload : null
+    if (System.getenv("MG_KEYSTORE")) productFlavors.sideload.signingConfig = signingConfigs.debug
+    if (System.getenv("MG_UPLOAD_KEYSTORE")) productFlavors.play.signingConfig = signingConfigs.upload
 }
 
 dependencies {
