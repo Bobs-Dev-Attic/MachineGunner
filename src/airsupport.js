@@ -69,7 +69,9 @@ export class AirSupport {
     // on the strip as it was called, wherever the attack has moved since.
     const wait = g.cheat('infArty') ? 3 + Math.random() * 3
       : 8 + Math.random() * 10 + (Math.random() < 0.2 ? 6 + Math.random() * 8 : 0);
-    this.sortie = { start, end, dir: _d.clone(), t: wait, ackT: 3.5 };
+    // The strip is marked from now until the fighters have been over it.
+    const mark = g.markers.air(aim, start, end);
+    this.sortie = { start, end, dir: _d.clone(), t: wait, ackT: 3.5, mark };
     const [n, band] = g.radio.artySector(aim);
     const sector = ['one', 'two', 'three'][n - 1] + ' ' + band[0].toUpperCase() + band.slice(1);
     const N = g.radio.net();
@@ -82,7 +84,9 @@ export class AirSupport {
 
   /** The fighters arrive: two of them dive onto the strip, and their leader calls it. */
   launch() {
-    const g = this.game, { start, end, dir } = this.sortie;
+    const g = this.game, { start, end, dir, mark } = this.sortie;
+    // Down until the second fighter has cleared the strip.
+    g.markers.expire(mark, (RUN - -420) / SPEED + 0.6 + 0.3);
     this.sortie = null;
     const _d = dir;
     for (const s of [-1, 1]) {

@@ -491,9 +491,13 @@ the sounds are made with WebAudio.
   sights; the battery fires 5 to 13 seconds later (now and then up to 20, while it finishes
   another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the
   shells land a few seconds after that. Aim ahead of a moving target.
+  The spot is marked as soon as you call it: red smoke and a red circle the size of the
+  barrage, on the ground and the minimap, until the last shell is down.
 - **Air strikes take time too**: the request goes up to battalion, which answers a few seconds
   later, and the fighters arrive 8 to 18 seconds after the call (now and then up to 32; 3 to 6
   in arcade). Their leader calls as they roll in, and they strafe the strip you called.
+  The strip is marked from the call until they've been over it: yellow smoke, its outline
+  and arrows showing their direction of flight, on the ground and the minimap.
 - **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
   time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
   and AIR buttons show a reload timer: a clock under the count and a fill rising up the button. Battles where shells are rationed reload at half speed.
@@ -603,6 +607,7 @@ also deletes saved progress.
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
+| `src/markers.js` | Target markers for called strikes: coloured smoke and the outline of the barrage or the strafing strip, until the strike is over |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help), warnings and orders from higher up, maydays, other units' traffic |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`) and how they're built (`NEST`: horseshoe, ring, deep, hasty, pit, wall; per map, per mission or per site), landforms (`features`: ridges, terraces, gullies), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |

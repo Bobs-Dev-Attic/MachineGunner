@@ -211,6 +211,19 @@ export class Minimap {
       c.beginPath(); c.moveTo(x, y); c.lineTo(this.px(r.st.pos.x), this.pz(r.st.pos.z)); c.stroke(); c.setLineDash([]);
       if (!this.seen.has(r)) { this.seen.add(r); this.pings.push({ x: r.pos.x, z: r.pos.z, t: 0, blue: true }); }
     }
+    // Called strikes, from the request until they're down: red for the guns, yellow for the fighters.
+    for (const m of g.markers ? g.markers.list : []) {
+      c.strokeStyle = m.kind === 'arty' ? `rgba(255,90,70,${(0.5 + blink * 0.4).toFixed(2)})` : `rgba(255,205,70,${(0.5 + blink * 0.4).toFixed(2)})`;
+      c.lineWidth = 1.5; c.setLineDash([3, 2]);
+      c.beginPath();
+      if (m.kind === 'arty') c.arc(this.px(m.pos.x), this.pz(m.pos.z), Math.max(3, m.r * s), 0, Math.PI * 2);
+      else {
+        const dx = m.end.x - m.start.x, dz = m.end.z - m.start.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * 7, nz = dx / L * 7;
+        c.moveTo(this.px(m.start.x + nx), this.pz(m.start.z + nz)); c.lineTo(this.px(m.end.x + nx), this.pz(m.end.z + nz));
+        c.lineTo(this.px(m.end.x - nx), this.pz(m.end.z - nz)); c.lineTo(this.px(m.start.x - nx), this.pz(m.start.z - nz)); c.closePath();
+      }
+      c.stroke(); c.setLineDash([]);
+    }
     // Artillery: our strike zones while the shells are in the air, enemy rounds about to land on
     // our line, and a flash where each one comes down.
     const live = new Set();

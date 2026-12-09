@@ -15,6 +15,7 @@ import { BoomLights } from './boomlight.js';
 import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
+import { Markers } from './markers.js';
 import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
@@ -111,6 +112,7 @@ export class Game {
     this.tracks = new Tracks(this);
     this.wind = new THREE.Vector3(1.1, 0, 0.35);
     this.particles = new Particles(this.scene, this.wind);
+    this.markers = new Markers(this);
     // Every wound also marks the ground.
     this.blood = new Blood(this);
     this.particles.onBlood = (pos, dir) => this.blood.spatter(pos, dir);
@@ -431,6 +433,7 @@ export class Game {
     this.playerPos.copy(this.station.aimPos);
     this.flameLight.position.set(this.station.pos.x, this.station.ground + 1.5, this.station.pos.z - 4);
     this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = []; this.fireMissions = [];
+    this.markers.clear();
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
@@ -615,13 +618,18 @@ export class Game {
     // then much longer while it finishes another mission. Arcade batteries are quicker.
     const wait = this.cheat('infArty') ? 2.5 + Math.random() * 3
       : 5 + Math.random() * 8 + (Math.random() < 0.2 ? 5 + Math.random() * 6 : 0);
-    this.fireMissions.push({ c, t: wait });
+    // The spot is marked from now until the shells are down, and that's where they'll land.
+    const mark = this.markers.arty(c, this.artySpread(c));
+    this.fireMissions.push({ c, t: wait, mark });
     this.hud.banner('FIRE MISSION REQUESTED', 1.5);
   }
 
   /** The battery fires a mission: the guns go off, the radio says so, and a few seconds later
    *  the shells come down. */
-  fireMission(c) {
+  /** How wide a barrage falls round `c`: wider the further out. */
+  artySpread(c) { return 9 + Math.max(0, -c.z - 40) * 0.06; }
+
+  fireMission(c, mark = null) {
     this.radio.voArtillery(c, true);
     // Arcade batteries fire a heavier barrage.
     const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
@@ -630,11 +638,14 @@ export class Game {
     // Time of flight, a little longer the further out.
     const flight = 3 + Math.random() * 1.2 + Math.max(0, -c.z - 40) * 0.015;
     // The further out, the wider the shells spread.
-    const spread = 9 + Math.max(0, -c.z - 40) * 0.06;
+    const spread = this.artySpread(c);
+    let last = 0;
     for (let i = 0; i < rounds; i++) {
       const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
-      this.shells.push({ pos: p, t: lead + flight + i * gap + Math.random() * 0.2, friendly: true, mission: true, fall: i === 0 });
+      const t = lead + flight + i * gap + Math.random() * 0.2; last = Math.max(last, t);
+      this.shells.push({ pos: p, t, friendly: true, mission: true, fall: i === 0 });
     }
+    this.markers.expire(mark, last + 0.6);
     this.hud.banner('ARTILLERY ON THE WAY', 1.5);
   }
 
@@ -2899,9 +2910,10 @@ export class Game {
     const onAir = this.radio.voCur && this.radio.time < this.radio.voCur.end && this.radio.voCur.priority >= 6;
     for (const m of this.fireMissions) {
       m.t -= dt;
-      if (m.t <= 0 && !this.over && (!onAir || m.t < -6)) { m.fired = true; this.fireMission(m.c); }
+      if (m.t <= 0 && !this.over && (!onAir || m.t < -6)) { m.fired = true; this.fireMission(m.c, m.mark); }
     }
     this.fireMissions = this.fireMissions.filter((m) => !m.fired);
+    this.markers.update(dt);
     for (const sh of this.shells) {
       sh.t -= dt;
       // Our own barrage: the first shell whistles in, and the attack flinches as it lands.

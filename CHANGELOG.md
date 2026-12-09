@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.58.3
+- **Strikes are marked where you call them.** The moment you request artillery or an air strike,
+  the spot your gun is aimed at is marked, and that's where it comes down once it's launched,
+  wherever you aim afterwards.
+  - **Artillery:** red smoke and a pulsing red circle the size of the barrage, with a cross on
+    the aim point. It stays up until the last shell has landed.
+  - **Air support:** yellow smoke and the outline of the strip the fighters will strafe, with
+    arrows showing their direction of flight. It stays up until they've been over it.
+  - Both show on the minimap as dashed outlines from the moment they're called.
+
 ## 0.58.2
 - **Air strikes take time:** calling one radios the request for the sector in your sights
   ("Battalion, Able One. Request air strike, sector two Echo, over"), and higher up answers a few
