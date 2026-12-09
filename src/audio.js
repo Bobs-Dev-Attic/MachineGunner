@@ -1,6 +1,8 @@
 // Sounds are synthesised with WebAudio, except where a recording has been added (public/sfx, MP3s,
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
-const SAMPLES = { mg: ['mg_shot1', 'mg_shot2', 'mg_shot3', 'mg_shot4', 'mg_shot5'], mgTail: ['mg_tail'], rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'],
+const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mgTail: ['mg_tail'],
+  // The enemy's machine guns: four other guns, three rounds of each.
+  mgFoe: Array.from({ length: 12 }, (_, i) => `mg_foe${i + 1}`), rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'],
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
   shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'],
@@ -649,13 +651,13 @@ export class Audio {
   /** One round of an enemy submachine gun: the machine-gun recording pitched up and lighter,
    *  sharp because it's fired at us. */
   smg(dist, pan) {
-    if (this._sample('mg', { gain: Math.max(0.1, 0.8 - dist / 200), pan, delay: dist / 340, rate: 1.3 + Math.random() * 0.1, lowpass: Math.max(1600, 10000 - dist * 40) })) return;
+    if (this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.1, 0.8 - dist / 200), pan, delay: dist / 340, rate: 1.3 + Math.random() * 0.1, lowpass: Math.max(1600, 10000 - dist * 40) })) return;
     this.rifle(dist, pan);
   }
   planeGuns(dist, pan) {
     const v = Math.max(0.06, 0.5 - dist / 200);
     if (this.samples.mg) {
-      for (let i = 0; i < 3; i++) this._sample('mg', { gain: Math.max(0.15, 0.9 - dist / 300), pan, delay: i * 0.05 + dist / 340, rate: 0.95 + Math.random() * 0.08, lowpass: Math.max(1500, 9000 - dist * 20) });
+      for (let i = 0; i < 3; i++) this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.15, 0.9 - dist / 300), pan, delay: i * 0.05 + dist / 340, rate: 0.95 + Math.random() * 0.08, lowpass: Math.max(1500, 9000 - dist * 20) });
       return;
     }
     for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / 340 });
@@ -853,9 +855,10 @@ export class Audio {
   mgEnemy(dist, pan) {
     const v = Math.max(0.05, 0.38 - dist / 160);
     const delay = dist / 340;
-    // The machine-gun recording, but pointed at you: louder and sharper than one of ours at the
-    // same range, a touch higher-pitched (a different gun).
-    if (this._sample('mg', { gain: Math.max(0.12, 0.95 - dist / 260), pan, delay, rate: 1.08 + Math.random() * 0.08, lowpass: Math.max(1800, 10000 - dist * 30) })) return;
+    // Their own guns, pointed at you: louder and sharper than one of ours at the same range.
+    // (Before those have loaded, ours a touch higher-pitched.)
+    const foe = !!this.samples.mgFoe;
+    if (this._sample(foe ? 'mgFoe' : 'mg', { gain: Math.max(0.12, 0.95 - dist / 260), pan, delay, rate: (foe ? 0.97 : 1.08) + Math.random() * 0.08, lowpass: Math.max(1800, 10000 - dist * 30) })) return;
     this._noise(0.06, { freq: 2300 + Math.random() * 500, gain: v * 0.55, decay: 0.05, pan, delay });
     this._noise(0.13, { freq: 420, gain: v * 0.9, decay: 0.11, pan, delay });
   }

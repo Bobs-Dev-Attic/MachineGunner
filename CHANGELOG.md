@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.0
+- **New machine-gun sounds, our own recordings in place of the BBC's.** Your gun and the other
+  nests fire one gun (8 rounds and the echo rolling away after a burst, cut from a recording at
+  the game's own rate of fire); the enemy's machine guns, SMGs and the fighters' guns use four
+  other guns (12 rounds), so you can tell theirs from ours.
+
 ## 0.59.7
 - **Quieter after the battle, silent in the menus.** Won or lost, the sound now fades lower at
   the end of a battle, and the home page, arcade menu and mission lists are silent; the next battle
