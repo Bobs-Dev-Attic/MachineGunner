@@ -207,7 +207,10 @@ export class Rifleman {
     this.hp -= 40 + Math.random() * 40;
     // Wounded, he yells it; killed outright, only a cry.
     const yelled = this.hp > 0 && g.audio.shoutHit(pd, g.panOf(this.pos));
-    if (!yelled && pd < 60) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.9 + Math.random() * 0.15);
+    if (!yelled && pd < 60) {
+      const v = Math.max(0.2, 1 - pd / 60), pan = g.panOf(this.pos), pitch = 0.9 + Math.random() * 0.15;
+      if (!g.audio.yell(v, pan, pitch, pd)) g.audio.pain(v, pan, pitch);
+    }
     if (this.hp <= 0) { this.die(dir.multiplyScalar(3).setY(1), 'was shot'); return; }
     this.wounded = true;
     this.goDown(1 + Math.random());

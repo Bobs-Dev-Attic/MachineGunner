@@ -273,11 +273,9 @@ export class Audio {
   }
   mgShot() {
     if (this.samples.mg) {
-      // The recorded gun: one round, a touch of low thump under it to carry the body of the
-      // burst between rounds, and the report rolling away once the burst ends (it is queued a
-      // little after each round, and the next round cancels it).
+      // The recorded gun: one round, and the report rolling away once the burst ends (it is
+      // queued a little after each round, and the next round cancels it).
       this._sample('mg', { gain: 0.85 });
-      this._noise(0.16, { freq: 300, gain: 0.25, decay: 0.14 });
       if (this.samples.mgTail) {
         if (this.tail) { try { this.tail.stop(); } catch { /* already finished */ } }
         this.tail = this._sample('mgTail', { gain: 0.9, delay: 0.085 });
@@ -293,7 +291,6 @@ export class Audio {
     if (this.samples.rifle) {
       // The recorded shot: duller and later with distance, each rifle pitched a little differently.
       this._sample('rifle', { gain: v * 1.5, pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.16, lowpass: Math.max(1100, 9000 - dist * 45) });
-      if (dist > 60) this._noise(0.5, { freq: 420, gain: v * 0.35, attack: 0.04, decay: 0.45, pan, delay: dist / 340 + 0.05 });  // rolling off the field
       return;
     }
     this._noise(0.4, { freq: 900 - dist * 3, gain: v, decay: 0.35, pan, delay: dist / 340 });
@@ -326,14 +323,14 @@ export class Audio {
     const v = Math.max(0.15, 1.2 - dist / 120);
     const delay = dist / 340;
     // A recorded blast (one of eight), duller the farther off; the synthesized one if not loaded.
-    if (!this._sample('explosion', { gain: Math.min(1.1, v * 0.85), pan, delay, rate: 0.85 + Math.random() * 0.25, lowpass: Math.max(450, 9000 - dist * 40) })) {
-      this._noise(1.8, { freq: 160, gain: v, decay: 1.6, pan, delay });
-      this._noise(0.5, { freq: 1200, gain: v * 0.5, decay: 0.4, pan, delay });
-    }
-    // The thump in the chest under it.
-    this._tone(60, 0.9, { gain: v * 0.6, slide: -30, delay });
+    if (this._sample('explosion', { gain: Math.min(1.1, v * 0.85), pan, delay, rate: 0.85 + Math.random() * 0.25, lowpass: Math.max(450, 9000 - dist * 40) })) return;
+    this._noise(1.8, { freq: 160, gain: v, decay: 1.6, pan, delay });
+    this._noise(0.5, { freq: 1200, gain: v * 0.5, decay: 0.4, pan, delay });
+    this._tone(60, 0.9, { gain: v * 0.6, slide: -30, delay }); // the thump in the chest
   }
-  whistle() { this._tone(1600, 1.3, { type: 'sine', gain: 0.06, slide: -900 }); }
+  /** Our barrage called in: shells whistling over towards the enemy (a recorded falling whistle,
+   *  far and faint); synthesized if the recordings aren't loaded. */
+  whistle() { if (this.fallWhistle(1.3, 70, (Math.random() - 0.5) * 0.6)) return; this._tone(1600, 1.3, { type: 'sine', gain: 0.06, slide: -900 }); }
   /** A gunner shouting that he's reloading, one of the recorded calls. */
   shoutReload(dist = 1.5, pan = 0) { this._shout('shoutReload', dist, pan); }
   /** "Incoming!": someone at a nest seeing shells or a diving aircraft about to land on it. */
@@ -362,6 +359,8 @@ export class Audio {
     // The orders (attack, retreat) are heard over whoever else is yelling.
     return this._man(key, v, pan, p, dist, what !== 'charge');
   }
+  /** True if `foe` has a recorded `what` call loaded. */
+  hasCry(foe, what) { const key = (FOE_CRIES[foe] || {})[what]; return !!(key && this.samples[key]); }
   /** One of the enemy's recorded voices (`key`), at loudness `v`, pitched to the man (`p`). */
   _man(key, v, pan, p, dist, force = false) {
     const set = this.samples[key];
@@ -477,7 +476,6 @@ export class Audio {
     if (this.samples.mg) {
       // The same gun further off: quieter, duller and later the further away.
       this._sample('mg', { gain: v * 1.3, pan, delay, lowpass: Math.max(900, 5000 - dist * 45) });
-      this._noise(0.22, { freq: 300, gain: v * 0.6, decay: 0.18, pan, delay });
       return;
     }
     this._noise(0.1, { freq: 1700 + Math.random() * 400, gain: v * 0.6, decay: 0.08, pan, delay });
@@ -503,16 +501,16 @@ export class Audio {
     const v = Math.max(0.25, 1.3 - dist / 150);
     const delay = dist / 340;
     if (this.samples.cannon) {
-      // The recorded gun: a deep roll far off, a hard crack up close; a little low weight under it.
+      // The recorded gun: a deep roll far off, a hard crack up close.
       this._sample('cannon', { gain: Math.min(1.1, v * 0.9), pan, delay, rate: 0.9 + Math.random() * 0.14, lowpass: Math.max(500, 7000 - dist * 30) });
-      this._tone(48, 0.6, { gain: v * 0.3, slide: -20, delay });
       return;
     }
     this._noise(1.2, { freq: 240, gain: v, decay: 1.0, pan, delay });
     this._noise(0.15, { freq: 2600, gain: v * 0.5, decay: 0.12, pan, delay });
     this._tone(48, 0.6, { gain: v * 0.5, slide: -20, delay });
   }
-  shellIncoming() { this._noise(0.45, { freq: 1500, q: 3, type: 'bandpass', gain: 0.18, attack: 0.3, decay: 0.45 }); }
+  /** A tank shell about to arrive at your nest: the last half-second of a falling whistle. */
+  shellIncoming() { if (this.fallWhistle(0.45, 15)) return; this._noise(0.45, { freq: 1500, q: 3, type: 'bandpass', gain: 0.18, attack: 0.3, decay: 0.45 }); }
   /** One round of an enemy submachine gun: the machine-gun recording pitched up and lighter,
    *  sharp because it's fired at us. */
   smg(dist, pan) {
@@ -529,6 +527,7 @@ export class Audio {
   }
   /** A shell coming in: a tearing shriek that drops in pitch, louder the nearer it will land. */
   shellShriek(dist = 30) {
+    if (this.fallWhistle(1.15, dist)) return;
     const v = Math.max(0.03, 0.14 - dist / 700);
     this._tone(1500, 1.15, { type: 'sawtooth', gain: v * 0.35, slide: -950 });
     this._noise(1.1, { freq: 1800, q: 2, type: 'bandpass', gain: v, attack: 0.6, decay: 1.0 });
@@ -703,10 +702,10 @@ export class Audio {
   sniperShot(dist, pan) {
     const v = Math.max(0.12, 0.6 - dist / 300);
     const delay = dist / 340;
+    // A heavier rifle than the rest: the recording pitched down.
+    if (this._sample('rifle', { gain: v * 1.4, pan, delay, rate: 0.8, lowpass: Math.max(1500, 8000 - dist * 30) })) return;
     this._noise(0.08, { freq: 4200, type: 'highpass', gain: v * 0.5, decay: 0.06, pan });
-    // A heavier rifle than the rest: the recording pitched down, then its echo off the field.
-    if (this.samples.rifle) this._sample('rifle', { gain: v * 1.4, pan, delay, rate: 0.8, lowpass: Math.max(1500, 8000 - dist * 30) });
-    else this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });
+    this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });
     this._noise(1.6, { freq: 380, gain: v * 0.35, attack: 0.08, decay: 1.5, pan: -pan * 0.5, delay: delay + 0.25 });
   }
   /** Bullet passing very close: a supersonic snap. */
@@ -719,10 +718,7 @@ export class Audio {
     const delay = dist / 340;
     // The machine-gun recording, but pointed at you: louder and sharper than one of ours at the
     // same range, a touch higher-pitched (a different gun).
-    if (this._sample('mg', { gain: Math.max(0.12, 0.95 - dist / 260), pan, delay, rate: 1.08 + Math.random() * 0.08, lowpass: Math.max(1800, 10000 - dist * 30) })) {
-      this._noise(0.14, { freq: 380, gain: v * 0.5, decay: 0.12, pan, delay });
-      return;
-    }
+    if (this._sample('mg', { gain: Math.max(0.12, 0.95 - dist / 260), pan, delay, rate: 1.08 + Math.random() * 0.08, lowpass: Math.max(1800, 10000 - dist * 30) })) return;
     this._noise(0.06, { freq: 2300 + Math.random() * 500, gain: v * 0.55, decay: 0.05, pan, delay });
     this._noise(0.13, { freq: 420, gain: v * 0.9, decay: 0.11, pan, delay });
   }
@@ -819,7 +815,7 @@ export class Audio {
   }
 
   /** Falling round: a descending whistle just before impact. */
-  mortarWhistle() { this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
+  mortarWhistle() { if (this.fallWhistle(1.1, 20)) return; this._tone(1900, 1.1, { type: 'sine', gain: 0.08, slide: -1100 }); }
   /** The battle going on along the rest of the front: the recording looped under everything,
    *  muffled by distance. It starts once the recording has loaded. Returns { set(volume) }. */
   battleBed() {

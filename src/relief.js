@@ -85,7 +85,7 @@ export class ReliefRunner {
     const dir = new THREE.Vector3(this.pos.x - from.x, 0, this.pos.z - from.z).normalize();
     g.particles.blood(new THREE.Vector3(this.pos.x, this.pos.y + 1.1, this.pos.z), dir);
     const pd = this.pos.distanceTo(g.playerPos);
-    if (pd < 60) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.95);
+    if (pd < 60 && !g.audio.yell(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.95, pd)) g.audio.pain(Math.max(0.2, 1 - pd / 60), g.panOf(this.pos), 0.95);
     this.hp -= 40 + Math.random() * 35;
     if (this.hp <= 0) { this.die(dir.multiplyScalar(3).setY(1), 'was shot on the way up'); return; }
     // Wounded: down for a moment, then on at a limp.

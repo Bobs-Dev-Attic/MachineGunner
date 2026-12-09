@@ -4,6 +4,22 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.57.1
+- More of the battle uses the recordings, and less of it is synthesized:
+  - **Enemy pain and death cries:** always a recorded yell. It used to be a recorded yell half
+    the time and a synthesized cry the other half.
+  - **Our own men:** a gunner's death cry and a wounded rifleman's cry are now recorded yells.
+  - **Enemy charge cries:** always recorded, for every army that has them. They no longer fall
+    back to a synthesized cry when another man is already shouting.
+  - **Whistles:** the whistle when you call in a barrage, and the warning of a tank shell
+    arriving, now use the recorded falling whistles.
+- Recordings play on their own, without synthesized layers under them. This covers:
+  - Your gun, the other nests' guns and the enemy's machine guns (a low thump under every
+    round).
+  - Distant rifle shots (a rolling echo).
+  - Sniper shots (a crack and an echo).
+  - Explosions and tank guns (a deep rumble).
+
 ## 0.57.0
 - The radio comes through recorded static and broken traffic (three recordings), filtered
   through the set's narrow band. Each call lasts as long as its message, and maydays and calls

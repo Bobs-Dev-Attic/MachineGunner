@@ -2207,10 +2207,11 @@ export class Game {
     const dist = e.pos.distanceTo(this.playerPos);
     const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
     if (v < 0.03) return;
-    // Often a recorded yell instead of the synthesized cry.
-    if ((kind === 'pain' || kind === 'deathScream') && Math.random() < 0.5 && this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist)) return;
+    // Pain and death: always a recorded yell once they've loaded (if another man is already
+    // yelling, this one goes unheard rather than falling back to the synthesized cry).
+    if ((kind === 'pain' || kind === 'deathScream') && this.audio.samples.yell) { this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist); return; }
     // The attackers' recorded cry in their own language, where there is one; else synthesized.
-    if (kind === 'battleCry' && this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist)) return;
+    if (kind === 'battleCry' && this.audio.hasCry(LOOK.foe, 'charge')) { this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist); return; }
     this.audio[kind](v, this.enemyPan(e), e.pers.voice);
   }
 

@@ -199,7 +199,8 @@ export class Station {
     if (cause === 'blast') rd.explode(_v.copy(this.pos).add(_d.set(0, 0, -2)), 6);
     const d = this.pos.distanceTo(game.playerPos);
     const v = clamp(1 - d / 110, 0.15, 1);
-    game.audio.deathScream(v, game.panOf(this.pos), 0.9 + Math.random() * 0.2);
+    const pitch = 0.9 + Math.random() * 0.2, pan = game.panOf(this.pos);
+    if (!game.audio.yell(v, pan, pitch, d)) game.audio.deathScream(v, pan, pitch);
     game.notify(`${crewLabel(c)} is down!`, 'bad');
     if (this.isPlayer) game.notify('No loader: belt changes are slower', 'warn');
   }
