@@ -5,8 +5,8 @@
 // Messages queue up and go out one at a time with a burst of static; each kind of call has its
 // own cooldown so the net doesn't drown the battle.
 import { LOOK } from './soldier.js';
+import { matchCues, repeatRule, clockCall } from './radiocues.js';
 
-const CLOCK = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 /** "Left gun" from "LEFT NEST". */
@@ -28,15 +28,8 @@ export class Radio {
   /** Bearing and range from the player's gun: "ten o'clock, 180 yards". */
   where(pos) {
     const g = this.game, st = g.station || g.stations[0];
-    const dx = pos.x - g.playerPos.x, dz = pos.z - g.playerPos.z;
     // Twelve o'clock is straight out from the nest.
-    const a = Math.atan2(dx, -dz) + (st ? st.facing : 0);
-    const h = ((Math.round(a / (Math.PI / 6)) % 12) + 12) % 12;
-    const m = Math.hypot(dx, dz);
-    // The Commonwealth and the Americans range in yards; everyone else in metres.
-    const yards = !['soviet', 'french'].includes(LOOK.kit);
-    const d = Math.max(10, Math.round((yards ? m * 1.094 : m) / 10) * 10);
-    return `${CLOCK[h]} o'clock, ${d} ${yards ? 'yards' : 'metres'}`;
+    return clockCall(pos.x - g.playerPos.x, pos.z - g.playerPos.z, st ? st.facing : 0, LOOK.kit);
   }
 
   /** Queue a call unless one with the same key went out within `cool` seconds. */
@@ -120,20 +113,16 @@ export class Radio {
   voCue(event, want = {}) {
     const g = this.game, cues = g.audio.voCues;
     if (!cues || g.over) return false;
-    let opts = cues.filter((c) => c.event === event && g.audio.samples['vo:' + c.file]);
-    if (want.yards != null) opts = opts.filter((c) => c.yards === want.yards);
-    if (want.sign) opts = opts.filter((c) => c.file.includes('_' + want.sign));
-    if (want.file) opts = opts.filter((c) => c.file === want.file);
+    const opts = matchCues(cues, event, want, (file) => g.audio.samples['vo:' + file]);
     if (!opts.length) return false;
     const c = pick(opts);
     // How often it may come up again (the sheet's "repeat").
     const key = `${event}:${want.yards ?? want.sign ?? ''}`, part = want.part || null;
-    const rep = String(c.repeat || '');
-    if (/once per wave/.test(rep) && this.voWave.has(key)) return false;
-    const every = /every (\d+)/.exec(rep);
-    if (every && this.time - (this.voCool.get(event) ?? -1e9) < +every[1]) return false;
+    const rule = repeatRule(c), every = rule.every;
+    if (rule.oncePerWave && this.voWave.has(key)) return false;
+    if (every && this.time - (this.voCool.get(event) ?? -1e9) < every) return false;
     // "Skip if any other radio line is playing": the minor calls never wait or interrupt.
-    const minor = /Skip if any other/.test(c.note || '');
+    const minor = rule.minor;
     const busy = this.voCur && this.time < this.voCur.end;
     if (minor && (busy || this.busy > 0)) return false;
     if (busy && c.priority <= this.voCur.priority) {

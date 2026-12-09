@@ -1,25 +1,28 @@
 import * as THREE from 'three';
-import { getNumber, setItem } from './storage.js';
-import { ARCADE_DEFAULTS } from './options.js';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, MAP, MAPS, NEST } from './terrain.js';
-import { createWater } from './water.js';
-import { releasePack } from './dogs.js';
-import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './environment.js';
-import { Radio } from './radio.js';
+import { ARCADE_DEFAULTS } from './options.js';
+import { ARCADE_LEVELS, waveDifficulty } from './difficulty.js';
 import { DepthOfField } from './dof.js';
+import { FLORA, createEnvironment, floraFor, seasonOf } from './environment.js';
+import { createTerrain, heightAt, MAPS, NEST, setMap, MAP, raycastTerrain, waterLevel, scorch } from './terrain.js';
+import { GROUP, LOOK, Ragdoll } from './soldier.js';
+import { createWater } from './water.js';
 import { RainFX } from './rainfx.js';
 import { Tracks } from './tracks.js';
+import { Particles } from './particles.js';
+import { Markers } from './markers.js';
 import { Blood } from './blood.js';
 import { WallMarks } from './marks.js';
 import { Casings } from './casings.js';
+import { Weather } from './weather.js';
+import { Radio } from './radio.js';
+import { buildGun } from './gun.js';
+import { createStations, crewLabel, soakHeat, climate, SOAK_PER_SHOT, soakCool, SOAK_DRAIN } from './stations.js';
+import { TracerGlow } from './tracerglow.js';
 import { BoomLights } from './boomlight.js';
 import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
-import { Markers } from './markers.js';
-import { Litter } from './litter.js';
-import { Objective } from './objective.js';
 import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
@@ -28,65 +31,22 @@ import { Impacts } from './impacts.js';
 import { SkyWar } from './skywar.js';
 import { FarBattle } from './farbattle.js';
 import { OurLine } from './ourline.js';
+import { Litter } from './litter.js';
+import { Objective } from './objective.js';
 import { AirSupport } from './airsupport.js';
-import { TracerGlow } from './tracerglow.js';
-import { buildSoldier, animateSoldier, Ragdoll, LooseWeapon, GROUP, rollLook, LOOK } from './soldier.js';
-import { rollPersonality } from './personality.js';
-import { buildGun } from './gun.js';
-import { Particles } from './particles.js';
-import { createStations, crewLabel, SOAK_PER_SHOT, SOAK_DRAIN, soakHeat, soakCool, climate } from './stations.js';
-import { Jeep, Tank, FlameTank, Plane } from './vehicles.js';
-import { Weather } from './weather.js';
-import { SniperTeam, MGNest } from './teams.js';
+import { _shA, _shB, _shX, _shC, _shZ, _shY, _v, _v2, _q, _v3, _dir, raycaster, _m } from './scratch.js';
 import { MISSIONS } from './campaign.js';
+import { BELT, ARCADE_ARTY, RELOAD_TIME, YAW_LIMIT, PITCH_MIN, PITCH_MAX, RELOAD_LOADER, SWITCH_TIME, NEST_GUARD, ARTY_HELD, FLARES_HELD, MAX_FIRES, HEAT_PER_SHOT, MAX_CORPSES, COOL_RATE, FIRE_RATE } from './rules.js';
+import { squadSize, Rifleman } from './squad.js';
+import { getNumber, setItem } from './storage.js';
 import { ReliefRunner } from './relief.js';
-import { Rifleman, squadSize } from './squad.js';
 import { LightPool } from './lightpool.js';
+import { EnemyAI } from './enemyai.js';
+import { Waves } from './waves.js';
+import { Artillery } from './artillery.js';
 
-/** Arcade toggles (options page); they only apply in arcade mode. */
-/** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
-const ARCADE_ARTY = 5;
-const ARTY_HELD = 3;
-// The reload timer stops at ARTY_HELD, but winning a wave or a supply drop is a reward on top
-// of that (intended), up to ARTY_BANK, so a long endless run can't pile up strikes.
-const ARTY_BANK = 6;
-const FLARES_HELD = 3;        // flares in hand at most          // strikes the battery keeps ready at most (outside Arcade)
 // One list of the arcade rules and their defaults: options.js.
-export { ARCADE_DEFAULTS };
-
-const FIRE_RATE = 14;        // rounds per second
-const BELT = 250;
-const RELOAD_TIME = 3.2;
-const RELOAD_LOADER = 1.9;   // with a loader feeding the new belt
-const SWITCH_TIME = 1.1;
-const HEAT_PER_SHOT = 0.0105;
-const COOL_RATE = 0.24;
-
-const MAX_CORPSES = 28;
-const YAW_LIMIT = 1.75, PITCH_MIN = -0.38, PITCH_MAX = 0.6;
-// How much of what hits a nest gets through, by how it is built (terrain.js NEST).
-const NEST_GUARD = { hasty: 1.25, deep: 0.8, pit: 0.85, wall: 0.95 };
-const JUMP_TIME = 0.55;
-// Arcade difficulty: how the waves are scaled on each level.
-export const ARCADE_LEVELS = {
-  easy: { name: 'RECRUIT', men: 0.5, alive: 0.6, hp: 0.8, aim: 0.65, speed: 0.92, gap: 1.5, armour: -1, extra: -1, air: 1.6, breakT: 1.4,
-    note: 'Half the men, slower and worse shots, less armour, longer breathers' },
-  normal: { name: 'REGULAR', men: 1, alive: 1, hp: 1, aim: 1, speed: 1, gap: 1, armour: 0, extra: 0, air: 1, breakT: 1,
-    note: 'Arcade as it comes: up to 160 men a wave' },
-  hard: { name: 'VETERAN', men: 1.25, alive: 1.15, hp: 1.2, aim: 1.25, speed: 1.05, gap: 0.8, armour: 1, extra: 0, air: 0.8, breakT: 0.85,
-    note: 'More men, tougher and better shots, an extra tank and scout car, shorter breathers' },
-  insane: { name: 'HELL', men: 1.5, alive: 1.25, hp: 1.4, aim: 1.5, speed: 1.1, gap: 0.6, armour: 2, extra: 1, air: 0.6, breakT: 0.7,
-    note: 'Everything they have: up to 240 men a wave, two more tanks, more mortars, snipers and planes' },
-};
-// How readily each way of crossing the ground makes for cover (personality.js: gait).
-const COVER_GAIT = { hopper: 0.9, creep: 0.75, bound: 0.6, weave: 0.45, straight: 0.12 };
-const MAX_FIRES = 26;
-
-const _shA = new THREE.Vector3(), _shB = new THREE.Vector3(), _shC = new THREE.Vector3(), _shX = new THREE.Vector3(), _shY = new THREE.Vector3(), _shZ = new THREE.Vector3();
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _dir = new THREE.Vector3(), _v3 = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _w3 = new THREE.Vector3(); // scratch that must not alias _v/_v2
-const raycaster = new THREE.Raycaster();
+export { ARCADE_DEFAULTS, ARCADE_LEVELS };
 
 export class Game {
   constructor(renderer, audio, hud) {
@@ -216,6 +176,11 @@ export class Game {
     this.litter = new Litter(this); this.litter.build();
     this.objective = new Objective(this);
     this.air = new AirSupport(this);
+    // The battle's subsystems, in update order. Each has update(dt); those with reset() are reset
+    // for every new battle (Objective is built from the mission instead, in reset()).
+    this.systems = [this.radio, this.tracks, this.blood, this.marks, this.casings, this.markers,
+      this.booms, this.searchlights, this.houseFires, this.enemyArty, this.cover, this.paras, this.gliders,
+      this.impacts, this.skyWar, this.farBattle, this.ourLine, this.litter, this.objective, this.air];
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });
@@ -322,59 +287,9 @@ export class Game {
   /** An arcade toggle that is on (always false outside arcade mode). */
   cheat(name) { return !!this.arcadeOn && !!this.opts.arcade[name]; }
 
-  /** How hard wave `w` hits. Everything ramps a little every wave; our line has guns, a rifle
-   *  squad, replacements and artillery to answer it. */
+  /** How hard wave `w` hits (difficulty.js). */
   difficulty(w) {
-    const k = Math.max(0, w - 1);
-    const tiers = ['Probing attack', 'Probing attack', 'Assault', 'Assault', 'Heavy assault', 'Heavy assault', 'Heavy assault', 'All-out assault', 'All-out assault', 'All-out assault'];
-    const D = {
-      tier: tiers[Math.min(k, tiers.length - 1)] + (w > 10 ? ` +${w - 10}` : ''),
-      // How many come on foot: 30 in the first wave, up to 90; Arcade throws in everything it can.
-      men: this.arcadeOn ? Math.min(160, Math.round(50 + k * 14)) : Math.min(90, Math.round(30 + k * 8)),
-      menCap: this.arcadeOn ? 160 : 90,
-      maxAlive: this.arcadeOn ? Math.min(Math.round(50 + w * 4), 80) : Math.min(Math.round(36 + w * 3), 64), // out there at once
-      groupMin: 10, groupMax: 15,                              // they come on in groups of 10-15
-      groupGap: Math.max(this.arcadeOn ? 3 : 4.5, (14 - w * 0.9) * (this.arcadeOn ? 0.6 : 1)), // seconds between groups
-      gap: Math.max(0.22, 1.5 - w * 0.13),                     // seconds between men joining
-      hp: Math.min(1.7, 1 + k * 0.04),                         // better kit, more determined men
-      speed: Math.min(1.3, 1 + k * 0.02),
-      aim: Math.min(2.6, 1.1 + k * 0.14),                      // their riflemen shoot straighter
-      grenadier: Math.min(0.45, 0.12 + w * 0.028),
-      flamer: Math.min(0.3, 0.06 + (w - 2) * 0.04),
-      rush: w >= 2 ? Math.min(0.65, 0.18 + (w - 2) * 0.07) : 0, // chance a spawn is a whole group together
-      group: Math.min(12, 4 + Math.floor(w * 0.8)),             // the most men in one group
-      smoke: Math.min(0.85, 0.4 + w * 0.04),
-      smg: 0.32,                                               // share of submachine gunners
-      jeeps: Math.min(1 + Math.floor((w - 2) / 2), 4),
-      tanks: w >= 4 ? Math.min(1 + Math.floor((w - 4) / 3), 3) : 0,
-      mortars: w >= 3 ? Math.min(1 + Math.floor((w - 3) / 2), 4) : 0,
-      snipers: w >= 2 ? Math.min(1 + Math.floor((w - 2) / 3), 3) : 0,
-      mgnests: w >= 4 ? Math.min(1 + Math.floor((w - 4) / 3), 3) : 0,
-      dogPacks: w >= 3 ? Math.min(1 + Math.floor((w - 3) / 2), 4) : 0,
-      planeGap: Math.max(16, 42 - w * 2.2),
-      breakT: Math.max(6, 10 - w * 0.3),
-    };
-    if (this.arcadeOn) {
-      // The arcade difficulty level scales the whole wave.
-      const L = this.arcadeLevel;
-      D.men = Math.round(D.men * L.men); D.menCap = Math.round(D.menCap * L.men);
-      D.maxAlive = Math.min(100, Math.round(D.maxAlive * L.alive));
-      D.hp *= L.hp; D.aim *= L.aim; D.speed *= L.speed;
-      D.groupGap *= L.gap; D.planeGap *= L.air; D.breakT *= L.breakT;
-      if (w >= 4) D.tanks = Math.max(0, D.tanks + L.armour);
-      if (w >= 2) D.jeeps = Math.max(0, D.jeeps + L.armour);
-      if (w >= 3) { D.mortars = Math.max(0, D.mortars + L.extra); D.snipers = Math.max(0, D.snipers + L.extra); }
-    }
-    // At sea there is nobody to come across the field: every wave is an air raid, more aircraft
-    // each time and more of them kamikazes. On a Pacific island some of the aircraft are too.
-    if (MAP.ship) {
-      const L = this.arcadeOn ? this.arcadeLevel : null;
-      Object.assign(D, { men: 0, menCap: 0, jeeps: 0, tanks: 0, mortars: 0, snipers: 0, mgnests: 0, dogPacks: 0, planeGap: Infinity,
-        raid: Math.round((3 + w * 2) * (L ? L.men : 1)), raidGap: Math.max(3.5, 10 - w * 0.6) * (L ? L.air : 1), kamikaze: Math.min(0.85, 0.25 + w * 0.07) });
-    } else if (MAP.id === 'island') {
-      D.kamikaze = w >= 3 ? 0.2 : 0; D.dogPacks = 0; D.tanks = Math.min(D.tanks, 1);
-    }
-    return D;
+    return waveDifficulty(w, { arcade: !!this.arcadeOn, level: this.arcadeLevel, ship: !!MAP.ship, island: MAP.id === 'island' });
   }
 
   /** Where the best score is kept: Arcade keeps one for each difficulty level. */
@@ -385,22 +300,11 @@ export class Game {
 
   get arcadeLevel() { return ARCADE_LEVELS[this.opts.arcadeLevel] || ARCADE_LEVELS.normal; }
 
-  /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
-  randomTod(w) {
-    // A night once fallen usually holds for a second wave.
-    if (this.weather.tod === 'night' && !this.nightHeld && Math.random() < 0.75) { this.nightHeld = true; return 'night'; }
-    this.nightHeld = false;
-    if (w >= 3 && (w % 4 === 3 || Math.random() < 0.2)) return 'night';
-    const r = Math.random();
-    return w >= 2 && r < 0.3 ? (r < 0.15 ? 'dawn' : 'dusk') : 'day';
-  }
-
   reset() {
     if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
     this.deathCam.stop(); this.audio.fadeTo(1, 0.4);
-    this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {}; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
-    this.radio.reset();
-    this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
+    this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
+    for (const sys of this.systems) sys.reset?.();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
     this.runners = [];
@@ -449,7 +353,6 @@ export class Game {
     this.playerPos.copy(this.station.aimPos);
     this.flameLight.position.set(this.station.pos.x, this.station.ground + 1.5, this.station.pos.z - 4);
     this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = []; this.fireMissions = [];
-    this.markers.clear();
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
@@ -634,342 +537,6 @@ export class Game {
   /** The whole reload time the countdown is running down from. */
   get artyPeriod() { return this.cheat('infArty') ? 4 : this.artyReloadTime; }
 
-  callArtillery() {
-    if (this.over) return;
-    // Nothing to fire yet: you ask Command where it is, and hear it's still reloading.
-    if (this.arty <= 0) { if (this.artyNext != null) this.radio.voCue('artillery_wait', { sign: 'able1' }); return; }
-    this.arty--;
-    // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
-    const c = this.aimPoint(new THREE.Vector3());
-    c.z = Math.min(c.z, -22); // never on our own trench
-    this.radio.voArtillery(c);
-    // The battery takes a while to lay its guns: longer some times than others, and now and
-    // then much longer while it finishes another mission. Arcade batteries are quicker.
-    const wait = this.cheat('infArty') ? 2.5 + Math.random() * 3
-      : 5 + Math.random() * 8 + (Math.random() < 0.2 ? 5 + Math.random() * 6 : 0);
-    // The spot is marked from now until the guns fire (fading as they get ready), and that's
-    // where the shells will land.
-    const mark = this.markers.arty(c, this.artySpread(c));
-    const job = { c, t: wait, mark };
-    this.markers.follow(mark, job);
-    this.fireMissions.push(job);
-    this.hud.banner('FIRE MISSION REQUESTED', 1.5);
-  }
-
-  /** The battery fires a mission: the guns go off, the radio says so, and a few seconds later
-   *  the shells come down. */
-  /** How wide a barrage falls round `c`: wider the further out. */
-  artySpread(c) { return 9 + Math.max(0, -c.z - 40) * 0.06; }
-
-  fireMission(c, mark = null) {
-    this.radio.voArtillery(c, true);
-    // Arcade batteries fire a heavier barrage.
-    const rounds = this.cheat('infArty') ? 16 : 8, gap = this.cheat('infArty') ? 0.2 : 0.35;
-    // Our battery on the flank fires the barrage: flashes and the roar of the guns, gun by gun.
-    const lead = this.ourLine.salvo(rounds, gap) || 0;
-    // Time of flight, a little longer the further out.
-    const flight = 3 + Math.random() * 1.2 + Math.max(0, -c.z - 40) * 0.015;
-    // The further out, the wider the shells spread.
-    const spread = this.artySpread(c);
-    let last = 0;
-    for (let i = 0; i < rounds; i++) {
-      const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
-      const t = lead + flight + i * gap + Math.random() * 0.2; last = Math.max(last, t);
-      this.shells.push({ pos: p, t, friendly: true, mission: true, fall: i === 0 });
-    }
-    this.markers.expire(mark, 0);
-    this.hud.banner('ARTILLERY ON THE WAY', 1.5);
-  }
-
-  // ------------------------------------------------------------ waves
-  startWave() {
-    this.wave++;
-    if (this.mode === 'campaign') this.missionWave++;
-    this.inBreak = false; this.openFireCalled = false; this.attackCalled = false;
-    const D = this.diff = this.difficulty(this.wave);
-    // A historical mission fixes what the enemy brought that day.
-    const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
-    if (this.mode === 'campaign') Object.assign(D, this.mission.mods || {}, spec.mods || {});
-    this.toSpawn = D.men; this.nextGroup = 0;
-    // The attack's morale (see updateMorale) and the last-wave stalemate clock start afresh.
-    this.waveMen = 0; this.waveLost = 0; this.officerLost = false; this.armourLost = 0;
-    this.fallBack = false; this.moraleT = 1; this.stuckT = 0;
-    if (!MAP.noAirborne) { this.paras.wave(this.wave); this.gliders.wave(this.wave); }
-    else { this.paras.t = Infinity; this.gliders.reset(); }
-    // Night attacks run longer: more men come on through the dark.
-    if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
-    this.spawnTimer = 0.5;
-    // Ammunition bearers top up every gun's spare belts between waves.
-    for (const st of this.stations) { st.belts = Math.max(st.belts, st.beltLoad); st.dry = false; }
-    // Vehicles join from wave 2 (jeeps), 3 (aircraft) and 4 (armour).
-    this.vq = [];
-    if (this.wave >= 2) for (let i = 0; i < D.jeeps; i++) this.vq.push({ kind: 'jeep', t: 6 + i * 14 + Math.random() * 20 });
-    // At night armour comes up under cover of the dark: from the third wave, and one more than by day.
-    const tanks = this.weather.night && this.wave >= 3 ? Math.min(4, D.tanks + 1) : D.tanks;
-    for (let i = 0; i < tanks; i++) this.vq.push({ kind: 'tank', t: (this.weather.night ? 6 : 10) + i * 20 + Math.random() * 10 });
-    // Flame tanks come only in the dark, from the third wave: they need to get close unseen.
-    if (this.weather.night && this.wave >= 3) {
-      const ft = Math.min(this.arcadeOn ? 4 : 3, 1 + Math.floor((this.wave - 3) / 3) + (this.arcadeOn ? 1 : 0));
-      for (let i = 0; i < ft; i++) this.vq.push({ kind: 'flametank', t: 14 + i * 18 + Math.random() * 12 });
-    }
-    for (let i = 0; i < D.mortars; i++) this.vq.push({ kind: 'mortar', t: 3 + i * 11 + Math.random() * 10 });
-    for (let i = 0; i < D.snipers; i++) this.vq.push({ kind: 'sniper', t: 6 + i * 20 + Math.random() * 12 });
-    for (let i = 0; i < D.mgnests; i++) this.vq.push({ kind: 'mgnest', t: 4 + i * 18 + Math.random() * 8 });
-    // Attack dogs from wave 3, more packs as the war goes on.
-    if (this.opts.dogs) for (let i = 0; i < D.dogPacks; i++) this.vq.push({ kind: 'dogs', t: 6 + i * 16 + Math.random() * 14 });
-    this.planeT = this.wave >= 3 && D.planeGap < 1e6 ? Math.min(14 + Math.random() * 20, D.planeGap) : Infinity;
-    this.raid = D.raid || 0; this.raidLeft = this.raid; this.raidT = 3;
-    this.officerPending = this.wave >= 2;
-    const cond = this.weather.label();
-    this.hud.banner(cond ? `${this.waveLabel} · ${cond}` : this.waveLabel, 2.4);
-    this.radio.wave(this, D, tanks);
-    if (spec.note) this.notify(spec.note, 'info');
-    else if (this.mode === 'campaign' && this.missionWave === 1) this.notify(`${this.mission.title}: ${this.mission.brief}`, 'info');
-    if (spec.supply) this.supplyDrop(spec.supply);
-    // A wave can bring a different army into the attack (`foe`).
-    if (this.mode === 'campaign') LOOK.foe = spec.foe || this.missionFoe;
-    // Fire support: destroyers offshore (`naval`) or rocket launchers across the river
-    // (`rockets`), for the mission or one wave.
-    const camp = this.mode === 'campaign';
-    this.support = camp && (spec.naval ?? this.mission.naval) ? 'naval' : camp && (spec.rockets ?? this.mission.rockets) ? 'rockets' : null;
-    this.navalT = this.support ? (this.support === 'rockets' ? 20 : 10) + Math.random() * 8 : Infinity;
-    if (this.mode === 'campaign' && this.missionWave === 1 && this.mission.barrage) this.openingBarrage();
-    if (this.weather.night) this.notify('Night attack: use FLARE to light up the field', 'info');
-    if (this.wave >= 2 && Math.random() < D.smoke) this.screenT = 4 + Math.random() * 4; // attack behind smoke
-    // What's coming, so the player can see the war getting harder.
-    const parts = this.toSpawn ? [`${this.toSpawn} men`] : [];
-    if (this.raid) parts.push(`${this.raid} aircraft` + (D.kamikaze ? ' (kamikazes among them)' : ''));
-    const nt = this.vq.filter((q) => q.kind === 'tank').length, nf = this.vq.filter((q) => q.kind === 'flametank').length;
-    if (nt) parts.push(nt === 1 ? '1 tank' : `${nt} tanks`);
-    if (nf) parts.push(nf === 1 ? '1 flame tank' : `${nf} flame tanks`);
-    if (D.mortars) parts.push(D.mortars === 1 ? '1 mortar' : `${D.mortars} mortars`);
-    if (D.mgnests) parts.push(D.mgnests === 1 ? '1 MG team' : `${D.mgnests} MG teams`);
-    this.notify(`${D.tier}: ${parts.join(', ')}`, this.wave >= 5 ? 'warn' : 'info');
-    if (!this.raid || this.toSpawn) this.audio.whistleBlow();
-    else this.audio.siren?.();
-  }
-
-  /** Supplies by parachute (or, with `kind` 'sea', by landing craft): shells for the guns, flares and medical kit. */
-  supplyDrop(kind) {
-    this.arty = Math.min(ARTY_BANK, this.arty + 3); this.weather.flareStock += 3;
-    this.health = Math.min(100, this.health + 30);
-    for (const st of this.stations) if (st.crew.alive) st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 40);
-    const sea = kind === 'sea' || kind === 'river';
-    this.hud.banner(sea ? 'RESUPPLY' : 'SUPPLY DROP', 2.4);
-    this.notify(kind === 'river' ? 'Supplies across the river: 3 artillery strikes, flares and medical kit' : `Supplies ${sea ? 'landed' : 'dropped'}: 3 artillery strikes, flares and medical kit`, 'good');
-    if (sea) return;
-    // Parachuted bundles drifting down behind the line.
-    for (let i = 0; i < 8; i++) {
-      const x = (Math.random() - 0.5) * 90, z = 8 + Math.random() * 25;
-      this.particles.haze.spawn({ x, y: 30 + Math.random() * 15, z }, { x: 0, y: -2.5, z: 0 }, 0.6, 0xe8e2d0, 8);
-    }
-  }
-
-  /** A destroyer's salvo: a few heavy shells on a tank or a knot of men well out in the field. */
-  navalSalvo() {
-    const far = this.enemies.filter((e) => e.alive && !e.isMedic && e.pos.z < -40);
-    const tanks = this.vehicles.filter((v) => v.alive && v.kind === 'tank' && v.pos.z < -35);
-    if (!far.length && !tanks.length) return false;
-    const tgt = tanks.length ? tanks[(Math.random() * tanks.length) | 0].pos : far[(Math.random() * far.length) | 0].pos;
-    for (let i = 0; i < 4; i++) {
-      const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 10, 0, Math.min(-30, tgt.z + (Math.random() - 0.5) * 10));
-      this.shells.push({ pos: p, t: 1.6 + i * 0.22 + Math.random() * 0.15, r: 6.5, p: 12, friendly: true });
-    }
-    if (!this.navalHint) { this.navalHint = true; this.notify('Naval gunfire: the destroyers are shooting for you', 'good'); }
-    return true;
-  }
-
-  /** A Katyusha battery's ripple: a dozen rockets streak over from behind and saturate the
-   *  thickest knot of attackers out in the field. */
-  rocketSalvo() {
-    const far = this.enemies.filter((e) => e.alive && !e.isMedic && e.pos.z < -35);
-    if (far.length < 3) return false;
-    // Aim at the man with the most others near him.
-    let best = far[0], bestN = -1;
-    for (const e of far) { let n = 0; for (const o of far) if (e.pos.distanceToSquared(o.pos) < 300) n++; if (n > bestN) { bestN = n; best = e; } }
-    const c = best.pos;
-    for (let i = 0; i < 14; i++) {
-      const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * 24, 0, Math.min(-28, c.z + (Math.random() - 0.5) * 20));
-      this.shells.push({ pos: p, t: 1.4 + i * 0.13 + Math.random() * 0.1, r: 4.5, p: 8, friendly: true });
-      if (i % 3 === 0) this.spawnTracer(new THREE.Vector3(p.x * 0.3 + (Math.random() - 0.5) * 20, 45, 120), new THREE.Vector3(p.x, heightAt(p.x, p.z) + 1, p.z));
-    }
-    this.audio.whistle();
-    if (!this.navalHint) { this.navalHint = true; this.notify('Katyusha rockets from across the Volga', 'good'); }
-    return true;
-  }
-
-  /** The opening bombardment: shells walk along our line before the infantry comes. */
-  openingBarrage() {
-    this.hud.banner('BARRAGE!', 2.4);
-    this.audio.whistle();
-    for (let i = 0; i < 22; i++) {
-      const st = this.stations[(Math.random() * 3) | 0];
-      const near = Math.random() < 0.35;
-      const x = st.pos.x + (Math.random() - 0.5) * (near ? 10 : 50), z = st.pos.z + (near ? -3 - Math.random() * 6 : -8 - Math.random() * 30 + (Math.random() < 0.3 ? 18 : 0));
-      this.shells.push({ pos: new THREE.Vector3(x, 0, z), t: 0.6 + i * 0.5 + Math.random() * 0.4, r: 4.5, p: 9, whistle: true });
-    }
-    this.spawnTimer = 9; // the infantry waits for the guns to lift
-  }
-
-  spawnEnemy(force = {}) {
-    const special = force.weapon || force.medic || force.ride;
-    const D = this.diff || this.difficulty(Math.max(1, this.wave));
-    const grenadier = special ? false : this.wave >= 2 && Math.random() < D.grenadier;
-    const officer = !grenadier && !special && this.officerPending && Math.random() < 0.3;
-    if (officer) this.officerPending = false;
-    let weapon = 'rifle';
-    const r = Math.random();
-    if (!grenadier && !officer && this.wave >= 2 && r < D.flamer) weapon = 'flamer';
-    else if (!grenadier && r > 1 - D.smg) weapon = 'smg';
-    if (force.weapon) weapon = force.weapon;
-    if (force.medic) weapon = 'none';
-    if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
-    // Engineers with demolition charges, sent for the objective (in a pass: men told to slip
-    // through and away down the road, with no charge to carry).
-    const O = this.objective, sapper = !special && !grenadier && !officer && O.active && weapon !== 'flamer'
-      && Math.random() < (O.kind === 'pass' ? 0.16 : 0.13)
-      && this.enemies.filter((o) => o.alive && o.sapper).length < 2 + Math.floor(this.wave / 3);
-    const pers = rollPersonality(this.wave, force.archetype);
-    if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, sapper: sapper && O.kind !== 'pass', look: rollLook({ officer, archetype: pers.archetype }) });
-    let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
-    const e = {
-      rig, grenadier, officer, alive: true,
-      useBridge: !!MAP.bridge && Math.random() < 0.7, bridgeLane: (Math.random() - 0.5) * 3.4,
-      pos: new THREE.Vector3(x, heightAt(x, z), z), vel: new THREE.Vector3(),
-      weapon, pers,
-      hp: THREE.MathUtils.clamp((officer ? 140 : weapon === 'flamer' ? 120 : 100) * Math.pow(pers.size, 2.5) * Math.pow(pers.build, 1.2) * pers.tough, 45, 280) * D.hp,
-      speed: (3.2 + Math.random() * 0.6 + Math.min(this.wave, 12) * 0.06) * pers.speed * D.speed * (grenadier ? 1.1 : weapon === 'flamer' ? 0.85 : 1),
-      inj: { armL: 0, armR: 0, legL: 0, legR: 0, disarmed: false }, crippled: false, bleed: 0, fear: 0,
-      voiceT: 0, cried: false, getupFails: 0, spinDir: 1, crawlStep: 0,
-      state: 'advance', stateT: 2 + Math.random() * 4, phase: Math.random() * 6,
-      lane: x * 0.25 + (Math.random() - 0.5) * 20, zig: 0, zigT: 0,
-      suppress: 0, fireT: 0, thrown: false, throwT: 0, blend: 1,
-      jumpT: 0, jumped: [], wounded: false, prone: false, proneFire: 0, proneShot: false,
-      flameRange: 13 + Math.random() * 4, flameT: 0, flameOn: false, flameAcc: 0, flameSnd: 0, burnAcc: 0,
-      fuel: weapon === 'flamer' ? 1 : 0, empty: false, torchT: 0, torchDir: 0, torchAcc: 0,
-      target: null, isMedic: !!force.medic, patient: force.patient || null, medic: null, vehicle: null, seat: null, stepT: 0,
-      sapper,
-    };
-    e.target = this.pickStation(e.pos, 30);
-    e.lane = (x - e.target.pos.x) * 0.25 + (Math.random() - 0.5) * 16;
-    if (e.isMedic) {
-      // Stretcher bearer: unarmed, quick, runs straight to the man he was sent for.
-      e.hp = 90 * Math.pow(pers.size, 2.5); e.speed = (4 + Math.random() * 0.5) * pers.speed;
-      e.state = 'medicRun'; e.patient.medic = e;
-    }
-    if (force.ride) {
-      e.vehicle = force.ride.vehicle; e.seat = force.ride.seat; force.ride.seat.e = e;
-      e.state = 'ride';
-    }
-    for (const m of rig.hitMeshes) m.userData.enemy = e;
-    rig.root.position.copy(e.pos);
-    this.scene.add(rig.root);
-    this.enemies.push(e);
-    e.hp0 = e.hp;
-    if (!force.medic) this.waveMen++;
-    if (officer) this.audio.whistleBlow();
-    return e;
-  }
-
-  spawnVehicle(kind) {
-    if (kind === 'mortar') { this.spawnMortarTeam(); return; }
-    if (kind === 'sniper') { this.teams.push(new SniperTeam(this)); return; }
-    if (kind === 'mgnest') { this.teams.push(new MGNest(this)); return; }
-    if (kind === 'dogs') {
-      const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
-      const pack = releasePack(this, 2 + Math.floor(Math.random() * (this.wave >= 6 ? 3 : 2)), target);
-      this.dogs.push(...pack);
-      this.hud.banner('ATTACK DOGS!', 1.8);
-      this.audio.bark(pack[0].pos.distanceTo(this.playerPos), this.panOf(pack[0].pos), 1);
-      this.radio.spot('dogs', pack[0].pos);
-      return;
-    }
-    const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
-    const x = THREE.MathUtils.clamp(target.pos.x + (Math.random() - 0.5) * 40, -55, 55);
-    if (kind === 'jeep') {
-      const j = new Jeep(this, x, target);
-      for (const seat of j.seats) {
-        if (seat.role === 'passenger' && seat.x < 0 && seat.z < 0 && Math.random() < 0.4) continue; // not always full
-        this.spawnEnemy({ ride: { vehicle: j, seat }, x: j.pos.x, z: j.pos.z });
-      }
-      this.vehicles.push(j);
-      this.radio.spot('jeep', j.pos);
-    } else if (kind === 'tank' || kind === 'flametank') {
-      const flame = kind === 'flametank';
-      const tk = flame ? new FlameTank(this, x, target) : new Tank(this, x, target);
-      this.vehicles.push(tk);
-      this.radio.spot('tank', tk.pos);
-      this.hud.banner(flame ? 'FLAME TANK!' : 'ENEMY ARMOR!', 2.2);
-      this.spotCall('shoutArmor', tk.pos);
-      if (!this.armourHint) { this.armourHint = true; this.notify('Bullets bounce off: hit the driver\'s visor or call artillery', 'info'); }
-      if (this.arty <= 0) { this.arty = 1; this.notify('Battery ready: 1 artillery strike', 'good'); }
-    }
-  }
-
-  /** Two-man mortar team: runs to a firing spot well out in the field and lobs rounds at a nest. */
-  spawnMortarTeam() {
-    const target = this.pickStation(new THREE.Vector3((Math.random() - 0.5) * 60, 0, 0), 20);
-    const spot = new THREE.Vector3(THREE.MathUtils.clamp(target.pos.x + (Math.random() - 0.5) * 40, -60, 60), 0, -68 - Math.random() * 18);
-    spot.y = heightAt(spot.x, spot.z);
-    const P = this.mortarParts;
-    const tube = new THREE.Group();
-    tube.add(new THREE.Mesh(P.plate, P.mat));
-    const barrel = new THREE.Mesh(P.tube, P.mat); barrel.position.set(0, 0.42, 0.2); barrel.rotation.x = 0.75; tube.add(barrel);
-    for (const sx of [-0.18, 0.18]) { const l = new THREE.Mesh(P.leg, P.mat); l.position.set(sx, 0.3, 0.5); l.rotation.set(-0.35, 0, sx); tube.add(l); }
-    const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.85, 0.57); tube.add(muzzle);
-    tube.position.copy(spot);
-    tube.rotation.y = Math.atan2(target.pos.x - spot.x, target.pos.z - spot.z);
-    tube.visible = false;
-    this.scene.add(tube);
-    const team = { kind: 'mortar', spot, tube, muzzle, target, members: [], deployed: false, withdrawn: false, done: false, fireT: 4, shots: 0, shotTarget: null };
-    const fwd = new THREE.Vector3(Math.sin(tube.rotation.y), 0, Math.cos(tube.rotation.y)), side = new THREE.Vector3(fwd.z, 0, -fwd.x);
-    const posts = [spot.clone().addScaledVector(fwd, -0.6).addScaledVector(side, 0.45), spot.clone().addScaledVector(fwd, -0.2).addScaledVector(side, -0.75)];
-    posts.forEach((post, i) => {
-      const e = this.spawnEnemy({ medic: false, weapon: 'none', x: spot.x + (i - 0.5) * 2, z: -110 - Math.random() * 4 });
-      e.team = team; e.teamRole = i === 0 ? 'gunner' : 'loader'; e.post = post; e.target = target;
-      e.state = 'mortarRun'; e.loadT = 0;
-      team.members.push(e);
-    });
-    this.mortars.push(team);
-  }
-
-  updateMortars(dt) {
-    for (const t of this.mortars) {
-      if (t.done) continue;
-      const members = t.members.filter((e) => e.alive && e.team === t);
-      if (!members.length) { t.done = true; continue; }
-      const crew = members.filter((e) => e.state === 'mortarCrew');
-      if (!t.deployed) {
-        if (crew.length && crew.length === members.length) {
-          t.deployed = true; t.tube.visible = true;
-          this.radio.spot('mortar', t.spot);
-        }
-        continue;
-      }
-      if (t.withdrawn || !crew.length) continue;
-      if (t.target.overrun) t.target = this.pickStation(t.spot);
-      // Lay the tube on the target; heavy fire nearby keeps the crew's heads down.
-      t.tube.rotation.y += Math.atan2(Math.sin(Math.atan2(t.target.pos.x - t.spot.x, t.target.pos.z - t.spot.z) - t.tube.rotation.y),
-        Math.cos(Math.atan2(t.target.pos.x - t.spot.x, t.target.pos.z - t.spot.z) - t.tube.rotation.y)) * Math.min(1, dt);
-      const pinned = crew.some((e) => e.suppress > 1.6);
-      t.fireT -= dt * (pinned ? 0.25 : 1);
-      if (t.fireT > 0) continue;
-      t.fireT = crew.length >= 2 ? 5 + Math.random() * 2.5 : 9 + Math.random() * 3; // one man alone is slow
-      for (const e of crew) if (e.teamRole === 'loader' || crew.length === 1) e.loadT = 0.6;
-      t.muzzle.getWorldPosition(_v);
-      for (let i = 0; i < 6; i++) this.particles.smoke.spawn(_v, { x: (Math.random() - 0.5), y: 1.5 + Math.random(), z: (Math.random() - 0.5) }, 0.35, 0xa8a49a, 2.5);
-      this.particles.fire.spawn(_v, { x: 0, y: 2, z: 0 }, 0.25, 0xffc060, 0.08);
-      this.audio.mortarThump(_v.distanceTo(this.playerPos), this.panOf(_v));
-      // Ranging in: the first bombs fall wide; poor visibility makes them slower to find the nest.
-      if (t.shotTarget !== t.target) { t.shotTarget = t.target; t.shots = 0; }
-      const err = Math.max(1.4, 14 * Math.pow(0.62, t.shots++)) * (0.6 + Math.random() * 0.6) * (1 + (1 - this.weather.visibility) * 0.8);
-      const a = Math.random() * Math.PI * 2;
-      const p = new THREE.Vector3(t.target.pos.x + Math.cos(a) * err, 0, t.target.pos.z + Math.sin(a) * err);
-      this.shells.push({ pos: p, t: 5.5 + Math.random(), r: 4.5, p: 8, whistle: true });
-    }
-  }
-
   /** A flare has caught over `pos`: men on their feet in its light within `r` m hit the dirt
    *  (the bolder ones keep coming). */
   flareCaught(pos, r) {
@@ -990,51 +557,6 @@ export class Game {
     const dir = this.camera.getWorldDirection(_v2.set(0, 0, 0)).setY(0).normalize();
     const to = this.playerPos.clone().addScaledVector(dir, 75);
     if (this.weather.launchFlare(this.playerPos.clone().setY(this.playerPos.y + 0.5), to, true)) this.notify('Flare up', 'info');
-  }
-
-  /** Weather and time of day for the next wave. */
-  pickConditions(w) {
-    let kind, tod;
-    if (this.mode === 'campaign') {
-      const spec = this.mission.waves[this.missionWave];
-      if (!spec) return;
-      kind = spec.w; tod = spec.tod || (spec.night ? 'night' : 'day');
-    } else {
-      tod = this.endless.tod === 'random' ? this.randomTod(w) : this.endless.tod;
-      if (this.endless.weather !== 'random') kind = this.endless.weather;
-      else {
-        // Endless: each map has its own kind of weather.
-        const pool = MAP.weather;
-        kind = w < 2 ? pool[0] : pool[(Math.random() * pool.length) | 0];
-      }
-    }
-    this.weather.set(kind, tod);
-    const label = this.weather.label();
-    this.notify(`Next wave: ${label ? label.toLowerCase() : 'clear'}`, tod === 'night' ? 'warn' : 'info');
-  }
-
-  spawnPlane() {
-    const pool = this.stations.filter((st) => !st.overrun);
-    const target = Math.random() < 0.45 ? this.station : pool[(Math.random() * pool.length) | 0];
-    // From the third wave most aircraft carry a stick of bombs, bigger as the war goes on.
-    const w = this.wave, bombs = w >= 3 && Math.random() < Math.min(0.9, 0.5 + (w - 3) * 0.08) ? 2 + Math.min(2, Math.floor((w - 3) / 3)) : 0;
-    // In the Pacific some come down on the guns themselves (`kamikaze`: the chance each one does).
-    const kamikaze = Math.random() < (this.diff?.kamikaze || 0);
-    this.planes.push(new Plane(this, target, bombs, { kamikaze }));
-    this.hud.banner(kamikaze ? 'KAMIKAZE!' : 'AIRCRAFT!', 1.6);
-  }
-
-  dropBomb(pos, vel) {
-    const mesh = new THREE.Mesh(this.bombGeo, this.grenadeMat);
-    mesh.position.copy(pos);
-    this.scene.add(mesh);
-    this.bombs.push({ mesh, vel });
-    // How long it will fall, and roughly where it will land: the whistle ends as it hits.
-    const h = Math.max(0.5, pos.y - Math.max(heightAt(pos.x, pos.z), waterLevel(pos.x, pos.z)));
-    const tf = (vel.y + Math.sqrt(vel.y * vel.y + 2 * 9.8 * h)) / 9.8;
-    const land = _v3.set(pos.x + vel.x * tf, pos.y, pos.z + vel.z * tf);
-    const dl = Math.hypot(land.x - this.playerPos.x, land.z - this.playerPos.z);
-    if (dl < 140 && !this.audio.fallWhistle(tf, dl, this.panOf(land))) this.audio.bombWhistle();
   }
 
   /** A shot from a vehicle-mounted MG at a nest (tracer, hit roll, near-miss effects). */
@@ -1063,18 +585,6 @@ export class Game {
     if (v.kind === 'tank') { this.armourLost++; this.shock = Math.min(0.4, this.shock + 0.12); }
     if (score >= 500) this.hud.popup(text);
     else this.notify(text, 'good');
-  }
-
-  /** Stretcher parties come for men who are down and can't get back on their own. */
-  updateMedics(dt) {
-    this.medicT -= dt;
-    if (this.medicT > 0 || this.inBreak || this.over) return;
-    this.medicT = 3 + Math.random() * 4;
-    if (this.enemies.filter((e) => e.alive && e.isMedic).length >= 2) return;
-    const p = this.enemies.find((e) => e.alive && !e.isMedic && !e.vehicle && !e.medic &&
-      (e.crippled || e.state === 'down') && e.pos.z < -10 && e.pos.z > -105);
-    if (!p) return;
-    this.spawnEnemy({ medic: true, patient: p, x: p.pos.x + (Math.random() - 0.5) * 16, z: -112 - Math.random() * 5 });
   }
 
   /** Enemy smoke screen: canisters land across no-man's land and pour out cover. */
@@ -1725,518 +1235,6 @@ export class Game {
     this.deathCam.start();
   }
 
-  // ------------------------------------------------------------ enemy AI
-  updateEnemy(e, dt) {
-    if (e.state === 'torch') { this.updateTorch(e, dt); return; }
-    if (e.state === 'para') { if (e.para) this.paras.updateMan(e, dt); else e.state = 'advance'; return; }
-    if (e.state === 'ride') { this.updateRider(e, dt); return; }
-    if (e.state === 'dragged') { this.updateDragged(e, dt); return; }
-    if (e.team && e.team.withdrawn && e.state !== 'medicLeave') { e.state = 'medicLeave'; }
-    // Objective: the nearest nest still holding out.
-    if (e.target.overrun) e.target = this.pickStation(e.pos);
-    const T = e.target.aimPos;
-    const toP = _v.set(T.x - e.pos.x, 0, T.z - e.pos.z);
-    const dist = toP.length();
-    toP.normalize();
-    const pe = e.pers;
-    // Reaching a nest with nobody left alive in it: it falls.
-    if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun) this.overrunStation(e.target);
-    e.suppress = Math.max(0, e.suppress - dt * (0.5 + pe.courage * 0.6));
-    // Fear fades, much faster with an officer close by to rally the men.
-    const rally = this._officers.some((o) => o !== e && o.pos.distanceToSquared(e.pos) < 625);
-    e.fear = Math.max(0, e.fear - dt * (0.08 + (rally ? 0.3 : 0)));
-    e.stateT -= dt;
-    e.voiceT -= dt;
-    if (e.jumpT > 0) {
-      e.jumpT -= dt;
-      if (e.jumpT <= 0) this.enemySound(e, 'land');
-    }
-    // Bleeding wounds drip and slowly drain the soldier.
-    if (e.bleed > 0) {
-      e.hp -= e.bleed * dt;
-      if (Math.random() < dt * e.bleed * 1.2) {
-        _v2.setFromMatrixPosition(e.rig.parts.torso.matrixWorld);
-        this.particles.debris.spawn(_v2, { x: (Math.random() - 0.5), y: 0, z: (Math.random() - 0.5) }, 0.04, 0x6a0a0a, 0.8);
-      }
-      if (e.voiceT <= 0 && Math.random() < dt * 0.25) { e.voiceT = 2; this.enemyVoice(e, 'dyingGroan'); }
-      if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); this.score += 75; return; }
-    }
-
-    // The gun facing him goes quiet (a new belt going in, an overheated barrel, the gunner
-    // changing guns): up and run while it can't fire.
-    if (!e.team && !e.isMedic && dist < 140 && this.gunQuiet(e.target)) {
-      if (e.rushT === undefined) e.rushT = 0.25 + Math.random() * 0.8 * (1.4 - pe.aggression);
-      else if (e.rushT > 0 && (e.rushT -= dt) <= 0) {
-        e.rushing = true; e.cov = null; e.suppress = 0;
-        if (e.state === 'prone' && e.proneFire <= 0 && !e.crippled) { e.state = 'getup'; e.stateT = 0.3; }
-        else if (e.state === 'crouch' || e.state === 'kneel') { e.state = 'advance'; e.stateT = 3; }
-        if (this.rushCryT <= 0 && dist < 90) { this.rushCryT = 1.5 + Math.random() * 2; this.enemyVoice(e, 'battleCry'); }
-        if (!this.rushHint && e.target.isPlayer) { this.rushHint = true; this.notify('They rush when your gun goes quiet: reload behind the crew\'s fire', 'info'); }
-      }
-    } else if (e.rushT !== undefined) { e.rushT = undefined; e.rushing = false; }
-
-    const upright = !e.isMedic && (e.state === 'advance' || e.state === 'aim' || e.state === 'kneel' || e.state === 'push' || e.state === 'remount');
-    // Fear breaks the timid: they turn and run.
-    if (upright && e.fear > 0.35 + pe.courage * 1.5 && !e.crippled) {
-      e.state = 'flee'; e.stateT = 3 + Math.random() * 4;
-      this.enemyVoice(e, 'panic');
-    }
-    // Heavy fire: duck, or throw themselves flat and crawl. Brave men shrug off more.
-    if (upright && e.suppress > 1.2 + pe.courage * 2.4) {
-      // Cover close by: run for it and throw himself down behind it.
-      const near = e.state === 'advance' && !e.cov && !e.inCover && Math.random() < 0.45 + pe.agility * 0.45 ? this.cover.pick(e, T, 9, -2) : null;
-      if (near) { e.cov = near; e.covT = 0; e.covDive = true; e.suppress *= 0.5; }
-      else if (Math.random() < 0.35 + pe.agility * 0.4 && pe.aggression < 0.9) { e.state = 'fall'; e.stateT = 0.45; }
-      else { e.state = 'crouch'; e.stateT = (1.6 - pe.courage) * (0.8 + Math.random()); }
-    }
-
-    let pose = 'run', moveSpeed = 0, rate = 12, faceDir = null;
-    // Nobody left firing from it: rush in and take the nest.
-    const storming = !e.target.isPlayer && !e.target.crew.alive && dist < 40;
-    const ranged = !e.inj.disarmed && e.weapon !== 'flamer' && e.weapon !== 'none';
-    const limp = e.inj.legL || e.inj.legR ? 0.55 : 1;
-    let heading = null; // null = toward the nest
-    switch (e.state) {
-      case 'advance': {
-        // Mortar men go back to their tube once they've recovered.
-        if (e.team && !e.team.withdrawn) { e.state = 'mortarRun'; break; }
-        // Engineers back up and on for the objective.
-        if (e.sapper && !e.sapDone && this.objective.active) { e.state = 'sap'; break; }
-        pose = e.jumpT > 0 ? 'jump' : 'run';
-        moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1) * (e.rushing ? 1.25 : 1);
-        if (!e.cov) e.inCover = null;   // up and away from it
-        // How this man crosses the ground (personality.js: gait).
-        const gait = pe.gait;
-        if (gait === 'creep' && e.jumpT <= 0 && dist > 12 && !storming) { pose = 'creep'; moveSpeed *= 0.66; }
-        else if (gait === 'bound' && ranged && !storming && !e.rushing && !e.cov && dist > 20 && dist < 110 && limp === 1) {
-          // Rush, drop, fire, rush again.
-          moveSpeed *= 1.12;
-          e.boundT = (e.boundT ?? 1.5 + Math.random() * 3) - dt;
-          if (e.boundT <= 0 && e.jumpT <= 0) {
-            e.boundT = 2.2 + Math.random() * 2.8;
-            if (Math.random() < 0.6) { e.state = 'kneel'; e.stateT = 1.1 + Math.random() * 1.4; e.fireT = 0.45 + Math.random() * 0.4; }
-            else { e.state = 'fall'; e.stateT = 0.45; }
-            break;
-          }
-        }
-        // Cover: dash from one piece of cover to the next (cover.js), more or less often by how
-        // he crosses the ground; rounds cracking past send anyone looking for it. Not while the
-        // gun is quiet: then they run straight for it.
-        if (!storming && !e.rushing && limp === 1 && dist > 14) {
-          if (!e.cov) {
-            e.covCD = (e.covCD ?? Math.random() * 2) - dt;
-            if (e.covCD <= 0 && e.jumpT <= 0) {
-              e.covCD = 1.2 + Math.random() * 1.5;
-              const want = (COVER_GAIT[gait] ?? 0.3) + Math.min(0.5, e.suppress * 0.25) + (1 - pe.courage) * 0.15;
-              if (Math.random() < want) { e.cov = this.cover.pick(e, T, 22, 2.5); e.covT = 0; }
-            }
-          }
-          if (e.cov) {
-            const sp = this.cover.spot(e.cov, T, _w3);
-            heading = _v2.set(sp.x - e.pos.x, 0, sp.z - e.pos.z);
-            const dh = heading.length(); heading.normalize();
-            moveSpeed *= 1.15; if (pose === 'creep') pose = 'run';
-            e.covT += dt;
-            if (dh < 1.0 || e.covT > 9) {
-              const c = e.cov; e.cov = null; e.covUsed.add(c.key);
-              if (e.covT <= 9) {
-                e.inCover = c;
-                // Throw himself down behind it, or drop to a knee and fire round it.
-                if (e.covDive || ((c.kind === 'hole' || c.kind === 'log') && Math.random() < 0.6) || !ranged) { e.state = 'fall'; e.stateT = 0.4; }
-                else { e.state = Math.random() < 0.6 ? 'kneel' : 'crouch'; e.stateT = (1.4 + Math.random() * 2.4) * (1.3 - pe.aggression * 0.5); e.fireT = 0.4 + Math.random() * 0.5; }
-              }
-              e.covDive = false;
-              break;
-            }
-          }
-        }
-        if (limp === 1) {
-          // Vault the wire, hop shell holes now and then (agile men more often).
-          for (const wz of WIRE_LINES) {
-            if (!e.jumped.includes(wz) && e.pos.z > wz - 2.2 && e.pos.z < wz) { e.jumped.push(wz); this.startJump(e); }
-          }
-          if (e.jumpT <= 0 && pe.gait !== 'straight' && pe.gait !== 'creep' && Math.random() < dt * 0.14 * pe.agility) this.startJump(e);
-        }
-        if (e.jumpT <= 0 && Math.random() < dt * (0.03 - pe.agility * 0.025 + (limp < 1 ? 0.05 : 0))) { e.state = 'fall'; e.stateT = 0.5; break; } // tripped
-        // Berserkers bellow as they make their final charge.
-        if (!e.cried && pe.aggression > 0.8 && dist < 40) { e.cried = true; this.enemyVoice(e, 'battleCry'); }
-        if (e.grenadier && dist < 24 && !e.thrown && !e.inj.armR) { e.state = 'throw'; e.throwT = 0; break; }
-        if (e.weapon === 'flamer' && !e.inj.disarmed && e.fuel > 0) {
-          if (dist < e.flameRange) { e.state = 'flame'; e.flameT = 2.2; e.flameOn = true; }
-          break;
-        }
-        if (!storming && dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
-        if (e.stateT <= 0 && ranged && !storming && !e.rushing && !e.cov) {
-          const r = Math.random();
-          // Aggressive men rarely stop; cautious ones stop, kneel and go prone more.
-          const stopChance = (e.grenadier ? 0.25 : 0.85 - pe.aggression * 0.6);
-          if (dist < 95 && r < stopChance) {
-            const r2 = Math.random();
-            const proneChance = pe.aggression > 0.85 ? 0 : 0.1 + (1 - pe.courage) * 0.2;
-            if (r2 < proneChance) { e.state = 'fall'; e.stateT = 0.45; break; }
-            e.state = r2 < proneChance + 0.35 + pe.agility * 0.1 ? 'aim' : 'kneel';
-            e.stateT = (1.4 + Math.random() * 1.8) * (1.4 - pe.aggression * 0.6); e.fireT = 0.6 + Math.random() * 0.5;
-          } else if (dist < 45 && r < stopChance + 0.15 && pe.aggression < 0.6) { e.state = 'fall'; e.stateT = 0.45; } // crawl the last stretch
-          else e.stateT = (2 + Math.random() * 3) * (0.6 + pe.aggression);
-        }
-        break;
-      }
-      case 'push': case 'remount': {
-        // Jeep crew getting their stuck jeep out: shoulders to the tailgate, then back aboard.
-        const v = e.pushJeep;
-        if (!v || !v.alive || v.wreck || v.stopped || (e.state === 'push' && !v.stuck)) { e.state = 'advance'; e.stateT = 1; e.pushJeep = null; break; }
-        if (e.state === 'remount') v.seatWorld(e.pushSeat, _w);
-        else v.pushSpot(e.pushSide, _w);
-        heading = _v2.set(_w.x - e.pos.x, 0, _w.z - e.pos.z);
-        const d = heading.length();
-        if (e.state === 'remount') {
-          if (d < 0.9) { v.remount(e); return; }
-          heading.normalize(); moveSpeed = e.speed * limp;
-          break;
-        }
-        if (d > 0.3 && !(e.pushAt && d < 0.7)) {
-          e.pushAt = false;
-          heading.normalize(); moveSpeed = Math.min(e.speed * limp, d * 3 + 0.6);
-          break;
-        }
-        // In place: lean in and heave together with the others.
-        e.pushAt = true;
-        heading.set(Math.sin(v.heading), 0, Math.cos(v.heading));
-        faceDir = _v.copy(heading);
-        e.pos.x += (_w.x - e.pos.x) * Math.min(1, dt * 4); e.pos.z += (_w.z - e.pos.z) * Math.min(1, dt * 4);
-        pose = 'push'; rate = 7;
-        e.phase = v.heaveT * 2.4 + e.pushSide * 0.25;
-        const peak = Math.sin(e.phase);
-        if (peak > 0.95 && !e.heaved) {
-          e.heaved = true;
-          if (Math.random() < 0.6) this.enemyVoice(e, 'heave');
-          if (this.weather.mud > 0.1 || waterLevel(e.pos.x, e.pos.z) > e.pos.y) {
-            this.particles.mud(_w2.set(e.pos.x, e.pos.y + 0.08, e.pos.z), _w.set(-heading.x * 2.5, 1.4, -heading.z * 2.5), 4);
-          }
-        } else if (peak < 0.5) e.heaved = false;
-        break;
-      }
-      case 'aim': case 'kneel': {
-        pose = e.state;
-        e.fireT -= dt;
-        if (e.fireT <= 0) { this.enemyShoot(e, dist); e.fireT = e.weapon === 'smg' ? 1.4 + Math.random() : dist < 6 ? 0.9 : 1.3 + Math.random(); }
-        if ((e.stateT <= 0 && dist >= (ranged ? 5.5 : 3)) || storming) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
-        break;
-      }
-      case 'crouch': {
-        pose = 'crouch';
-        if (e.stateT <= 0) { e.state = 'advance'; e.stateT = 1.5 + Math.random() * 2; }
-        break;
-      }
-      case 'stagger': {
-        // Knocked back a step by a hit to the body.
-        pose = 'stagger'; rate = 16;
-        moveSpeed = -1.2;
-        if (e.stateT <= 0) { e.state = Math.random() < pe.aggression ? 'advance' : 'crouch'; e.stateT = 0.8 + Math.random(); }
-        break;
-      }
-      case 'spin': {
-        // Arm hit spins him round; he goes down on his back.
-        pose = 'spin'; rate = 14;
-        e.rig.root.rotation.y += e.spinDir * dt * 9 * Math.min(1, e.stateT * 2 + 0.3);
-        if (e.stateT <= 0) { e.state = 'down'; e.stateT = (1.2 + Math.random() * 2) * (1.6 - pe.courage); this.enemySound(e, 'bodyDrop'); }
-        break;
-      }
-      case 'down': {
-        // Writhing on his back, then tries to get up. He might not manage it.
-        pose = 'writhe'; rate = 8;
-        e.phase += dt * 2.2;
-        if (e.voiceT <= 0 && Math.random() < dt * 0.8) { e.voiceT = 1.5; this.enemyVoice(e, Math.random() < 0.5 ? 'pain' : 'dyingGroan', dist); }
-        if (e.stateT <= 0) {
-          const ok = Math.random() < 0.45 + pe.courage * 0.3 + pe.agility * 0.2 - e.getupFails * 0.2;
-          if (ok) { e.state = 'getup'; e.stateT = 1.1 - pe.agility * 0.5; }
-          else if (++e.getupFails >= 2) { e.crippled = true; e.wounded = true; e.state = 'fall'; e.stateT = 0.4; } // gives up, crawls
-          else { e.stateT = 1 + Math.random() * 1.5; this.enemyVoice(e, 'pain'); }
-        }
-        break;
-      }
-      case 'fall': {
-        // Dive forward onto the ground, sliding to a stop.
-        pose = 'prone'; rate = 9;
-        moveSpeed = e.speed * limp * Math.max(0, e.stateT / 0.5) * 0.9;
-        if (e.stateT <= 0) {
-          e.state = 'prone';
-          this.enemySound(e, 'bodyDrop');
-          e.stateT = e.crippled ? Infinity : e.stumble ? 0.7 + Math.random() * (1.4 - pe.courage) : (2 + Math.random() * 3.5) * (1.5 - pe.aggression);
-          if (e.stumble) { e.stumble = false; e.fireT = 99; }
-          e.fireT = 1 + Math.random() * 2;
-        }
-        break;
-      }
-      case 'prone': {
-        rate = 8;
-        if (e.proneFire > 0) {
-          pose = 'proneAim'; e.proneFire -= dt;
-          if (e.proneFire < 0.6 && !e.proneShot) { e.proneShot = true; this.enemyShoot(e, dist); }
-        } else {
-          pose = 'crawl';
-          moveSpeed = (dist > 4 ? (e.crippled ? 0.35 : 0.5 + pe.agility * 0.4) : 0) * (e.rushing ? 1.6 : 1);
-          // The crawl cycle keeps pace with the ground he covers (about 0.8 m a cycle); lying
-          // still he stops crawling, and only shifts a little.
-          e.phase += moveSpeed > 0 ? dt * (2 + moveSpeed * 5) : dt * 0.3;
-          // One scrape per elbow pull (every half crawl cycle).
-          const step = Math.floor(e.phase / Math.PI);
-          if (moveSpeed > 0 && step !== e.crawlStep) { e.crawlStep = step; this.enemySound(e, 'crawl'); }
-          e.fireT -= dt;
-          if (ranged && e.fireT <= 0 && dist < 90) { e.proneFire = 1.4; e.proneShot = false; e.fireT = 2.5 + Math.random() * 2; }
-        }
-        if (e.stateT <= 0 && e.proneFire <= 0) { e.state = 'getup'; e.stateT = 0.9 - pe.agility * 0.4; }
-        break;
-      }
-      case 'getup': {
-        pose = 'crouch'; rate = 7;
-        if (e.stateT <= 0) { e.state = 'advance'; e.stateT = 2 + Math.random() * 2; }
-        break;
-      }
-      case 'flee': {
-        // Running for it. Shot in the back counts the same.
-        pose = 'run';
-        moveSpeed = e.speed * limp * 1.1;
-        heading = _v2.set(e.zig * 0.4, 0, -1).normalize();
-        if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic'); }
-        if (e.pos.z < -118) { this.routEnemy(e); return; }
-        if (e.stateT <= 0 && e.fear < 0.3 + pe.courage && !e.empty && !e.retreat) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
-        break;
-      }
-      case 'throw': {
-        pose = 'throw';
-        e.throwT += dt * 1.6;
-        if (e.throwT >= 0.7 && !e.thrown) { e.thrown = true; this.throwGrenade(e); }
-        if (e.throwT >= 1) { e.state = 'advance'; e.stateT = 3; e.lane += (Math.random() - 0.5) * 30; }
-        break;
-      }
-      case 'medicRun': {
-        // Sprint to the wounded man.
-        const pt = e.patient;
-        if (!pt || !pt.alive || (pt.medic && pt.medic !== e)) { e.state = 'medicLeave'; break; }
-        heading = _v2.set(pt.pos.x - e.pos.x, 0, pt.pos.z - e.pos.z);
-        const d = heading.length(); heading.normalize();
-        moveSpeed = d > 0.9 ? e.speed * limp : 0;
-        if (d < 1.0) {
-          e.state = 'medicTreat'; e.stateT = 1.6 + Math.random() * 1.4;
-          pt.state = 'dragged'; pt.bleed = 0; pt.medic = e;
-          this.enemySound(e, 'bodyDrop');
-        }
-        break;
-      }
-      case 'medicTreat': {
-        // Kneels over him: dressing the wound before moving him.
-        pose = 'treat'; rate = 8; e.phase += dt * 5;
-        const pt = e.patient;
-        if (!pt || !pt.alive) { e.state = 'medicLeave'; break; }
-        faceDir = _v2.set(pt.pos.x - e.pos.x, 0, pt.pos.z - e.pos.z);
-        if (e.stateT <= 0) { e.state = 'medicDrag'; e.dragDir = Math.atan2(faceDir.x, faceDir.z); }
-        break;
-      }
-      case 'medicDrag': {
-        // Walks backwards toward his own lines, hauling the wounded man by the collar.
-        pose = 'drag'; rate = 9;
-        const pt = e.patient;
-        if (!pt || !pt.alive) { e.state = 'medicLeave'; break; }
-        moveSpeed = 1.25 * limp;
-        heading = _v2.set(-Math.sin(e.dragDir) * 0.15, 0, -1).normalize();
-        faceDir = _v.set(Math.sin(e.dragDir), 0, Math.cos(e.dragDir));
-        e.dragDir += (0 - e.dragDir) * dt * 0.6; // straighten out to face the front
-        e.phase += dt * 4.5;
-        e.stepT -= dt;
-        if (e.stepT <= 0) { e.stepT = 0.7; this.enemySound(e, 'crawl'); }
-        if (e.pos.z < -116) { this.evacuate(e); return; }
-        break;
-      }
-      case 'mortarRun': {
-        heading = _v2.set(e.post.x - e.pos.x, 0, e.post.z - e.pos.z);
-        const d = heading.length(); heading.normalize();
-        moveSpeed = d > 0.4 ? e.speed * limp * 1.05 : 0;
-        if (d < 0.5) { e.state = 'mortarCrew'; this.enemySound(e, 'bodyDrop'); }
-        break;
-      }
-      case 'mortarCrew': {
-        if (e.team.pose) {
-          // Sniper hide or gun pit: the team decides what each man is doing.
-          pose = e.team.pose(e, dt); rate = 8;
-          const f = e.team.facing(e);
-          faceDir = _v.set(f.x - e.pos.x, 0, f.z - e.pos.z);
-          break;
-        }
-        // Gunner kneels at the sight, the loader drops the rounds down the tube.
-        e.loadT -= dt;
-        pose = e.loadT > 0 ? 'crouch' : e.teamRole === 'gunner' ? 'kneel' : 'treat'; rate = 8;
-        e.phase += dt * 2;
-        faceDir = _v.set(e.team.target.pos.x - e.pos.x, 0, e.team.target.pos.z - e.pos.z);
-        break;
-      }
-      case 'sap': {
-        // An engineer making for the objective with his charge (or a man slipping through a pass).
-        const wp = this.objective.active ? this.objective.waypoint(e) : null;
-        if (!wp) { e.sapper = false; e.state = 'advance'; break; }
-        heading = _v2.set(wp.x - e.pos.x, 0, wp.z - e.pos.z);
-        const d = heading.length(); heading.normalize();
-        pose = 'run'; moveSpeed = e.speed * limp * (e.rushing ? 1.2 : 1.05);
-        if (wp === e.sapPoint?.pos && d < (e.sapPoint.kind === 'gate' ? 3 : 1.3)) {
-          if (e.sapPoint.kind === 'gate') { this.objective.escape(e); return; }
-          // Somebody's charge is already burning on it: on to the next part.
-          if (this.objective.taken(e.sapPoint)) { e.sapPoint = null; break; }
-          e.state = 'plant'; e.stateT = 4 + Math.random() * 1.5;
-        }
-        break;
-      }
-      case 'plant': {
-        // Kneeling at it, setting the charge and lighting the fuse.
-        pose = 'treat'; rate = 8; e.phase += dt * 5;
-        if (e.sapPoint) faceDir = _v.set(e.sapPoint.pos.x - e.pos.x, 0, e.sapPoint.pos.z - e.pos.z);
-        if (e.stateT <= 0) {
-          this.objective.plant(e); e.sapDone = true;
-          if (e.rig.satchel) e.rig.satchel.visible = false;
-          e.state = 'flee'; e.stateT = 5 + Math.random() * 4;
-        }
-        break;
-      }
-      case 'medicLeave': {
-        pose = 'run'; moveSpeed = e.speed * limp;
-        heading = _v2.set(0, 0, -1);
-        if (e.pos.z < -116) { e.alive = false; this.scene.remove(e.rig.root); return; }
-        break;
-      }
-      case 'flame': {
-        pose = 'flame';
-        // Walk in closer between bursts.
-        moveSpeed = !e.flameOn && dist > 8 ? e.speed * limp * 0.5 : 0;
-        if (!e.flameOn) pose = moveSpeed ? 'run' : 'flame';
-        e.flameT -= dt;
-        if (e.flameT <= 0) { e.flameOn = !e.flameOn; e.flameT = e.flameOn ? 2.2 + Math.random() : 1.2 + Math.random(); }
-        if (e.flameOn && dist < e.flameRange + 3) this.sprayFlame(e, dist, dt);
-        // Tanks dry: nothing left to burn with, so he heads back for more.
-        if (e.fuel <= 0) { e.flameOn = false; e.empty = true; e.state = 'flee'; e.stateT = Infinity; break; }
-        if (dist > e.flameRange + 4 || e.inj.disarmed) e.state = 'advance';
-        break;
-      }
-    }
-    if (e.rig.pilot) e.rig.pilot.scale.setScalar(0.7 + Math.random() * 0.6);
-
-    // Movement: head toward the nest along a personal lane, zig-zagging (agile men more).
-    e.zigT -= dt;
-    if (e.zigT <= 0) {
-      const zk = pe.gait === 'weave' ? 2.1 : pe.gait === 'straight' ? 0.2 : 1;
-      e.zig = (Math.random() - 0.5) * (0.6 + pe.agility * 1.4) * zk;
-      e.zigT = pe.gait === 'weave' ? 0.35 + Math.random() * 0.6 : 0.8 + Math.random() * 2;
-    }
-    let tgt;
-    if (heading) tgt = heading;
-    else {
-      const laneX = e.target.pos.x + e.lane * THREE.MathUtils.clamp((e.target.pos.z - e.pos.z - 6) / 120, 0, 1);
-      tgt = _v2.set(laneX - e.pos.x, 0, e.target.pos.z - 3 - e.pos.z);
-      // Flanking along our line after a nest falls: go straight at the next one.
-      if (Math.abs(e.pos.z - e.target.pos.z) < 8 || storming) tgt.set(T.x - e.pos.x, 0, T.z - e.pos.z);
-      // Paratroopers come from behind our line: at the nest's flank and rear, not round its front.
-      if (e.landed && e.pos.z > e.target.pos.z - 1) tgt.set(T.x + e.paraSide * 5 - e.pos.x, 0, T.z + 3 - e.pos.z);
-      // Across a canal with a bridge most rush the bridge rather than swim: make for its far
-      // end, then straight over.
-      const B = MAP.bridge;
-      if (B && e.useBridge && e.pos.z < B.z + B.len) {
-        if (e.pos.z < B.z - B.len - 1) tgt.set(B.x + e.bridgeLane - e.pos.x, 0, B.z - B.len - 0.5 - e.pos.z);
-        else tgt.set((B.x + e.bridgeLane - e.pos.x) * 0.6, 0, 1);
-      }
-      tgt.normalize();
-      if ((pose === 'run' || pose === 'creep') && !(e.useBridge && MAP.bridge && Math.abs(e.pos.z - MAP.bridge.z) < MAP.bridge.len + 1)) { tgt.x += e.zig * 0.5; tgt.normalize(); }
-    }
-    // Slow down on uphill slopes.
-    const ahead = heightAt(e.pos.x + tgt.x, e.pos.z + tgt.z) - heightAt(e.pos.x, e.pos.z);
-    let slope = THREE.MathUtils.clamp(1 - ahead * 0.8, 0.55 - this.weather.mud * 0.2, 1.15);
-    // Wading a stream, or slogging through mud after rain.
-    const depth = waterLevel(e.pos.x, e.pos.z) - e.pos.y, mud = this.weather.mud;
-    if (depth > 0) {
-      slope *= Math.max(0.35, 1 - depth * 0.9);
-      if (moveSpeed > 0.5 && (e.wadeT = (e.wadeT || 0) - dt) <= 0) {
-        e.wadeT = 0.35 + Math.random() * 0.2;
-        this.particles.splash(_w.set(e.pos.x, e.pos.y + depth, e.pos.z), 0.5);
-        const pd = e.pos.distanceTo(this.playerPos);
-        if (pd < 70) this.audio.wade(pd, this.panOf(e.pos));
-      }
-      // Nobody lies down in the water.
-      if (depth > 0.3 && (e.state === 'prone' || e.state === 'fall') && !e.crippled) { e.state = 'getup'; e.stateT = 0.5; }
-    } else if (mud > 0.05) {
-      slope *= 1 - mud * 0.38;
-      // Boots slide out from under running men; the clumsy ones go down in the mud.
-      if (e.state === 'advance' && e.jumpT <= 0 && moveSpeed > 1 && Math.random() < dt * mud * mud * 0.11 * (1.4 - pe.agility)) {
-        e.state = 'fall'; e.stateT = 0.4; e.stumble = true;
-        this.particles.mud(_w.set(e.pos.x, e.pos.y + 0.1, e.pos.z), _w2.set(tgt.x * 2, 1.5, tgt.z * 2), 8);
-        if (Math.random() < 0.4) this.enemyVoice(e, 'pain');
-      }
-      if (moveSpeed > 1 && Math.random() < dt * mud * 3) this.particles.mud(_w.set(e.pos.x, e.pos.y + 0.05, e.pos.z), _w2.set(-tgt.x, 1, -tgt.z), 1);
-    }
-    if (moveSpeed < 0) {
-      // Backward stagger: away from the player, keep facing him.
-      e.vel.set(-toP.x * -moveSpeed, 0, -toP.z * -moveSpeed);
-    } else e.vel.set(tgt.x * moveSpeed * slope, 0, tgt.z * moveSpeed * slope);
-    if (dist < (storming ? 1 : 3) && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
-    e.pos.addScaledVector(e.vel, dt);
-    e.pos.y = heightAt(e.pos.x, e.pos.z);
-    const ph0 = e.phase;
-    if (pose === 'run' || pose === 'jump' || pose === 'creep') e.phase += dt * moveSpeed * 2.4 / pe.size * (pe.cadence || 1) * (pose === 'creep' ? 1.5 : 1) * (limp < 1 ? 1.4 : 1);
-    // A footfall each half stride, heard close in.
-    if (pose !== 'jump' && !this.over && Math.floor(e.phase / Math.PI) !== Math.floor(ph0 / Math.PI)) {
-      const fd = e.pos.distanceTo(this.playerPos);
-      if (fd < 20) this.audio.footstep(fd, this.panOf(e.pos), pose === 'creep');
-    }
-    const jumpY = e.jumpT > 0 ? Math.sin(Math.PI * (1 - e.jumpT / JUMP_TIME)) * (0.5 + pe.agility * 0.35) : 0;
-    if (e.jumpT > 0) e.vel.y = Math.cos(Math.PI * (1 - e.jumpT / JUMP_TIME)) * 3.7;
-
-    // Face movement while moving, the player otherwise (spinning drives its own rotation).
-    if (e.state !== 'spin') {
-      const face = faceDir ? Math.atan2(faceDir.x, faceDir.z) : moveSpeed > 0.2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(toP.x, toP.z);
-      let dy = face - e.rig.root.rotation.y;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      e.rig.root.rotation.y += dy * Math.min(1, dt * (e.state === 'down' ? 1 : 8));
-    }
-    e.rig.root.position.set(e.pos.x, e.pos.y + jumpY, e.pos.z);
-    animateSoldier(e.rig, pose, e.phase, Math.min(1, dt * rate), e.throwT, e.inj);
-    e.prone = pose === 'prone' || pose === 'crawl' || pose === 'proneAim' || pose === 'writhe';
-  }
-
-  /** Soldier riding in a jeep: carried along in his seat. */
-  updateRider(e, dt) {
-    const v = e.vehicle;
-    if (!v || !v.alive) { e.state = 'advance'; e.vehicle = null; return; }
-    v.seatWorld(e.seat, e.pos);
-    e.vel.copy(v.vel);
-    e.rig.root.position.copy(e.pos);
-    e.rig.root.rotation.y = v.heading + (e.seat.role === 'gunner' ? v.mg.rotation.y : 0);
-    e.suppress = Math.max(0, e.suppress - dt);
-    e.voiceT -= dt;
-    if (e.bleed > 0) {
-      e.hp -= e.bleed * dt;
-      if (e.hp <= 0) { this.killEnemy(e, { part: 'torso', point: e.pos, dir: _v2.set(0, -1, 0), impulse: 4, cause: 'bleed' }); return; }
-    }
-    animateSoldier(e.rig, e.seat.pose, this.time * 3, Math.min(1, dt * 10), 0, e.inj);
-    e.prone = false;
-  }
-
-  /** Wounded man being treated or dragged off by a medic. */
-  updateDragged(e, dt) {
-    const m = e.medic;
-    e.voiceT -= dt;
-    if (!m || !m.alive) { e.state = 'down'; e.stateT = 2; e.medic = null; e.crippled = true; return; }
-    if (m.state === 'medicDrag') {
-      // On his back, head toward the medic, heels furrowing the dirt.
-      const a = m.rig.root.rotation.y;
-      e.pos.set(m.pos.x + Math.sin(a) * 1.25, 0, m.pos.z + Math.cos(a) * 1.25);
-      e.pos.y = heightAt(e.pos.x, e.pos.z);
-      e.rig.root.rotation.y = a;
-      e.vel.copy(m.vel);
-      if (Math.random() < dt * 3) this.particles.debris.spawn(e.pos, { x: (Math.random() - 0.5), y: 0.8, z: (Math.random() - 0.5) }, 0.04, 0x4a3d2a, 0.6);
-    } else { e.vel.set(0, 0, 0); e.pos.y = heightAt(e.pos.x, e.pos.z); }
-    e.phase += dt * 1.5;
-    if (e.voiceT <= 0 && Math.random() < dt * 0.4) { e.voiceT = 2.5; this.enemyVoice(e, Math.random() < 0.6 ? 'dyingGroan' : 'pain'); }
-    e.rig.root.position.copy(e.pos);
-    animateSoldier(e.rig, 'writhe', e.phase, Math.min(1, dt * 6), 0, e.inj);
-    e.prone = true;
-  }
-
   /** Medic made it back to the rear with his man. */
   evacuate(m) {
     for (const e of [m, m.patient]) {
@@ -2254,103 +1252,6 @@ export class Game {
     for (const e of this.enemies) if (e.alive && e.target === st) e.target = this.pickStation(e.pos);
   }
 
-  /** Non-lethal hit: what the wound does depends on where it lands and who he is. */
-  woundEnemy(e, part, dir) {
-    const pe = e.pers;
-    e.fear += 0.35 + (1 - pe.courage) * 0.4;
-    e.bleed += 0.6;
-    if (e.voiceT <= 0.6) { e.voiceT = 0.7; this.enemyVoice(e, 'pain'); }
-    if (part === 'head' || part === 'satchel') return;
-    if (e.state === 'ride' || e.state === 'dragged') return; // wedged in his seat / already on his back
-    if (e.isMedic && e.patient && e.patient.medic === e) {
-      // A wounded medic drops his man.
-      if (e.patient.state === 'dragged') { e.patient.state = 'down'; e.patient.stateT = 3; e.patient.crippled = true; }
-      e.patient.medic = null; e.patient = null; e.state = 'medicLeave';
-    }
-    if (/^(thigh|shin)/.test(part)) {
-      const side = part.endsWith('L') ? 'legL' : 'legR';
-      e.inj[side] = (e.inj[side] || 0) + 1;
-      const legs = (e.inj.legL ? 1 : 0) + (e.inj.legR ? 1 : 0);
-      // Both legs, a second hit or a soft soldier: he can't walk any more and crawls.
-      if (legs >= 2 || e.inj[side] >= 2 || Math.random() < 0.3 + (1 - pe.courage) * 0.25) {
-        e.crippled = true; e.wounded = true;
-      }
-      if (e.prone) return;
-      e.state = 'fall'; e.stateT = e.crippled ? 0.45 : 0.3; e.jumpT = 0;
-      e.stumble = !e.crippled; // not crippled: back up quickly, then limps on
-      return;
-    }
-    if (/Arm/.test(part)) {
-      const side = part.endsWith('L') ? 'armL' : 'armR';
-      e.inj[side] = (e.inj[side] || 0) + 1;
-      // Lose the weapon if both arms are hit, or often when the trigger arm is.
-      if (!e.inj.disarmed && !e.rig.rifleDropped && ((e.inj.armL && e.inj.armR) || (side === 'armR' && Math.random() < 0.5))) {
-        e.inj.disarmed = true;
-        this.looseWeapons.push(new LooseWeapon(e.rig, this.world, this.scene, this.bodyMat, e.vel));
-        if (pe.courage < 0.6 && !e.crippled) e.fear += 1; // unarmed and scared: likely to run
-      }
-      if (e.prone) return;
-      // Spun round by the impact, toward the side that was hit.
-      const right = new THREE.Vector3(Math.cos(e.rig.root.rotation.y), 0, -Math.sin(e.rig.root.rotation.y));
-      e.spinDir = (side === 'armL' ? 1 : -1) * (Math.sign(dir.dot(right)) || 1);
-      e.state = 'spin'; e.stateT = 0.35 + Math.random() * 0.25; e.jumpT = 0;
-      return;
-    }
-    // Torso: knocked back a step, unless he's already down.
-    if (!e.prone && e.state !== 'spin') { e.state = 'stagger'; e.stateT = 0.35 + (1 - pe.size) * 0.5; e.jumpT = 0; }
-  }
-
-  /** A fleeing soldier escaped off the field. */
-  routEnemy(e) {
-    e.alive = false;
-    this.scene.remove(e.rig.root);
-    this.score += 50;
-    this.hud.popup('ENEMY ROUTED');
-  }
-
-  startJump(e) {
-    e.jumpT = JUMP_TIME;
-    this.enemySound(e, 'jump');
-  }
-
-  enemyPan(e) { return this.panOf(e.pos); }
-
-  /** Positional enemy movement sound: quiet with distance, panned relative to where the gun points. */
-  enemySound(e, kind) {
-    const dist = e.pos.distanceTo(this.playerPos);
-    const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 45, 0, 1), 1.5);
-    if (v < 0.03 || this.over) return;
-    const pan = this.enemyPan(e);
-    if (kind === 'crawl') this.audio.crawl(v, pan, e.wounded);
-    else this.audio[kind](v, pan);
-  }
-
-  /** Voices carry further than footsteps. Pitch comes from the soldier's personality. */
-  enemyVoice(e, kind) {
-    const dist = e.pos.distanceTo(this.playerPos);
-    const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
-    if (v < 0.03) return;
-    // Pain and death: always a recorded yell once they've loaded (if another man is already
-    // yelling, this one goes unheard rather than falling back to the synthesized cry).
-    // The cries cut for it come first (pain, death, a head shot); now and then one of the
-    // yells instead, for variety. A man doesn't cry over himself.
-    const cry = { pain: 'enemy_pain', deathScream: 'enemy_death', headshot: 'enemy_headshot', hitGrunt: 'enemy_hit' }[kind];
-    if (cry && this.audio.hasFx(cry) && (kind === 'headshot' || kind === 'hitGrunt' || !this.audio.samples.yell || Math.random() < 0.75)) {
-      if ((kind === 'pain' || kind === 'hitGrunt') && this.time < (e.cryEnd || 0)) return;
-      if (this.audio.manCry(cry, v, this.enemyPan(e), e.pers.voice, dist)) { e.cryEnd = this.time + 1.4; return; }
-      if (kind === 'headshot' || kind === 'hitGrunt') return;
-    }
-    if (kind === 'headshot') { if (Math.random() < 0.5) this.audio.gasp(v, this.enemyPan(e), e.pers.voice, dist); return; }
-    if ((kind === 'pain' || kind === 'deathScream') && this.audio.samples.yell) { this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist); return; }
-    // The attackers' recorded cry in their own language, where there is one; else synthesized.
-    if (kind === 'battleCry' && this.audio.hasCry(LOOK.foe, 'charge')) { this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist); return; }
-    // The recorded ones by the cue sheet: a burning man screams once; a wounded man down
-    // groans every five to ten seconds.
-    if (kind === 'burnScream' && this.audio.hasFx('soldier_burning')) { if (e.burnCried) return; e.burnCried = true; }
-    if (kind === 'dyingGroan' && this.audio.hasFx('soldier_wounded')) { if (this.time < (e.groanAt || 0)) return; e.groanAt = this.time + 5 + Math.random() * 5; }
-    this.audio[kind](v, this.enemyPan(e), e.pers.voice, dist);
-  }
-
   /** One of ours panicking at `pos` (a shell close, flames on the nest): the recorded panicked
    *  cry, no more than one every four seconds from our side. */
   ourPanic(pos) {
@@ -2360,306 +1261,10 @@ export class Game {
     if (this.audio.manCry('soldier_panic', v, dist < 2 ? 0 : this.panOf(pos), 0.95 + Math.random() * 0.1, dist)) this.ourPanicT = this.time + 4 + Math.random() * 3;
   }
 
-  sprayFlame(e, dist, dt) {
-    // About ten seconds of fire in his tanks.
-    e.fuel = Math.max(0, e.fuel - dt / 10);
-    const st = e.target, T = st.aimPos;
-    e.rig.muzzle.getWorldPosition(_v2);
-    // Aim at the parapet on the side facing him (short of the gunner's face).
-    const ax = e.pos.x - T.x, az = e.pos.z - T.z, al = Math.hypot(ax, az) || 1;
-    const target = _v.set(T.x + ax / al * 2.3 + (Math.random() - 0.5) * 2, T.y - 0.45 + Math.random() * 0.4, T.z + az / al * 2.3);
-    e.flameAcc += dt * 55;
-    while (e.flameAcc >= 1) { e.flameAcc--; this.particles.flameJet(_v2, target); }
-    e.flameSnd -= dt;
-    if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(e.pos.distanceTo(this.playerPos), this.panOf(e.pos)); }
-    if (st.isPlayer) { this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25); if (dist < 14) this.ourPanic(this.playerPos); }
-    else if (dist < 12 && Math.random() < dt * 0.5) this.ourPanic(st.pos);
-    if (dist < e.flameRange + 1) {
-      e.burnAcc += dt * 20 * THREE.MathUtils.clamp(1.3 - dist / 18, 0.3, 1);
-      if (e.burnAcc >= 4) { e.burnAcc -= 4; this.hitStation(st, 4, true, e.pos); }
-      // Flames catch on the parapet.
-      if (Math.random() < dt * 0.8) {
-        const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.6;
-        this.addFire(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.8, st.ground + 0.3, st.pos.z + Math.cos(a) * 1.8), 3 + Math.random() * 3, 0.6);
-      }
-    }
-  }
-
   /** Is the gun at nest `st` unable to fire just now? */
   gunQuiet(st) {
     if (st.isPlayer) return this.reloading > 0 || this.overheated || this.switchT > 0;
     return st.reloading > 0 || st.overheated || st.dry || !st.crew.alive;
-  }
-
-  /** A flamethrower man's fuel tanks burst. The fuel goes up like a bomb, the fuller the
-   *  bigger; he lives through it for a few seconds, a running torch. */
-  ruptureFlamer(e) {
-    const full = e.fuel;
-    e.fuel = 0; e.flameOn = false;
-    // The tanks are on his back: the blast is just behind him.
-    const back = e.rig.root.rotation.y;
-    const c = new THREE.Vector3(e.pos.x - Math.sin(back) * 0.4, e.pos.y + 1.1, e.pos.z - Math.cos(back) * 0.4);
-    this.explode(c, 3.2 + full * 3, 6 + full * 5, null, true, false, e);
-    // A ball of burning fuel rolling up off him.
-    for (let i = 0; i < 40; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3;
-      this.particles.flame.spawn(c, { x: Math.cos(a) * sp, y: 4 + Math.random() * 6, z: Math.sin(a) * sp }, 0.35 + Math.random() * 0.35, Math.random() < 0.5 ? 0xff8a2a : 0xffc04a, 0.8 + Math.random() * 0.6);
-    }
-    if (e.alive) this.setAlight(e);
-  }
-
-  /** A man catches fire: he runs blind, screaming, until he falls. */
-  setAlight(e) {
-    if (!e.alive || e.state === 'torch' || e.vehicle || e.state === 'ride' || e.state === 'dragged') return;
-    if (e.weapon === 'flamer' && e.fuel > 0.04) { this.ruptureFlamer(e); return; }   // his own tanks go up too
-    e.state = 'torch'; e.torchT = 2.8 + Math.random() * 3.5; e.voiceT = 0;
-    e.torchDir = e.rig.root.rotation.y + (Math.random() - 0.5) * 2.5;
-    e.medic = null; e.flameOn = false;
-    if (e.seat) e.seat.e = null;
-    this.addFire(new THREE.Vector3(), e.torchT + 0.4, 0.55, 'fire', e.rig.root);
-    this.enemyVoice(e, 'burnScream');
-  }
-
-  updateTorch(e, dt) {
-    e.torchT -= dt; e.voiceT -= dt;
-    const pe = e.pers;
-    // Blind, veering, flailing: he runs nowhere in particular, slowing as he burns out.
-    e.torchDir += (Math.random() - 0.5) * dt * 8 + Math.sin(this.time * 2.7 + e.phase * 0.1) * dt * 2;
-    const sp = e.speed * 1.15 * Math.min(1, 0.35 + e.torchT * 0.35);
-    e.vel.set(Math.sin(e.torchDir) * sp, 0, Math.cos(e.torchDir) * sp);
-    e.pos.addScaledVector(e.vel, dt);
-    e.pos.y = heightAt(e.pos.x, e.pos.z);
-    e.phase += dt * sp * 2.4 / pe.size;
-    let dy = e.torchDir - e.rig.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    e.rig.root.rotation.y += dy * Math.min(1, dt * 10);
-    e.rig.root.position.copy(e.pos);
-    // Beating at the flames now and then.
-    const flail = (e.torchT % 1.4) < 0.4;
-    animateSoldier(e.rig, flail ? 'spin' : 'run', e.phase, Math.min(1, dt * 12), 0, e.inj);
-    e.prone = false;
-    // Flames all over him, dripping fuel behind.
-    e.torchAcc += dt * 45;
-    while (e.torchAcc >= 1) {
-      e.torchAcc--;
-      _v2.set(e.pos.x + (Math.random() - 0.5) * 0.45, e.pos.y + 0.2 + Math.random() * 1.6, e.pos.z + (Math.random() - 0.5) * 0.45);
-      this.particles.flame.spawn(_v2, { x: -e.vel.x * 0.3 + (Math.random() - 0.5), y: 2 + Math.random() * 2.5, z: -e.vel.z * 0.3 + (Math.random() - 0.5) },
-        0.12 + Math.random() * 0.14, Math.random() < 0.4 ? 0xffc050 : 0xff7a2a, 0.35 + Math.random() * 0.35);
-    }
-    if (Math.random() < dt * 6) this.particles.smoke.spawn(_v2.set(e.pos.x, e.pos.y + 1.9, e.pos.z), { x: -e.vel.x * 0.2, y: 1.5, z: -e.vel.z * 0.2 }, 0.3, 0x2a2624, 1.6);
-    if (Math.random() < dt * 0.7) this.addFire(new THREE.Vector3(e.pos.x, e.pos.y, e.pos.z), 2.5 + Math.random() * 2.5, 0.3);
-    if (e.voiceT <= 0) { e.voiceT = 0.8 + Math.random() * 0.7; this.enemyVoice(e, 'burnScream'); }
-    // Anyone he blunders into may catch.
-    for (const o of this.enemies) {
-      if (o === e || !o.alive || o.state === 'torch' || o.team) continue;
-      if (Math.abs(o.pos.x - e.pos.x) < 1.3 && Math.abs(o.pos.z - e.pos.z) < 1.3 && Math.random() < dt * 1.2) this.setAlight(o);
-    }
-    if (e.torchT <= 0) {
-      // Down at last, still burning.
-      this.killEnemy(e, { part: 'torso', point: _v2.set(e.pos.x, e.pos.y + 1, e.pos.z).clone(), dir: _v.set(Math.sin(e.torchDir), -0.3, Math.cos(e.torchDir)), impulse: 22 * pe.size, cause: 'burn', burning: true });
-      this.enemySound(e, 'bodyDrop');
-      this.score += 50;
-    }
-  }
-
-  enemyShoot(e, dist, burst = 0) {
-    if (e.inj.disarmed) {
-      // No weapon: fists and boots, only at the sandbags.
-      if (dist < 4 && Math.random() < 0.6) this.hitStation(e.target, 5 + Math.round(Math.random() * 5), false, e.pos);
-      return;
-    }
-    if (e.weapon === 'smg' && burst === 0) {
-      // Short bursts; only dangerous up close.
-      const n = 3 + ((Math.random() * 3) | 0);
-      for (let i = 1; i < n; i++) setTimeout(() => { if (e.alive && !this.over) this.enemyShoot(e, dist, i); }, i * 90);
-    }
-    e.rig.muzzle.getWorldPosition(_v2);
-    this.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.12, 0xffd27a, 0.06);
-    this.particles.smoke.spawn(_v2, { x: 0, y: 0.4, z: 0 }, 0.15, 0x9a9a92, 0.8);
-    if (e.weapon === 'smg') this.audio.smg(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
-    else this.audio.rifle(e.pos.distanceTo(this.playerPos), this.panOf(e.pos));
-    // A man running across open ground behind our line is a tempting target.
-    if (burst === 0) e.runTarget = this.pickRunner(e);
-    if (e.runTarget && e.runTarget.alive) { this.shootRunner(e, e.runTarget); return; }
-    const st = e.target;
-    let p = 0.1 * (this.diff ? this.diff.aim : 1) * THREE.MathUtils.clamp(1.2 - dist / 120, 0.15, 1.2);
-    if (dist < 8) p = 0.65;
-    if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - dist / 45, 0.08, 1) * 0.5;
-    if (e.state === 'kneel' || e.prone) p *= 1.15;
-    if (e.suppress > 1) p *= 0.4;
-    p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
-    p *= 0.45 + 0.55 * this.weather.visibility; // darkness, fog and rain spoil everyone's aim
-    if (e.dazzleUntil > this.time) p *= 0.5;      // held in a searchlight's glare
-    p *= 0.75 + (1 - st.cover) * 0.7;              // a broken parapet exposes the crew
-    const willHit = Math.random() < p;
-    if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, st, willHit);
-    const delay = dist / 700;
-    const shotFrom = e.pos.clone();
-    setTimeout(() => {
-      if (this.over) return;
-      if (willHit) this.hitStation(st, 6 + Math.round(Math.random() * 6), false, shotFrom);
-      else if (Math.random() < 0.5) this.bagHit(st, 1 + (Math.random() < 0.3 ? 1 : 0), e.pos);
-      else {
-        if (st.isPlayer && Math.random() < 0.35) this.audio.whiz();
-        // Bullet kicks dirt off the parapet.
-        const a = Math.atan2(e.pos.x - st.pos.x, e.pos.z - st.pos.z) + (Math.random() - 0.5) * 2;
-        _v3.set(st.pos.x + Math.sin(a) * 1.6, st.ground + 0.7 + Math.random() * 0.3, st.pos.z + Math.cos(a) * 1.6);
-        this.particles.dirt(_v3.clone());
-        if (st.isPlayer) { if (Math.random() < 0.15) this.audio.ricochet(3, this.panOf(_v3)); else this.audio.impact(1.6, this.panOf(_v3)); }
-      }
-    }, delay * 1000);
-  }
-
-  /** Maybe pick a replacement on his way up as this rifleman's target. */
-  pickRunner(e) {
-    if (e.suppress > 1.2) return null; // pinned down by covering fire
-    let best = null, bd = e.weapon === 'smg' ? 45 : 130;
-    for (const r of this.runners) {
-      if (!r.alive) continue;
-      const d = r.pos.distanceTo(e.pos);
-      if (d < bd) { bd = d; best = r; }
-    }
-    if (best) {
-      // Their own nest's crew is still shooting back: they usually keep their heads on that.
-      const chance = e.target.crew.alive && !e.target.overrun ? 0.3 : 0.75;
-      if (Math.random() < chance * (0.5 + e.pers.aggression * 0.5)) return best;
-    }
-    // Our riflemen along the line: the ones whose muzzle flashes give them away draw fire.
-    let rb = null, rs = 0;
-    const reach = e.weapon === 'smg' ? 40 : 110;
-    for (const r of this.squad) {
-      if (!r.alive || r.state === 'move' && r.pos.z > 10) continue;
-      const d = r.pos.distanceTo(e.pos);
-      if (d > reach) continue;
-      const s = (1 - d / reach) * r.exposure * (r.flashT > 0 ? 2 : 1) * (Math.random() + 0.3);
-      if (s > rs) { rs = s; rb = r; }
-    }
-    return rb && Math.random() < 0.3 + rs * 0.4 ? rb : null;
-  }
-
-  shootRunner(e, r) {
-    const d = r.pos.distanceTo(e.pos);
-    let p = 0.14 * (this.diff ? this.diff.aim : 1) * THREE.MathUtils.clamp(1.2 - d / 120, 0.15, 1.1);
-    if (e.weapon === 'smg') p *= THREE.MathUtils.clamp(1.4 - d / 45, 0.08, 1) * 0.5;
-    if (e.state === 'kneel' || e.prone) p *= 1.15;
-    if (e.suppress > 1) p *= 0.4;
-    p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
-    p *= 0.45 + 0.55 * this.weather.visibility;
-    p *= r.exposure !== undefined ? r.exposure : r.duckT > 0 ? 0.3 : 0.75; // flat on the ground, or a moving target
-    const willHit = Math.random() < p;
-    const aim = { aimPos: new THREE.Vector3(r.pos.x, r.pos.y + (r.posture === 'prone' && r.state === 'fire' ? 0.35 : 1.1), r.pos.z) };
-    if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, aim, willHit);
-    const from = e.pos.clone();
-    setTimeout(() => {
-      if (this.over || !r.alive) return;
-      if (willHit) r.shot(from); else r.nearMiss();
-    }, d / 700 * 1000);
-  }
-
-  throwGrenade(e) {
-    e.rig.R.el.getWorldPosition(_v2);
-    const st = e.target;
-    const ax = e.pos.x - st.pos.x, az = e.pos.z - st.pos.z, al = Math.hypot(ax, az) || 1, k = 1.5 + Math.random() * 4;
-    const tgt = new THREE.Vector3(st.pos.x + ax / al * k + (Math.random() - 0.5) * 5, 0, st.pos.z + az / al * k);
-    tgt.y = heightAt(tgt.x, tgt.z);
-    const T = 1.1 + Math.random() * 0.3;
-    const vel = new THREE.Vector3((tgt.x - _v2.x) / T, (tgt.y - _v2.y + 0.5 * 9.8 * T * T) / T, (tgt.z - _v2.z) / T);
-    const mesh = new THREE.Mesh(this.grenadeGeo, this.grenadeMat);
-    mesh.position.copy(_v2);
-    this.scene.add(mesh);
-    this.grenades.push({ mesh, vel, fuse: T + 0.6 + Math.random() * 0.4, landed: false });
-  }
-
-  /** The attackers decide for themselves when the attack has failed. Once the whole wave is
-   *  committed, the attack's morale sinks with its losses, with its officers down, its tanks
-   *  burning and the shells and fighters coming down on it. When it breaks they fall back: each
-   *  man weighs it up by his own courage (berserkers never go), and those who go keep going.
-   *  A man on his own, badly hurt and pinned down may also decide to get out of it. */
-  updateMorale(dt, fighters, committed) {
-    this.shock = Math.max(0, this.shock - dt * 0.012);
-    if ((this.moraleT -= dt) > 0) return;
-    this.moraleT = 1;
-    // A banzai attack (`banzai` mission) never falls back: they come on until the last man.
-    if (this.mode === 'campaign' && this.mission.banzai) return;
-    const lost = this.waveLost / Math.max(1, this.waveMen);
-    this.morale = 1 - lost * 0.95 - (this.officerLost ? 0.15 : 0) - Math.min(0.3, this.armourLost * 0.12) - this.shock;
-    const OK = ['advance', 'aim', 'crouch', 'kneel', 'prone', 'flame', 'flee'];
-    const canGo = (e) => e.alive && !e.retreat && !e.crippled && !e.isMedic && !e.team && !e.seat && OK.includes(e.state)
-      && e.pers.archetype !== 'berserker';
-    const goBack = (e) => {
-      e.retreat = true; e.state = 'flee'; e.stateT = Infinity; e.prone = false; e.flameOn = false;
-      e.cov = null; e.inCover = null; e.rushing = false;
-      if (Math.random() < 0.5) this.enemyVoice(e, 'panic');
-    };
-    if (committed && !this.fallBack && fighters.length >= 3 && this.waveMen >= 8 && this.morale < 0.3) {
-      this.fallBack = true;
-      let n = 0;
-      for (const e of fighters) {
-        if (!canGo(e)) continue;
-        // The timid go first; the brave may stay to cover them; officers are the last to give up.
-        const p = 0.35 + (1 - e.pers.courage) * 0.6 + (0.3 - this.morale) - (e.officer ? 0.4 : 0);
-        if (Math.random() < p) { goBack(e); n++; }
-      }
-      if (n) {
-        // Their officer (or whoever is nearest) calls it: "Rückzug!"
-        {
-          const caller = fighters.find((e) => e.alive && e.officer) || fighters.filter((e) => e.retreat).sort((a, b) => a.pos.distanceTo(this.playerPos) - b.pos.distanceTo(this.playerPos))[0];
-          if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cry(LOOK.foe, 'retreat', Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d); }
-        }
-        // Called in by the nest most of them were going for.
-        const tally = new Map();
-        for (const e of fighters) if (e.retreat && e.target) tally.set(e.target, (tally.get(e.target) || 0) + 1);
-        const from = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || this.station;
-        if (!this.radio.voCue('enemy_retreating', { sign: this.radio.callsign(from) }))
-        this.radio.say('fallback', 'OP', n > 6 ? "They're falling back! The attack is breaking up" : "Some of them are pulling back", 'good', 20, 3);
-        this.hud.popup('THEY\'RE FALLING BACK');
-        this.score += 25 * n;
-      }
-    }
-    // One man on his own, bleeding and pinned down, makes his own decision.
-    for (const e of fighters) {
-      if (!canGo(e) || e.suppress < 0.8 || e.hp > (e.hp0 || 100) * 0.5) continue;
-      let mates = 0;
-      for (const o of fighters) if (o !== e && Math.abs(o.pos.x - e.pos.x) < 15 && Math.abs(o.pos.z - e.pos.z) < 15) mates++;
-      if (mates === 0 && Math.random() < (1 - e.pers.courage) * 0.25) goBack(e);
-    }
-  }
-
-  endWave(early = false) {
-    // The last man of the attack down: "Enemy troops eliminated."
-    if (!early && !this.enemies.some((e) => e.alive && !e.isMedic)) this.radio.voCue('wave_cleared');
-    if (this.mode === 'campaign' && this.missionWave >= this.mission.waves.length) { this.missionComplete(); return; }
-    this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
-    // Stragglers still out there: the next wave isn't far behind them.
-    if (early) this.breakTimer = Math.min(this.breakTimer, 6);
-    this.radio.lull();
-    if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
-    this.pickConditions(this.wave + 1);
-    // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.
-    for (const m of this.mortars) if (m.withdrawn) this.scene.remove(m.tube);
-    this.mortars = this.mortars.filter((m) => !m.withdrawn);
-    while (this.mortars.length > 5) this.scene.remove(this.mortars.shift().tube);
-    // Snipers leave nothing behind; a silenced gun pit stays out there (a couple at most).
-    for (const t of this.teams) if (t.kind === 'sniper' || t.withdrawn) t.dispose();
-    this.teams = this.teams.filter((t) => t.kind === 'mg' && !t.withdrawn);
-    while (this.teams.length > 2) this.teams.shift().dispose();
-    this.health = Math.min(100, this.health + 25);
-    if (!(this.mode === 'campaign' && this.mission.artyRation)) this.arty = Math.min(ARTY_BANK, this.arty + 1);
-    else if (this.arty <= 0) this.notify('Artillery rationed: no rounds to spare', 'warn');
-    this.air.waveWon(this.wave);
-    this.score += 500 * this.wave;
-    this.hud.banner(early ? `WAVE ${this.wave} BROKEN · NEXT WAVE COMING` : `WAVE ${this.wave} REPELLED`, 3);
-    // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
-    for (const st of this.stations) {
-      if (st.overrun) { st.overrun = false; this.notify(`${st.name} retaken`, 'good'); }
-      if (!st.crew.alive) st.reliefT = 0; // a replacement sets off from the rear straight away
-      else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
-    }
-    // More riflemen come up from the rear to fill gaps in the line.
-    if (this.opts.squad !== false && !MAP.noSquad) {
-      const need = squadSize(this.wave + 1) - this.squad.filter((r) => r.alive).length;
-      for (let i = 0; i < need; i++) this.squad.push(new Rifleman(this, true));
-      if (need > 0) this.notify(need === 1 ? 'A rifleman is moving up' : `${need} riflemen moving up`, 'good');
-    }
   }
 
   /** Silent nests get a replacement gunner sent up from the rear (see relief.js). */
@@ -2680,107 +1285,16 @@ export class Game {
     this.squad = this.squad.filter((r) => !r.done);
   }
 
-  // ------------------------------------------------------------ main update
   update(dt) {
     if (this.over) dt *= this.deathCam.timeScale;
     const realDt = this.over ? dt / this.deathCam.timeScale : dt;
     this.time += dt;
-    this.radio.update(dt);
-    this.tracks.update(dt);
-    this.blood.update(dt);
-    this.marks.update(dt);
-    this.casings.update(dt);
 
     // Wave flow
-    if (!this.over) {
-      if (this.inBreak) {
-        this.breakTimer -= dt;
-        if (this.breakTimer <= 0) this.startWave();
-      } else {
-        this.spawnTimer -= dt;
-        const alive = this.enemies.filter((e) => e.alive).length + this.dogs.filter((d) => d.alive).length;
-        const D = this.diff || this.difficulty(Math.max(1, this.wave));
-        // The infantry come on a platoon section at a time: groups of 10-15 men from one part
-        // of the field, spread out a little. The last few left over join the final group.
-        const gMin = D.groupMin || 10, gMax = D.groupMax || 15;
-        if (!this.nextGroup) {
-          const left = this.toSpawn;
-          this.nextGroup = left <= gMax ? left : left < 2 * gMin ? Math.ceil(left / 2)
-            : gMin + ((Math.random() * (Math.min(gMax, left - gMin) - gMin + 1)) | 0);
-        }
-        const n = Math.min(this.toSpawn, this.nextGroup);
-        if (this.toSpawn > 0 && this.spawnTimer <= 0 && alive + Math.min(n, gMin) <= D.maxAlive) {
-          const x = (Math.random() - 0.5) * 100, z = -95 - Math.random() * 20;
-          for (let i = 0; i < n; i++) this.spawnEnemy({ x: x + (Math.random() - 0.5) * (8 + n * 1.2), z: z - Math.random() * (5 + n * 0.7) });
-          this.toSpawn -= n; this.nextGroup = 0;
-          this.radio.group(n, { x, z: z + 20 });
-          this.spawnTimer = (D.groupGap || 10) * (0.8 + Math.random() * 0.5);
-        }
-        for (const q of this.vq) if ((q.t -= dt) <= 0) this.spawnVehicle(q.kind);
-        this.vq = this.vq.filter((q) => q.t > 0);
-        if ((this.navalT -= dt) <= 0) {
-          if (this.support === 'rockets') this.navalT = this.rocketSalvo() ? 38 + Math.random() * 16 : 5;
-          else this.navalT = this.navalSalvo() ? 22 + Math.random() * 14 : 4;
-        }
-        this.planeT -= dt;
-        if (this.planeT <= 0) { this.planeT = (this.diff ? this.diff.planeGap : 40) + Math.random() * 25; this.spawnPlane(); }
-        // An air raid (`raid`: aircraft in the wave): they come in one after another, and the
-        // wave isn't over until the last of them is down or gone.
-        if (this.raidLeft > 0 && (this.raidT -= dt) <= 0) {
-          this.raidLeft--; this.raidT = (this.diff.raidGap || 9) * (0.6 + Math.random() * 0.8);
-          this.spawnPlane();
-        }
-        const armour = this.vehicles.filter((v) => v.alive && v.kind === 'tank');
-        // Men still pressing the attack: not medics or support teams, and not those falling back.
-        const fighters = this.enemies.filter((e) => e.alive && !e.isMedic && !e.team && !e.retreat);
-        const fighting = fighters.length + this.dogs.filter((d) => d.alive).length;
-        const committed = this.toSpawn === 0 && this.vq.length === 0 && this.paras.t === Infinity && !this.paras.inAir().length && !this.gliders.pending()
-          && !(this.raidLeft > 0 || (this.raid && this.planes.some((p) => !p.done)));
-        const lastWave = this.mode === 'campaign' && this.missionWave >= this.mission.waves.length;
-        this.updateMorale(dt, fighters, committed);
-        // Armour and mortars won't sit out there alone once the infantry attack has failed.
-        if (committed && fighting < 3) {
-          for (const t of armour) t.withdraw();
-          for (const m of this.mortars) if (!m.withdrawn && !m.done) { m.withdrawn = true; if (m.deployed) this.notify('Enemy mortar pulling out', 'good'); }
-          for (const t of this.teams) if (!t.withdrawn && !t.done) t.withdrawn = true;
-        }
-        const tanksIn = armour.filter((t) => !t.withdrawing).length;
-        if (committed && alive === 0 && armour.length === 0) this.endWave();
-        // To keep the action going, the next wave comes on while the last two or three
-        // stragglers of this one are still out there (they fight on into the next).
-        else if (committed && fighting < 3 && tanksIn === 0 && !lastWave) this.endWave(true);
-        // The last wave of a battle: one or two men stuck out there, going nowhere, don't hold
-        // up the victory.
-        else if (committed && lastWave && fighting < 3 && tanksIn === 0) {
-          let moved = false;
-          for (const e of fighters) {
-            if (!e.stuckAt) e.stuckAt = e.pos.clone();
-            else if (e.stuckAt.distanceToSquared(e.pos) > 2.25) { e.stuckAt.copy(e.pos); moved = true; }
-          }
-          this.stuckT = moved ? 0 : this.stuckT + dt;
-          if (this.stuckT > 15 || fighting === 0) {
-            if (fighting) this.notify(fighting === 1 ? 'The last man out there is pinned down: the position is held' : 'The last two out there are pinned down: the position is held', 'good');
-            this.endWave();
-          }
-        }
-      }
-    }
+    if (!this.over) this.updateWaves(dt);
 
     // Arcade: the battery and the flares never run dry, and wounds heal while it is quiet.
-    if (this.cheat('infArty') && this.arty < ARCADE_ARTY && (this.artyCool += dt) > 4) { this.arty++; this.artyCool = 0; }
-    // The battery reloads: a fresh strike every so many seconds (Options), up to three held.
-    // A battle where shells are rationed waits twice as long.
-    else if (!this.cheat('infArty') && !this.over) {
-      const T = this.artyReloadTime;
-      if (T > 0 && this.arty < ARTY_HELD) {
-        this.artyReloadT += dt;
-        if (this.artyReloadT >= T) {
-          this.artyReloadT = 0; this.arty++;
-          this.notify(this.arty === 1 ? 'Battery ready: 1 artillery strike (ARTY)' : `Battery ready: ${this.arty} artillery strikes`, 'good');
-          this.radio.say('arty-ready', 'Battery', 'Guns reloaded, ready for your fire mission', 'good', 20, 2);
-        }
-      } else this.artyReloadT = 0;
-    }
+    this.updateBattery(dt);
     if (this.cheat('infFlares')) this.weather.flareStock = Math.max(this.weather.flareStock, this.weather.cur.night > 0.5 ? 3 : 0);
     // At night a runner brings up another flare every so often (Options), up to three in hand.
     else if (!this.over) {
@@ -3031,16 +1545,7 @@ export class Game {
     }
     this.grenades = this.grenades.filter((g2) => g2.fuse > 0);
 
-    // Artillery: support shells and ambient enemy barrage in no-man's land.
-    // A battery ready to fire waits for the net to clear (up to six seconds) so its "on the way"
-    // is heard as the guns go off (a less urgent call it simply cuts off).
-    const onAir = this.radio.voCur && this.radio.time < this.radio.voCur.end && this.radio.voCur.priority >= 6;
-    for (const m of this.fireMissions) {
-      m.t -= dt;
-      if (m.t <= 0 && !this.over && (!onAir || m.t < -6)) { m.fired = true; this.fireMission(m.c, m.mark); }
-    }
-    this.fireMissions = this.fireMissions.filter((m) => !m.fired);
-    this.markers.update(dt);
+    this.updateShells(dt);
     // Enemy aircraft overhead: our anti-aircraft guns open up, off along the line to one side (at
     // sea, the ship's other mounts, closer).
     if (!this.over && this.time >= (this.aaT || 0) && this.planes.some((v) => v.alive)) {
@@ -3048,50 +1553,7 @@ export class Game {
       const sea = !!MAP.ship, side = Math.random() < 0.5 ? -1 : 1;
       this.audio.aaFire(sea ? 40 + Math.random() * 50 : 160 + Math.random() * 160, side * (0.4 + Math.random() * 0.5));
     }
-    for (const sh of this.shells) {
-      sh.t -= dt;
-      // Our own barrage: the first shell whistles in, and the attack flinches as it lands.
-      if (sh.fall && sh.t < 1.3) { sh.fall = false; this.audio.whistle(); this.shock = Math.min(0.4, this.shock + 0.2); }
-      // Mortar bombs and shells: the recorded falling whistle, timed to end as they land.
-      if ((sh.whistle || sh.incoming) && !sh.whistled && this.audio.samples.fall && sh.t < (sh.incoming ? 3.2 : 2.4)) {
-        sh.whistled = true;
-        const d = sh.pos.distanceTo(this.playerPos);
-        if (d < (sh.incoming ? 130 : 60)) this.audio.fallWhistle(sh.t, d, this.panOf(sh.pos));
-      }
-      if (sh.whistle && sh.t < 1.15 && !sh.whistled) { sh.whistled = true; if (sh.pos.distanceTo(this.playerPos) < 35) this.audio.mortarWhistle(); }
-      // Enemy shells coming in on our line: a rising shriek, loudest for the ones landing close.
-      // Someone at the nest it's coming down on sees it and yells.
-      if ((sh.incoming || sh.whistle) && sh.t < 1.8 && !sh.called) { sh.called = true; this.callIncoming(sh.pos); }
-      if (sh.incoming && sh.t < 1.2 && !sh.whistled) { sh.whistled = true; const d = sh.pos.distanceTo(this.playerPos); if (d < 90) this.audio.shellShriek(d); }
-      if (sh.t <= 0) {
-        // Enemy rounds coming down near you, more than this one: the roar of the barrage under the blasts.
-        if (sh.incoming || sh.whistle) {
-          const d = sh.pos.distanceTo(this.playerPos);
-          const more = this.shells.some((o) => o !== sh && o.t > 0 && (o.incoming || o.whistle) && o.pos.distanceTo(this.playerPos) < 60)
-            || (this.enemyArty.shoot && this.enemyArty.shoot.left > 0 && this.enemyArty.shoot.st.pos.distanceTo(this.playerPos) < 40);
-          if (d < 50 && more) this.audio.barrageNear(d, this.panOf(sh.pos));
-        }
-        this.explode(new THREE.Vector3(sh.pos.x, heightAt(sh.pos.x, sh.pos.z), sh.pos.z), sh.r || 7, sh.p || 11);
-      }
-    }
-    this.shells = this.shells.filter((sh) => sh.t > 0);
-    this.ambientTimer -= dt;
-    if (this.ambientTimer <= 0 && !this.over) {
-      this.ambientTimer = 3.5 + Math.random() * 6;
-      const x = (Math.random() - 0.5) * 140, z = -45 - Math.random() * 110;
-      this.explode(new THREE.Vector3(x, heightAt(x, z), z), 5.5, 10);
-    }
 
-    this.booms.update(dt);
-    this.searchlights.update(dt);
-    this.houseFires.update(dt);
-    this.enemyArty.update(dt);
-    this.cover.update(dt);
-    this.paras.update(dt);
-    this.gliders.update(dt);
-    this.impacts.update(dt);
-    this.skyWar.update(dt);
-    this.farBattle.update(dt);
     // The wave going in: somewhere out there an officer bawls the order ("Angriff!", "Kougekida!").
     if (!this.inBreak && !this.over && !this.attackCalled && !MAP.ship) {
       const e = this.enemies.find((x) => x.alive && x.pos.z > -112);
@@ -3107,10 +1569,7 @@ export class Game {
       const ok = this.stations.filter((s) => !s.overrun && s.crew.alive), st = ok[(Math.random() * ok.length) | 0];
       if (st) this.audio.shoutFire(st.isPlayer ? 1.2 : st.pos.distanceTo(this.playerPos), st.isPlayer ? 0.35 : this.panOf(st.pos));
     }
-    this.ourLine.update(dt);
-    this.litter.update(dt);
-    this.objective.update(dt);
-    this.air.update(dt);
+    for (const sys of this.systems) sys.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;
 
     // Physics
@@ -3144,4 +1603,14 @@ export class Game {
     // window) it widens so about 70° of the field stays in view across.
     const a = w / h;
     this.baseFov = a < 1 ? Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35)) / a))) : a < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
+}
+
+// Game's methods kept in files of their own: enemy AI, the waves, and the artillery. They run
+// as methods of Game (same `this`), so moving one between files changes nothing.
+for (const part of [EnemyAI, Waves, Artillery]) {
+  for (const k of Object.getOwnPropertyNames(part.prototype)) {
+    if (k === 'constructor') continue;
+    if (k in Game.prototype) throw new Error(`Game.${k} is defined twice`);
+    Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(part.prototype, k));
+  }
 }

@@ -101,14 +101,26 @@ dev or a `VITE_DEBUG=1` build), P3-7 in part (`ARCADE_DEFAULTS` kept once in opt
 35 sound delays; the per-sound falloff curves differ on purpose and stay), P3-8 (a red stars
 option, off by default for Lithuanian, Latvian and Ukrainian language or region settings;
 `dataExtractionRules` and `fullBackupContent` so backups keep the WebView's saved data and
-preferences). P3-2 and P3-3 were done in v0.60.15. Still open from P3-7: the `systems[]` list
-for update / reset / dispose and splitting enemy AI, waves and artillery out of game.js, which
-is large enough to want its own release. The difficulty and radio cue picking aren't pure
-functions yet, so they have no tests; they come with that split.
+preferences). P3-2 and P3-3 were done in v0.60.15.
 
----
-
-## P0 — Do first (legal exposure, security, crashes, battery)
+Fixed in **v0.60.23**: the rest of P3-7. `game.systems` lists the battle's 20 subsystems; each
+has `update(dt)` and those with `reset()` are reset for a new battle, in place of the
+hand-written calls in `update()` and `reset()` (the classes that only had `clear()` or `place()`
+gained a `reset()`). There is no `dispose()` in the list: the game object lives as long as the
+page, and map changes rebuild what they need in `loadMap()`. Enemy AI (`src/enemyai.js`, 890
+lines), the waves (`src/waves.js`) and the artillery (`src/artillery.js`) are out of game.js,
+which is down from 3,150 lines to about 1,600; `update()` from 440 lines to 300, with the wave
+flow, the battery reload and the shells now methods of their own. They stay methods of `Game`
+(mixed into its prototype, with a check that no name is defined twice), so `this` is the same;
+the shared constants are in `src/rules.js` and the scratch vectors in `src/scratch.js` (the
+same objects for every file, as before). The wave difficulty (`src/difficulty.js`) and the
+radio's cue matching, repeat rules and clock call-outs (`src/radiocues.js`) are pure functions
+with tests (30 tests in all). Checked by running four seeded battles (open field, arcade HELL,
+a campaign mission, the ship), 18,000 frames, with a fake clock: with the old update order
+restored the new code gives exactly the same results as v0.60.22. The release build updates
+the subsystems together after the rest of the frame instead of at four places in it, which
+only shifts the random sequence. With this every P3 item is done.
+ — Do first (legal exposure, security, crashes, battery)
 
 | ID | Item | Angle | Size | Where |
 |---|---|---|---|---|
@@ -169,7 +181,7 @@ functions yet, so they have no tests; they come with that split.
 | P3-4 ✔ | **Saved data isn't robust**: unguarded `localStorage` (can break start-up or game over), the options migration runs outside its `try` and isn't saved, no schema version, campaign progress stored by position (inserting a mission shifts unlocks). → A safe storage wrapper, versioned migrations, validation against DEFAULTS, completed mission ids. | Software | M | options.js:21-28; main.js:125,175; game.js:1704; campaign.js:716-749 |
 | P3-5 ✔ | Dropped weapons can't be hit (local positions tested as world positions); artillery can bank above the 3-strike cap at wave end (decide if intended); a Vector3 clone per frame per weapon link. | Game | S | game.js:1180-1185, 2626; soldier.js:759, 849 |
 | P3-6 ✔ | **Tooling**: no lint, no tests, CI runs the 10-minute Android build on every push to every branch and nothing else; actions pinned to tags, not SHAs; `window.__game` exposed in production. → ESLint, Vitest for the pure modules (campaign progress, options migration, difficulty, radio cue picking), a fast web-only check job, build Android only on the default branch / tags. | Software | M | .github/workflows; package.json |
-| P3-7 | **Architecture**: game.js is 3,100 lines (`update` ~440, `updateEnemy` ~470); `reset()` hand-pokes every subsystem (the root of P2-P4 and P3-3). → A `systems[]` list with `update/reset/dispose`; split enemy AI, waves and artillery out. Duplicated `ARCADE_DEFAULTS`, the material factory copied into ~7 files, repeated audio distance constants. | Software | L | src/game.js |
+| P3-7 ✔ | **Architecture**: game.js is 3,100 lines (`update` ~440, `updateEnemy` ~470); `reset()` hand-pokes every subsystem (the root of P2-P4 and P3-3). → A `systems[]` list with `update/reset/dispose`; split enemy AI, waves and artillery out. Duplicated `ARCADE_DEFAULTS`, the material factory copied into ~7 files, repeated audio distance constants. | Software | L | src/game.js |
 | P3-8 ✔ | Low legal items: Soviet red stars on helmets (restricted in Lithuania, Latvia, Ukraine; option to hide or region-gate); no restricted Nazi symbols found; historical names (Sherman, Tiger, Pegasus Bridge, Rommel) are low risk; `allowBackup` without `dataExtractionRules`. | ⚖ Legal / Android | S | soldier.js:127, 295, 311 |
 
 ---

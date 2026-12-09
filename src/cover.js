@@ -18,6 +18,9 @@ export class Cover {
     this.t = 0;
   }
 
+  /** A new battle (Game.systems): rebuild the list on the next update. */
+  reset() { this.t = 0; }
+
   /** Rebuild the list of cover on the field (trees fall, vehicles move and burn out). */
   refresh() {
     const g = this.game, out = this.list;

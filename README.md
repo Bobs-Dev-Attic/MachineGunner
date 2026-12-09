@@ -588,7 +588,7 @@ npm run dev        # http://localhost:5173, also reachable from a phone on your 
 npm run lint       # ESLint
 ```
 ```bash
-npm test           # Vitest unit tests (test/): storage, options, campaign progress
+npm test           # Vitest unit tests (test/): storage, options, campaign progress, wave difficulty, radio cues
 ```
 Saved data goes through `src/storage.js` (falls back to memory if storage is blocked). Options
 and campaign progress carry a version and are converted once when the format changes. The game
@@ -674,7 +674,13 @@ also deletes saved progress.
 ## Code map
 | File | Purpose |
 | --- | --- |
-| `src/game.js` | Game loop, gun handling, hitscan, waves, enemy AI (incl. medics and riders), nest switching, grenades, artillery |
+| `src/game.js` | Game loop, gun handling, hitscan, blasts and damage, nest switching, grenades; the battle's subsystems in `game.systems` (each `update(dt)`, and `reset()` for a new battle) |
+| `src/enemyai.js` | Enemy AI, mixed into `Game`: moving, cover, shooting, grenades, flamethrowers, wounds, morale, medics and runners |
+| `src/waves.js` | The waves, mixed into `Game`: starting and ending them, spawning men, vehicles, mortar teams and aircraft, supply drops |
+| `src/artillery.js` | Our artillery and naval guns, mixed into `Game`: fire missions, salvos, the battery's reload, every shell in the air |
+| `src/difficulty.js` | How hard each wave hits, and the arcade levels (a pure function, unit-tested) |
+| `src/radiocues.js` | Which recorded radio cues fit a call, their repeat rules, clock-bearing call-outs (pure, unit-tested) |
+| `src/rules.js`, `src/scratch.js` | Rules and tuning constants, and scratch vectors, shared by game.js and the files split from it |
 | `src/stations.js` | The three nests: crews (skill, experience, nerve, trait, body), AI gunners, loaders, damage and death |
 | `src/updater.js` | Version and build number, update check, signing-key check, download and install via `AppUpdaterPlugin.java` |
 | `CHANGELOG.md` | Version history, shown in the game and used as release notes |
@@ -683,7 +689,7 @@ also deletes saved progress.
 | `src/tracks.js` | Footprints, paw prints, drag marks and vehicle tracks, coloured and timed by the ground |
 | `src/blood.js` | Blood sprays, pools, drip trails and smears on the ground |
 | `src/enemyarty.js` | The enemy battery: picking a nest, ranging in, the salvos and their warnings |
-| `src/game.js` (`updateMorale`) | The attack's morale, falling back, and the early next wave |
+| `src/enemyai.js` (`updateMorale`) | The attack's morale, falling back, and the early next wave |
 | `src/cover.js` | Cover on the field (trees, logs, holes, houses, wrecks, vehicles), picking it, and blast shielding |
 | `src/gliders.js` | Gliders: the silent approach, damage in the air, landing or crashing, and the troops getting out |
 | `src/impacts.js` | What rounds do to scenery: tree tops shredded (leaves, falling branches, thinning crowns), sparks, chips, dust and ricochets off stone, brick, steel and wood |

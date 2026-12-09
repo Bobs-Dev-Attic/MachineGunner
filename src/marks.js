@@ -103,6 +103,9 @@ export class WallMarks {
     this.next = 0; this.time = 0; this.checkT = 0;
   }
 
+  /** A new battle (Game.systems). */
+  reset() { this.clear(); }
+
   clear() {
     for (let i = 0; i < N; i++) if (this.owner[i]) { this.owner[i] = null; this.mesh.setMatrixAt(i, this.hidden); }
     this.dirty = true;

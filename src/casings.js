@@ -33,6 +33,9 @@ export class Casings {
     this.clear();
   }
 
+  /** A new battle (Game.systems). */
+  reset() { this.clear(); }
+
   clear() {
     const hide = _m.makeScale(0, 0, 0);
     for (let i = 0; i < N; i++) this.brass.setMatrixAt(i, hide);

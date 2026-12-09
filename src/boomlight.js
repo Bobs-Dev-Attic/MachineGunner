@@ -41,6 +41,9 @@ export class BoomLights {
   /** Every light this owns (for the quality setting). */
   get lights() { return [...this.booms.slice(1).map((b) => b.l), ...this.fires, ...this.vlights.slice(1).map((v) => v.l)]; }
 
+  /** A new battle (Game.systems). */
+  reset() { this.clear(); }
+
   clear() {
     for (const b of this.booms) { b.t = 99; b.l.intensity = 0; }
     for (const l of this.fires) l.intensity = 0;

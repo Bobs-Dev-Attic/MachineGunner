@@ -83,6 +83,9 @@ export class Searchlights {
   }
 
   /** Put the lamps behind the outer nests (a new map or battle). */
+  /** A new battle (Game.systems): back in their places. */
+  reset() { this.place(); }
+
   place() {
     const st = this.game.stations;
     const xs = st.map((s) => s.pos.x), zs = st.map((s) => s.pos.z);

@@ -92,6 +92,9 @@ export class Tracks {
   }
 
   /** Clear the ground (a new game or map). */
+  /** A new battle (Game.systems). */
+  reset() { this.clear(); }
+
   clear() {
     this.birth.fill(-1e9);
     this.attrs.aBirth.needsUpdate = true;

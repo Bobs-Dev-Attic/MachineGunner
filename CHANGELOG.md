@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.23
+Code health (docs/REVIEW.md, P3-7): no change to how the game plays.
+- The game's main file is split: enemy AI, the waves and the artillery each have a file of their
+  own, and the battle's 20 subsystems (radio, blood, tracks, searchlights, paratroopers, air
+  support and the rest) are updated and reset from one list.
+- Wave difficulty and the radio's choice of recorded calls are now tested (30 unit tests).
+- Checked against the last version by replaying the same seeded battles in both.
+
 ## 0.60.22
 Code health (docs/REVIEW.md, P3).
 - **Saved data is sturdier:** a full or blocked storage no longer stops the game starting or

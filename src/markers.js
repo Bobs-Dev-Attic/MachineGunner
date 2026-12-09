@@ -122,5 +122,7 @@ export class Markers {
     m.mat.dispose();
   }
 
+  /** A new battle (Game.systems). */
+  reset() { this.clear(); }
   clear() { for (const m of this.list) this.drop(m); this.list = []; }
 }
