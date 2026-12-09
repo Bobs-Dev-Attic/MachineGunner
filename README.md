@@ -426,6 +426,20 @@ a few are synthesized.
 - **First launch**: a photosensitivity and violence warning, shown once (and a line in How to play).
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
   toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur, battery saver: 30 fps, lower resolution and no blur, and automatic detail: the picture steps down while a battle runs slow).
+  Also: separate effects, voices and radio, and ambience volumes; vibration; a left-handed
+  layout (FIRE and the buttons on the left); button size and see-through; and, under
+  COMFORT, screen shake, reduce flashing (dimmer blasts, muzzle flashes and lightning),
+  blood and wounds, colour-blind friendly colours (blue and orange for green and red) and
+  radio caption size. DONE stays on screen. The pause screen has volume and an OPTIONS
+  button too; in a campaign mission RESTART and QUIT ask for a second tap.
+- **Controls**: the buttons sit in an arc round FIRE in the bottom corner, below the horizon.
+  FLARE keeps its place by day, greyed out.
+- **First battle**: one-time hints (aiming and firing, barrel heat, reloading, artillery,
+  switching nests, air support, flares), each with its button pulsing. Options → SHOW THE
+  HINTS AGAIN brings them back.
+- **Tablets**: on a tablet or foldable the game can be played upright as well as sideways
+  (Android 16 ignores the landscape lock on large screens); the view widens to keep the field
+  in sight. A phone held upright is asked to turn sideways.
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
   smoke, clouds) goes soft. Through the sights the focus moves out to where you aim. It can
   be switched off on the Options page and is off at Low quality.
@@ -537,7 +551,8 @@ a few are synthesized.
   away. Friendly replacements running up to a nest are blue, with a dotted line to the nest.
   Your artillery shows as blue target circles with a closing crosshair while the shells are
   in the air; enemy shells about to land near our line are orange crosses; every impact
-  flashes. Tap the map (or press M) to enlarge it; turn it off in Options.
+  flashes. Tap the map (or press M) to enlarge it (on a short screen it opens in the middle and
+  the battle holds still until you tap it shut); turn it off in Options.
 - **Fire missions**: artillery isn't instant. You radio the request for the sector in your
   sights; the battery fires 5 to 13 seconds later (now and then up to 20, while it finishes
   another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the

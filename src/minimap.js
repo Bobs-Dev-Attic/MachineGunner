@@ -114,9 +114,12 @@ export class Minimap {
     // Nests.
     for (const n of g.stations) {
       const x = this.px(n.pos.x), y = this.pz(n.pos.z), r = Math.max(3, s * 2.2);
-      c.fillStyle = n.overrun ? '#7a2a22' : n === g.station ? '#ffd36a' : n.crew.alive ? '#cfe6a8' : '#8a8a80';
+      // `cb`: the colour-blind palette (Options) swaps the greens for blues.
+      c.fillStyle = n.overrun ? '#7a2a22' : n === g.station ? '#ffd36a' : n.crew.alive ? (this.cb ? '#a8d0ff' : '#cfe6a8') : '#8a8a80';
       c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1.5;
       c.beginPath(); c.rect(x - r, y - r, r * 2, r * 2); c.fill(); c.stroke();
+      // Overrun is crossed out, so it doesn't rest on the colour alone.
+      if (n.overrun) { c.strokeStyle = '#ffb0a0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
     }
 
     // Attackers.
@@ -220,9 +223,9 @@ export class Minimap {
         const H = this.canvas.height, W = this.canvas.width;
         const x = Math.max(4, Math.min(W - 4, this.px(q.pos.x))), y = Math.min(H - 4, this.pz(q.pos.z));
         if (q.kind === 'gate') {
-          c.fillStyle = 'rgba(120,220,120,.85)'; c.beginPath(); c.moveTo(x, y + 5); c.lineTo(x - 4, y - 2); c.lineTo(x + 4, y - 2); c.closePath(); c.fill();
+          c.fillStyle = this.cb ? 'rgba(130,190,255,.9)' : 'rgba(120,220,120,.85)'; c.beginPath(); c.moveTo(x, y + 5); c.lineTo(x - 4, y - 2); c.lineTo(x + 4, y - 2); c.closePath(); c.fill();
         } else if (q.alive) {
-          c.fillStyle = 'rgba(120,220,120,.85)'; c.fillRect(x - 3, y - 3, 6, 6);
+          c.fillStyle = this.cb ? 'rgba(130,190,255,.9)' : 'rgba(120,220,120,.85)'; c.fillRect(x - 3, y - 3, 6, 6);
           c.strokeStyle = 'rgba(20,40,20,.8)'; c.lineWidth = 1; c.strokeRect(x - 3, y - 3, 6, 6);
         } else {
           c.strokeStyle = 'rgba(230,80,60,.9)'; c.lineWidth = 2;

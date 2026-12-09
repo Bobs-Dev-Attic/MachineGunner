@@ -11,7 +11,9 @@ export const DEFAULTS = {
   arcadeLevel: 'normal',
   arcade: { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true },
   // Controls and sound
-  sens: 1, invert: false, volume: 1,
+  sens: 1, invert: false, volume: 1, vfx: 1, vvo: 1, vamb: 1, haptics: true, lefty: false, btnSize: 1, btnAlpha: 1,
+  // Comfort: screen shake, reduce flashing, blood and wounds, colour-blind palette, caption size
+  shake: true, calm: false, gore: true, cb: false, caption: 1,
   // Graphics
   quality: 'high', clouds: true, glare: true, minimap: true, dof: true, motionBlur: !touch,
   // Battery saver: 30 frames a second in battle, no blur passes, a lower resolution.

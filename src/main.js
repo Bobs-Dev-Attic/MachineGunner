@@ -12,6 +12,7 @@ import changelogText from '../CHANGELOG.md?raw';
 import { Minimap } from './minimap.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
+import { Hints } from './hints.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -30,18 +31,22 @@ const stEls = [...document.querySelectorAll('#stations .st')];
 let endTimer = 0;
 function endScreen(fn, ms) { clearTimeout(endTimer); endTimer = setTimeout(() => { endTimer = 0; if (running) fn(); }, ms); }
 
+// Bar colours; the colour-blind palette (Options) is blue, yellow and orange.
+const PALETTES = { std: { good: '#9fc16a', mid: '#e0b34a', bad: '#e0503a' }, cb: { good: '#5aa8f0', mid: '#e8d05a', bad: '#f08a1a' } };
+let PAL = PALETTES.std;
 const hud = {
   bannerT: 0, hitT: 0, hurtT: 0,
   update(g) {
     setStyle('hp', 'width', Math.min(100, g.health) + '%');
-    setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
+    setStyle('hp', 'background', g.health > 50 ? PAL.good : g.health > 25 ? PAL.mid : PAL.bad);
     setText('hp-n', String(Math.ceil(g.health)));
     $('hp').classList.toggle('crit', g.health <= 25);
     const cond = g.inBreak ? '' : g.weather.label();
     setText('wave', cond ? `${g.waveLabel} · ${cond}` : g.waveLabel);
     setStyle('cover', 'width', Math.round(g.station.cover * 100) + '%');
     const night = g.weather.cur.night > 0.5;
-    if (cache.night !== night) { cache.night = night; $('flare-btn').classList.toggle('hidden', !night); }
+    // FLARE keeps its place by day, greyed out.
+    if (cache.night !== night) { cache.night = night; $('flare-btn').classList.toggle('off', !night); $('flare-btn').disabled = !night; }
     setText('flare-n', String(g.weather.flareStock));
     $('flare-btn').classList.toggle('empty', g.weather.flareStock <= 0);
     setText('kills', `KILLS ${g.kills}`);
@@ -87,7 +92,7 @@ const hud = {
       // Each gun's barrel heat: the one you are on shows your own gun's heat.
       const ht = Math.round(100 * (st.isPlayer ? g.heat : st.heat)), ov = st.isPlayer ? g.overheated : st.overheated;
       if (cache[key + 'x'] !== ht + (ov ? 'o' : '')) { cache[key + 'x'] = ht + (ov ? 'o' : ''); const hb = el.querySelector('.hb'); hb.classList.toggle('over', !!ov); hb.firstChild.style.width = ht + '%'; }
-      if (cache[key + 'h'] !== hp) { cache[key + 'h'] = hp; const em = el.querySelector('em'); em.style.width = hp + '%'; em.style.background = hp > 50 ? '#9fc16a' : hp > 25 ? '#e0b34a' : '#e0503a'; }
+      if (cache[key + 'h'] !== hp) { cache[key + 'h'] = hp; const em = el.querySelector('em'); em.style.width = hp + '%'; em.style.background = hp > 50 ? PAL.good : hp > 25 ? PAL.mid : PAL.bad; }
     });
   },
   notify(text, kind) {
@@ -163,16 +168,24 @@ const hud = {
     endScreen(() => { if (g.over && !g.won) { $('over').classList.remove('hidden'); releasePointer(); } }, 4200);
   },
 };
-function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
+function vibrate(ms) { if (settings.haptics === false) return; try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
 
 const audio = new Audio();
 const game = new Game(renderer, audio, hud);
 // Mini map: tap it to switch between small and large.
 const minimap = new Minimap($('minimap'));
+const hints = new Hints($('hint'), isTouch);
+$('hints-btn').addEventListener('click', () => { hints.clear(); $('hints-btn').textContent = 'HINTS WILL SHOW AGAIN'; });
+// On a short screen the big map opens in the middle and holds the battle still (style.css).
+const mapHeld = () => running && $('minimap').classList.contains('mm-big') && innerHeight <= 500;
+function setBigMap(on) {
+  $('minimap').classList.toggle('mm-big', on);
+  minimap.resize();
+  if (mapHeld()) { game.firing = false; $('fire-btn').classList.remove('active'); audio.sleep(); } else if (running && !paused) audio.wake();
+}
 $('minimap').addEventListener('pointerdown', (e) => {
   e.stopPropagation(); e.preventDefault();
-  $('minimap').classList.toggle('mm-big');
-  minimap.resize();
+  setBigMap(!$('minimap').classList.contains('mm-big'));
 });
 
 let dofWanted = true, stillDrawn = false; // (the loop below)
@@ -233,6 +246,7 @@ function start(missionIdx = lastMission, arcade = lastArcade) {
   else game.setMode(missionIdx, { arcade: lastArcade });
   game.reset();
   minimap.reset();
+  hints.reset();
   running = true; paused = false;
   for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options', 'licenses', 'arcade']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
@@ -249,6 +263,7 @@ function enterFullscreen() {
 }
 function pause(p) {
   if (!running || game.over) return;
+  if (p && mapHeld()) setBigMap(false);
   paused = p;
   game.firing = false;
   if (p) { game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); audio.sleep(); } else audio.wake();
@@ -308,6 +323,18 @@ function applyOptions() {
   game.opts.arcade = { ...settings.arcade };
   game.opts.arcadeLevel = settings.arcadeLevel || 'normal';
   audio.setVolume(settings.volume);
+  audio.setMix(settings.vfx ?? 1, settings.vvo ?? 1, settings.vamb ?? 1);
+  // Comfort and access (Options).
+  game.opts.shake = settings.shake ? 1 : 0; game.opts.calm = !!settings.calm; game.opts.gore = settings.gore !== false;
+  game.particles.noGore = settings.gore === false;
+  document.body.classList.toggle('lefty', !!settings.lefty);
+  document.body.classList.toggle('cb', !!settings.cb);
+  PAL = settings.cb ? PALETTES.cb : PALETTES.std; minimap.cb = !!settings.cb;
+  for (const k in cache) if (k.endsWith('h') || k === 'hpbackground') delete cache[k]; // repaint the bars
+  const rs = document.documentElement.style;
+  rs.setProperty('--btn-scale', String(settings.btnSize || 1));
+  rs.setProperty('--btn-alpha', String(settings.btnAlpha ?? 1));
+  rs.setProperty('--cap', String(settings.caption || 1));
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
   const saver = settings.batterySaver;
@@ -327,7 +354,7 @@ function applyOptions() {
     : saver ? Math.min(window.devicePixelRatio, 1)
     : Math.min(window.devicePixelRatio, isTouch ? 1.25 : 2)) * PERF_RES[perfStep];
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
-  $('sens').value = settings.sens; $('invert').checked = settings.invert;
+  $('sens').value = settings.sens; $('invert').checked = settings.invert; $('p-volume').value = settings.volume;
   const m = MAPS[settings.map] ? MAPS[settings.map].name : '';
   $('battle-sum').textContent = `${m} · ${settings.weather === 'random' ? 'changing weather' : wxName(settings.weather).toLowerCase()} · ${TOD_NAMES[settings.tod]}${settings.fog !== 'auto' ? ` · fog: ${settings.fog === 'off' ? 'none' : settings.fog}` : ''}`;
 }
@@ -336,6 +363,9 @@ function syncOptionsForm() {
   $('o-arty').value = String(settings.artyReload ?? 60); $('o-air').value = String(settings.airReload ?? 120); $('o-flare').value = String(settings.flareReload ?? 40); $('o-dogs').checked = settings.dogs; $('o-squad').checked = settings.squad; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
   $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-dof').checked = settings.dof; $('o-mblur').checked = settings.motionBlur; $('o-minimap').checked = settings.minimap; $('o-saver').checked = settings.batterySaver; $('o-autoq').checked = settings.autoQuality;
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
+  $('o-vfx').value = settings.vfx; $('o-vvo').value = settings.vvo; $('o-vamb').value = settings.vamb; $('o-haptics').checked = settings.haptics;
+  $('o-lefty').checked = settings.lefty; $('o-btnsize').value = String(settings.btnSize); $('o-btnalpha').value = settings.btnAlpha;
+  $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-caption').value = String(settings.caption);
 }
 /** Show the chosen battlefield and conditions behind the menu. */
 function previewBattle() {
@@ -352,6 +382,9 @@ function setOpt(key, value) {
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
 bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked'); bind('o-saver', 'batterySaver', 'checked'); bind('o-autoq', 'autoQuality', 'checked');
+bind('o-vfx', 'vfx', 'value', Number); bind('o-vvo', 'vvo', 'value', Number); bind('o-vamb', 'vamb', 'value', Number); bind('o-haptics', 'haptics', 'checked');
+bind('o-lefty', 'lefty', 'checked'); bind('o-btnsize', 'btnSize', 'value', Number); bind('o-btnalpha', 'btnAlpha', 'value', Number);
+bind('o-shake', 'shake', 'checked'); bind('o-calm', 'calm', 'checked'); bind('o-gore', 'gore', 'checked'); bind('o-cb', 'cb', 'checked'); bind('o-caption', 'caption', 'value', Number);
 bind('o-arty', 'artyReload', 'value', Number); bind('o-air', 'airReload', 'value', Number); bind('o-flare', 'flareReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => {
@@ -370,12 +403,23 @@ let volPreviewT = 0;
 // The pause screen keeps its own sensitivity and invert controls.
 $('sens').addEventListener('input', (e) => { settings.sens = +e.target.value; saveOptions(settings); });
 $('invert').addEventListener('change', (e) => { settings.invert = e.target.checked; saveOptions(settings); });
+$('p-volume').addEventListener('input', (e) => { settings.volume = +e.target.value; saveOptions(settings); applyOptions(); });
 $('options-btn').addEventListener('click', () => {
   syncOptionsForm();
   $('menu').classList.add('hidden');
   $('options').classList.remove('hidden');
 });
-$('options-back').addEventListener('click', () => toMenu());
+// From the pause screen the Options page goes back to it, the battle still paused.
+let optsFromPause = false;
+$('p-options-btn').addEventListener('click', () => {
+  syncOptionsForm(); optsFromPause = true;
+  $('pause').classList.add('hidden');
+  $('options').classList.remove('hidden');
+});
+$('options-back').addEventListener('click', () => {
+  if (optsFromPause && running) { optsFromPause = false; $('options').classList.add('hidden'); $('pause').classList.remove('hidden'); return; }
+  optsFromPause = false; toMenu();
+});
 // The open-source notices (public/licenses.txt, written by scripts/licenses.mjs).
 $('licenses-btn').addEventListener('click', async () => {
   $('options').classList.add('hidden'); $('licenses').classList.remove('hidden');
@@ -438,7 +482,7 @@ let sleepT = 0;
 function sleepSoon(ms) { clearTimeout(sleepT); sleepT = setTimeout(() => { if (!running || game.over) audio.sleep(); }, ms); }
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
-  endCine();
+  endCine(); hints.hide();
   running = false; paused = false; releasePointer();
   for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'licenses', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
@@ -541,13 +585,29 @@ if (updatesOffered) checkUpdates(false); else { $('update').remove(); currentBui
 $('retry-btn').addEventListener('click', () => start());
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
-$('quit-btn').addEventListener('click', () => { game.reset(); game.weather.update(0); toMenu(); });
-$('restart-btn').addEventListener('click', () => start());
+// In a campaign or historical mission, RESTART and QUIT throw the battle away: the first tap
+// asks, a second within 3 s does it.
+function confirmTap(id, label, fn) {
+  const b = $(id); let armed = 0;
+  b.addEventListener('click', () => {
+    if (game.mode === 'campaign' && !b.classList.contains('armed')) {
+      b.classList.add('armed'); b.textContent = 'TAP AGAIN: ' + label;
+      clearTimeout(armed); armed = setTimeout(() => { b.classList.remove('armed'); b.textContent = label; }, 3000);
+      return;
+    }
+    clearTimeout(armed); b.classList.remove('armed'); b.textContent = label; fn();
+  });
+}
+confirmTap('quit-btn', 'QUIT TO MENU', () => { game.reset(); game.weather.update(0); toMenu(); });
+confirmTap('restart-btn', 'RESTART', () => start());
 // The phone's back button (and the browser's): pause a battle, resume a paused one, leave the end
 // screen, and step back out of the other screens the way their own BACK buttons do; on the main
 // menu it leaves the app. Returns false when there is nowhere further back to go.
 function goBack() {
   if (!$('warning').classList.contains('hidden')) { $('warning-ok').click(); return true; }
+  if (mapHeld()) { setBigMap(false); return true; }
+  // Options (and its licences page) opened from the pause screen step back to it first.
+  for (const id of ['licenses', 'options']) if (running && !$(id).classList.contains('hidden')) { $(id + '-back').click(); return true; }
   if (running && !game.over) { pause(!paused); return true; }
   // The end-of-battle screen: back to the list the battle was picked from, as its MENU button does.
   if (running) { const b = !$('won').classList.contains('hidden') ? 'won-menu-btn' : !$('over').classList.contains('hidden') ? 'over-menu-btn' : null; if (b) $(b).click(); else toMenu(); return true; }
@@ -578,15 +638,19 @@ const TOUCH_SCALE = 0.0042;
 const touches = new Map();
 function onTouchStart(e) {
   if (!running || paused) return;
+  let used = false;
   for (const t of e.changedTouches) {
     const el = document.elementFromPoint(t.clientX, t.clientY);
     const btn = el && el.closest('button');
     if (btn && btn.id !== 'fire-btn') continue;
     const isFire = btn && btn.id === 'fire-btn';
     touches.set(t.identifier, { x: t.clientX, y: t.clientY, fire: isFire });
+    used = true;
     if (isFire) { game.firing = true; $('fire-btn').classList.add('active'); vibrate(15); }
   }
-  e.preventDefault();
+  // Only when a finger aims or fires: cancelling a tap on another button (II, say) would
+  // swallow its click.
+  if (used) e.preventDefault();
 }
 function onTouchMove(e) {
   if (!running || paused) return;
@@ -695,9 +759,12 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   if (running && !paused && !game.over && now - last < 500) perfSample(now - last);
   last = now;
-  if (running && !paused) {
+  if (running && !paused && mapHeld()) {
+    minimap.update(game, dt); // the battle holds while the big map is open
+  } else if (running && !paused) {
     game.update(dt);
     hud.tick(dt);
+    hints.update(game, dt);
     if (settings.minimap) minimap.update(game, dt);
   } else if (!running) {
     // Slow pan behind the menu.

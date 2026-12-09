@@ -4,6 +4,27 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.21
+Settings, controls and help for new players (docs/REVIEW.md, P2 usability).
+- **More settings:** separate volumes for effects, voices and radio, and ambience; vibration
+  on or off; a left-handed layout; button size and see-through. A new COMFORT section: screen
+  shake, reduce flashing (dimmer blasts, muzzle flashes and lightning), blood and wounds,
+  colour-blind friendly colours, and radio caption size.
+- **Options page fits a phone:** DONE stays on screen, the lists no longer spill out of their
+  boxes, and the sliders and boxes are bigger to touch.
+- **Pause:** a volume slider and an OPTIONS button. In a campaign mission, RESTART and QUIT ask
+  for a second tap so a battle isn't thrown away by mistake.
+- **The pause button works when tapped on a touch screen** (the aiming code was swallowing the
+  tap; the back button still worked).
+- **Buttons in an arc** round FIRE in the bottom corner, below the horizon. FLARE keeps its
+  place by day, greyed out, so nothing moves under your thumb at nightfall.
+- **The big map** on a short screen opens in the middle and holds the battle still until you
+  tap it shut, instead of running under the buttons.
+- **First-battle hints**, each once, with its button pulsing: aiming and firing, barrel heat,
+  reloading, artillery, switching nests, air support, flares. Options can bring them back.
+- **Tablets and foldables** can be held upright: the view widens to keep the field in sight
+  and the HUD makes room. A phone held upright gets a clearer turn-sideways prompt.
+
 ## 0.60.20
 Easier to read and to follow on a phone (docs/REVIEW.md, P2 usability).
 - **Where it came from:** a hit puts a red arc round the crosshair on the side it came from

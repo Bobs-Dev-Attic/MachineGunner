@@ -275,7 +275,9 @@ export class Weather {
       this.lightningT -= dt;
       if (this.lightningT <= 0) {
         this.lightningT = 9 + Math.random() * 16;
-        this.flash = 1; this.flashT = 0.16 + Math.random() * 0.1;
+        // Reduce flashing (Options): one faint flash, not a bright double one.
+        const calm = g.opts && g.opts.calm;
+        this.flash = calm ? 0.2 : 1; this.flashT = calm ? 0 : 0.16 + Math.random() * 0.1;
         if (!silent) g.audio.thunder(1 + Math.random() * 3);
       }
       if (this.flashT > 0 && (this.flashT -= dt) <= 0) this.flash = 0.8;

@@ -191,6 +191,7 @@ export class Particles {
     }
   }
   blood(pos, dir) {
+    if (this.noGore) return;
     for (let i = 0; i < 7; i++) {
       this.debris.spawn(pos, { x: dir.x * 3 + rnd(2.5), y: 0.5 + Math.random() * 2.5, z: dir.z * 3 + rnd(2.5) },
         0.04 + Math.random() * 0.05, Math.random() < 0.5 ? 0x7a0d0d : 0x5a0808, 0.7 + Math.random() * 0.5);

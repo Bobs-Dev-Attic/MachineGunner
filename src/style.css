@@ -46,6 +46,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #minimap.mm-big { width: 220px; height: 220px; opacity: .97; }
 #minimap.off { display: none; }
 @media (max-height: 420px) { #minimap { width: 100px; height: 100px; top: calc(54px + env(safe-area-inset-top)); } #minimap.mm-big { width: 180px; height: 180px; } }
+/* On a short screen there's no room for the big map beside the buttons: it opens in the middle
+   and the battle holds still until it's tapped shut (main.js). */
+@media (max-height: 500px) { #minimap.mm-big { position: fixed; top: 50%; left: 50%; right: auto; translate: -50% -50%; z-index: 6;
+  width: min(80vh, 70vw); height: min(80vh, 70vw); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); } }
 
 #stations { position: absolute; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
 #stations .st { pointer-events: auto; width: 120px; padding: 4px 6px 5px; border-radius: 6px; text-align: left; touch-action: none;
@@ -71,7 +75,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #feed div { transition: opacity .6s; }
 #feed .bad { color: #ff7a5a; } #feed .warn { color: #f0c060; } #feed .good { color: #a8d878; }
 /* Left side, above the belt and heat: clear of the buttons and of the gun. */
-#radio { position: absolute; bottom: calc(104px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); width: min(38vw, 380px); z-index: 2; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+#radio { position: absolute; bottom: calc(104px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); width: min(calc(38vw * var(--cap, 1)), 460px); z-index: 2; font: calc(12px * var(--cap, 1))/1.45 ui-monospace, Menlo, Consolas, monospace;
   background: rgba(14, 20, 12, .55); border-left: 3px solid #6f8a4a; padding: 4px 8px 5px; pointer-events: none; opacity: 0; transition: opacity .5s; }
 #radio.on { opacity: 1; }
 #radio .hd { font-size: 12px; letter-spacing: 2px; color: #9fb57a; }
@@ -96,12 +100,27 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* Low health also shows as stripes, not only as red. */
 .bar > div.crit { background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(0, 0, 0, .45) 5px 10px) !important; }
 
-#controls { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto auto; gap: 12px; align-items: end; }
-#zoom-btn { grid-column: 2; grid-row: 1; } #arty-btn { grid-column: 3; grid-row: 1; justify-self: center; }
-#reload-btn { grid-column: 2; grid-row: 2; } #flare-btn { grid-column: 2; grid-row: 3; } #air-btn { grid-column: 1; grid-row: 3; }
+/* The buttons sit in an arc round FIRE in the bottom corner, low enough to leave the horizon
+   clear (SIGHTS, the highest, stops at about 55% of a 360 px screen). #controls is a point at
+   FIRE's centre; every button is placed from there (--dir: 1 right-handed, -1 left-handed).
+   Each slot is fixed: FLARE is greyed out by day, not removed. */
+#controls { position: absolute; width: 0; height: 0; --dir: 1; --fr: 59px;
+  right: calc(18px + var(--fr) * var(--btn-scale, 1) + env(safe-area-inset-right)); bottom: calc(14px + var(--fr) * var(--btn-scale, 1) + env(safe-area-inset-bottom));
+  transform: scale(var(--btn-scale, 1)); transform-origin: 0 0; }
+#controls button { position: absolute; translate: -50% 50%; opacity: var(--btn-alpha, 1); }
+#fire-btn { left: 0; bottom: 0; }
+#zoom-btn { left: 0; bottom: 104px; }
+#arty-btn { left: calc(var(--dir) * -74px); bottom: 74px; }
+#reload-btn { left: calc(var(--dir) * -104px); bottom: 0; }
+#air-btn { left: calc(var(--dir) * -170px); bottom: 78px; }
+#flare-btn { left: calc(var(--dir) * -186px); bottom: 0; }
+#flare-btn.off { opacity: calc(var(--btn-alpha, 1) * .3); pointer-events: none; }
+body.lefty #controls { --dir: -1; right: auto; left: calc(18px + var(--fr) * var(--btn-scale, 1) + env(safe-area-inset-left)); }
+/* Left-handed: the ammo count, heat and radio go to the right. */
+body.lefty #bottom-left { left: auto; right: calc(14px + env(safe-area-inset-right)); text-align: right; }
+body.lefty #radio { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 #air-btn { border-color: rgba(170, 210, 255, .6); } #air-btn.empty { opacity: .35; } #air-btn.empty.loading { opacity: .85; } #air-btn b { font-size: 16px; }
-#fire-btn { grid-column: 3; grid-row: 2 / span 2; width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;
+#fire-btn { width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;
   background: radial-gradient(circle at 40% 35%, rgba(200, 60, 40, .75), rgba(110, 20, 10, .75)); border: 3px solid rgba(255, 220, 190, .6);
   letter-spacing: 2px; touch-action: none; }
 #fire-btn.active { transform: scale(.94); background: radial-gradient(circle at 40% 35%, rgba(255, 120, 60, .9), rgba(150, 30, 10, .9)); }
@@ -145,8 +164,17 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #final { font-size: 16px; line-height: 1.8; }
 #final b { color: #ffd36a; }
 #rotate { display: none; }
-@media (orientation: portrait) and (pointer: coarse) {
-  #rotate { display: flex; position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center; background: #111; font-size: 20px; }
+/* Phones play sideways. Tablets and foldables (600 px and wider) can be held either way: Android 16
+   ignores the app's landscape lock on large screens, so the game lays itself out upright too. */
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 599px) {
+  #rotate { display: flex; flex-direction: column; gap: 18px; position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center;
+    background: #1b1a16; color: #e8d7a8; font-size: 18px; letter-spacing: 2px; text-align: center; padding: 24px; }
+}
+#rotate i { width: 44px; height: 76px; border: 3px solid #e8d7a8; border-radius: 8px; animation: turnme 2.4s ease-in-out infinite; }
+@keyframes turnme { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+/* Upright on a tablet: the nest cards and the stats wrap under the health bar. */
+@media (orientation: portrait) and (min-width: 600px) {
+  #top { flex-wrap: wrap; } #stations { top: calc(96px + env(safe-area-inset-top)); } #feed { top: calc(170px + env(safe-area-inset-top)); }
 }
 @media (pointer: coarse) { .desktop { display: none; } }
 @media (max-height: 420px) {
@@ -155,7 +183,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   #stations { top: calc(34px + env(safe-area-inset-top)); } #stations .st { width: 112px; padding: 3px 5px; } #stations .st .trait { display: none; }
   #feed { top: calc(80px + env(safe-area-inset-top)); }
   .help { font-size: 12px; line-height: 1.4; } .brief { font-size: 12px; } .big { padding: 10px 30px; }
-  #fire-btn { width: 100px; height: 100px; }
+  #fire-btn { width: 100px; height: 100px; } #controls { --fr: 50px; }
 }
 
 /* In-game updater on the title screen */
@@ -240,7 +268,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .opt-grid h3 small { font-size: 12px; letter-spacing: 1px; color: #9a8f70; font-weight: normal; margin-left: 6px; }
 .opt-grid label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; color: #d8cba8; }
 .opt-grid label.chk { justify-content: flex-start; }
-.opt-grid select, .opt-grid input[type=range] { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 3px 5px; font: inherit; max-width: 60%; }
+.opt-grid select, .opt-grid input[type=range] { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 3px 5px; font: inherit; }
 .opt-grid input[type=checkbox] { width: 18px; height: 18px; accent-color: #9fc16a; }
 #battle-sum { font-size: 12px; color: #b8ab88; letter-spacing: 1px; }
 .big.arcade { background: #2a3a4a; box-shadow: 0 4px 0 #101820; }
@@ -288,3 +316,41 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .arc-level select { margin-left: 8px; font-size: 14px; }
 .arc-level small { display: block; opacity: .7; margin-top: 4px; font-size: 12px; }
 .arc-rules { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+
+/* Colour-blind friendly palette (Options): blue for good and ours, orange for bad, in place of
+   green and red. Health and crew bars are coloured from main.js (PALETTES). */
+body.cb .bar > div { background-color: #5aa8f0; }
+body.cb #stations .st i em { background: #5aa8f0; }
+body.cb #stations .st.overrun { border-color: #f08a1a; background: rgba(110, 55, 0, .6); }
+body.cb #stations .st.overrun .crew { color: #ffb060; }
+body.cb #feed .bad { color: #ffa040; } body.cb #feed .good { color: #8ac4ff; }
+body.cb #ammo.low b, body.cb #ammo.low small { color: #ffa040; }
+body.cb #hitmarker.kill { color: #ffa040; border-color: #ffa040; }
+body.cb #hurtdir { border-top-color: rgba(255, 150, 30, .95); }
+
+/* Options: DONE stays on screen at the bottom; bigger slider thumbs and boxes on touch. */
+.opt-done { position: sticky; bottom: 0; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); width: 100%; display: flex; justify-content: center;
+  background: linear-gradient(to top, rgba(27, 26, 22, .95) 60%, transparent); }
+.opt-grid select { min-width: 0; text-overflow: ellipsis; }
+.opt-grid label { flex-wrap: nowrap; } .opt-grid label > select, .opt-grid label > input[type=range] { flex: 0 1 55%; }
+@media (pointer: coarse) {
+  .opt-grid input[type=range], #pause input[type=range] { height: 32px; accent-color: #e8c25a; }
+  .opt-grid input[type=checkbox] { width: 24px; height: 24px; }
+  .opt-grid select { padding: 6px; }
+  #pause-btn { min-width: 48px; height: 48px; }
+}
+#quit-btn.armed, #restart-btn.armed { border-color: #ff8a5a; color: #ffb090; }
+
+/* First-battle hints (hints.js): a line under the crosshair; the button it's about pulses. */
+#hint { position: absolute; top: calc(100px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; max-width: min(70vw, 520px); padding: 7px 14px; border-radius: 6px;
+  background: rgba(20, 18, 12, .78); border: 1px solid #b8a46a; color: #ffe9b0; font-size: 14px; text-align: center; line-height: 1.35;
+  opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#hint.show { opacity: 1; }
+.hint-pulse { animation: hintpulse 1s ease-in-out infinite; }
+@keyframes hintpulse { 50% { box-shadow: 0 0 0 4px rgba(255, 220, 120, .85), 0 0 16px 4px rgba(255, 210, 100, .6); } }
+@media (max-height: 420px) { #hint { top: calc(84px + env(safe-area-inset-top)); font-size: 13px; max-width: 56vw; } }
+/* Narrow windows (split screen, small phones): narrower bars and nest cards so they don't meet. */
+@media (max-width: 700px) {
+  .bar { width: 22vw; } #stations .st { width: 96px; } #stations { gap: 6px; }
+  #center-stats { gap: 10px; font-size: 13px; }
+}

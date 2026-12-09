@@ -71,6 +71,20 @@ part (health number and stripes, LOW BELT text, kill marker shape; nest states a
 text). Also the light budget of 2 now hides the spare lights, so the shader really has 2.
 Still to do: P2-UX-3, UX-4, UX-8, UX-11, and a colour-blind palette.
 
+Fixed in **v0.60.21**: P2-UX-3 (an arc of fixed slots round FIRE, SIGHTS at about 55% height on a
+360 px screen; FLARE greyed by day; the big map is a centred modal that holds the battle on
+screens under 500 px tall; button see-through option), P2-UX-4 (`src/hints.js`: seven one-time
+hints with a pulsing button, reset from Options), P2-UX-8 (effects / voices / ambience buses in
+audio.js, vibration, left-handed, button size and see-through, screen shake, reduce flashing,
+blood and wounds, caption size; DONE sticky, lists fit, bigger touch controls; pause volume and
+OPTIONS, two-tap RESTART / QUIT in campaign; 48 × 48 pause button), P2-UX-10 (colour-blind
+palette; overrun nests crossed out on the mini map), P2-UX-11 (portrait play from 600 px wide,
+with a horizontal field of view held at about 70°; a narrow-window layout; a new rotate prompt
+on phones; tested in a browser at tablet, phone and split-screen sizes, not on an Android 16
+device). Found on the way: tapping II on a touch screen didn't pause (the aiming handler
+cancelled the tap), now fixed. With this every P2 item is done except the parts of P2-P1 and
+P2-P6 listed above.
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)

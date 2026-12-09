@@ -138,6 +138,7 @@ export class Blood {
 
   /** Lay one stain: kind, centre, heading (0 = +z), width and length (m), strength, spread time. */
   lay(kind, x, z, heading, w, l, k = 1, grow = 0) {
+    if (this.game.opts.gore === false) return;
     if (waterLevel(x, z) > -Infinity || onBridge(x, z)) return;
     const g = this.game;
     // Blood in a puddle just washes into the water.

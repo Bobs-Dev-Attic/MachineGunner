@@ -66,7 +66,7 @@ const rateFor = (key) => (key.startsWith('vo:') ? 16000 : CRISP.has(key) ? 0 : 2
 const VOICES = 40;
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; this.oneShots = 0; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; this.oneShots = 0; this.mix = { fx: 1, vo: 1, amb: 1 }; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names);
@@ -142,7 +142,7 @@ export class Audio {
     this.voStop();
     const src = this.ctx.createBufferSource(); src.buffer = buf;
     const g = this.ctx.createGain(); g.gain.value = 1.0;
-    src.connect(g); g.connect(this.master);
+    src.connect(g); g.connect(this.voBus);
     src.start(this.ctx.currentTime + 0.02, from, len);
     this.voSrc = { src, g };
     src.onended = () => { if (this.voSrc && this.voSrc.src === src) this.voSrc = null; };
@@ -214,13 +214,18 @@ export class Audio {
   /** The shared distance filter nearest `hz` (0: none): ~11, 6, 3.2 and 1.8 kHz. Its corner
    *  is within ~25% of the one asked for, which the ear doesn't tell apart on a distant shot. */
   _bus(hz) {
-    if (!hz || hz >= 14000) return this.master;
+    if (!hz || hz >= 14000) return this.fxBus;
     const i = hz > 8500 ? 0 : hz > 4500 ? 1 : hz > 2400 ? 2 : 3;
     const b = (this._buses ||= []);
-    if (!b[i]) { b[i] = this.ctx.createBiquadFilter(); b[i].type = 'lowpass'; b[i].frequency.value = [11000, 6000, 3200, 1800][i]; b[i].connect(this.master); }
+    if (!b[i]) { b[i] = this.ctx.createBiquadFilter(); b[i].type = 'lowpass'; b[i].frequency.value = [11000, 6000, 3200, 1800][i]; b[i].connect(this.fxBus); }
     return b[i];
   }
   /** Master volume 0..1 (options page). */
+  /** The three channels, each 0..1.5 (1: as mixed). */
+  setMix(fx = 1, vo = 1, amb = 1) {
+    this.mix = { fx, vo, amb };
+    if (this.fxBus) { this.fxBus.gain.value = fx; this.voBus.gain.value = vo; this.ambBus.gain.value = amb; }
+  }
   setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume * this.duck; }
   /** Bring the whole mix to `d` (1 = full) over about `secs` seconds: down to a murmur when a
    *  battle is over, back up when the next one starts. */
@@ -246,6 +251,9 @@ export class Audio {
     this.master.gain.value = this.volume * this.duck;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp); comp.connect(this.ctx.destination);
+    // Three channels under the main volume (Options): effects, voices and radio, ambience.
+    const bus = (v) => { const b = this.ctx.createGain(); b.gain.value = v; b.connect(this.master); return b; };
+    this.fxBus = bus(this.mix.fx); this.voBus = bus(this.mix.vo); this.ambBus = bus(this.mix.amb);
     const len = this.ctx.sampleRate * 2;
     this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -264,7 +272,7 @@ export class Audio {
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    src.connect(f); f.connect(g); node.connect(this.master);
+    src.connect(f); f.connect(g); node.connect(this.fxBus);
     src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
   }
   _tone(freq, dur, { type = 'sine', gain = 0.3, slide = 0, delay = 0 } = {}) {
@@ -275,7 +283,7 @@ export class Audio {
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + dur);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(this.fxBus); o.start(t); o.stop(t + dur + 0.02);
   }
   /** Short voiced grunt: sawtooth through a vowel-like band-pass, panned. */
   _voice(freq, dur, { gain = 0.2, pan = 0, delay = 0, slide = -30, formant = 650 } = {}) {
@@ -293,7 +301,7 @@ export class Audio {
     o.connect(f); f.connect(lp); lp.connect(g);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    node.connect(this.master);
+    node.connect(this.fxBus);
     o.start(t); o.stop(t + dur + 0.02);
   }
   /**
@@ -347,7 +355,7 @@ export class Audio {
     }
     let node = out;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; out.connect(p); node = p; }
-    node.connect(this.master);
+    node.connect(this.fxBus);
     o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
     return true;
   }
@@ -580,7 +588,7 @@ export class Audio {
     src.connect(f); f.connect(g);
     let node = g;
     if (this.ctx.createStereoPanner) { const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); node = pn; }
-    node.connect(this.master);
+    node.connect(this.voBus);
     src.start(now + 0.02 + dist / 340);
     return true;
   }
@@ -603,7 +611,7 @@ export class Audio {
     src.connect(f); f.connect(g);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    node.connect(this.master);
+    node.connect(this.voBus);
     src.start(now + (urgent ? 0.05 : 0.15) + dist / 340);
     return true;
   }
@@ -627,7 +635,7 @@ export class Audio {
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8000; lp.connect(g);
     let node = g, panner = null;
     if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); g.connect(panner); node = panner; }
-    node.connect(this.master);
+    node.connect(this.fxBus);
     let src = null;
     return {
       bump(v, pan = 0, dist = 0) {
@@ -678,7 +686,7 @@ export class Audio {
     if (!this.hiss) {
       const src = ctx.createBufferSource(); src.buffer = set[0]; src.loop = true; src.playbackRate.value = 0.95 + Math.random() * 0.1;
       const g = ctx.createGain(); g.gain.setValueAtTime(0, now);
-      src.connect(g); g.connect(this.master); src.start(now, Math.random() * src.buffer.duration);
+      src.connect(g); g.connect(this.fxBus); src.start(now, Math.random() * src.buffer.duration);
       this.hiss = { src, g, start: now + 0.8 };
     }
     // Fade in under the burst, then follow the heat (rescheduled only when it has moved).
@@ -748,7 +756,7 @@ export class Audio {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    o.connect(g); node.connect(this.master); o.start(t); o.stop(t + 0.4);
+    o.connect(g); node.connect(this.fxBus); o.start(t); o.stop(t + 0.4);
     this._noise(0.04, { freq: 5000, type: 'highpass', gain: v * 0.8, decay: 0.03, pan, delay: dist / 340 });
   }
   cannon(dist, pan) {
@@ -804,7 +812,7 @@ export class Audio {
     src.connect(f); f.connect(g);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    node.connect(this.master);
+    node.connect(this.fxBus);
     src.start(start, offset);
     return true;
   }
@@ -839,7 +847,7 @@ export class Audio {
       src.connect(lp); lp.connect(out);
       let node = out, panner = null;
       if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); out.connect(panner); node = panner; }
-      node.connect(this.master);
+      node.connect(this.fxBus);
       src.start(ctx.currentTime, Math.random() * src.buffer.duration);
       let stopped = false;
       return {
@@ -880,7 +888,7 @@ export class Audio {
     n.connect(nf); nf.connect(ng); ng.connect(out);
     let node = out, panner = null;
     if (ctx.createStereoPanner) { panner = ctx.createStereoPanner(); out.connect(panner); node = panner; }
-    node.connect(this.master);
+    node.connect(this.fxBus);
     const t = ctx.currentTime;
     for (const src of [o1, o2, lfo, n]) src.start(t);
     let stopped = false;
@@ -917,7 +925,7 @@ export class Audio {
       const g = ctx.createGain(), v = 0.3 * loud;
       g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.04);
       g.gain.setValueAtTime(v, t0 + len - 0.08); g.gain.linearRampToValueAtTime(0, t0 + len);
-      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.connect(bp); bp.connect(g); g.connect(this.voBus);
       src.start(t0, Math.random() * Math.max(0, buf.duration - len - 0.1), len + 0.05);
     } else this._noise(dur, { freq: 1800, type: 'bandpass', q: 0.6, gain: 0.05, attack: 0.03, decay: dur - 0.05, delay: 0.05 });
     // Clipped syllables, pitched like a man shouting into a handset, through the whole call.
@@ -1047,7 +1055,7 @@ export class Audio {
     o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(140, t + 0.9);
     const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 6;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-    o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + 1.2);
+    o.connect(f); f.connect(g); g.connect(this.fxBus); o.start(t); o.stop(t + 1.2);
   }
   /** A tree hitting the ground. */
   treeCrash(dist, pan) {
@@ -1089,7 +1097,7 @@ export class Audio {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    o.connect(g); node.connect(this.master); o.start(t); o.stop(t + 0.3);
+    o.connect(g); node.connect(this.fxBus); o.start(t); o.stop(t + 0.3);
   }
   /** Ears ringing after a close blast: the rest of the mix ducks for a moment. */
   tinnitus(strength = 1) {
@@ -1178,7 +1186,7 @@ export class Audio {
     const ctx = this.ctx, au = this;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
     const g = ctx.createGain(); g.gain.value = 0;
-    f.connect(g); g.connect(this.master);
+    f.connect(g); g.connect(this.ambBus);
     let src = null;
     return {
       set(v) {
@@ -1206,7 +1214,7 @@ export class Audio {
     src.connect(f); f.connect(g);
     let node = g;
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    node.connect(this.master);
+    node.connect(this.ambBus);
     src.start(t, at); src.stop(t + dur + 0.05);
   }
   /** Looping weather bed: 'rain' hiss or 'wind'. Returns { set(volume) }. */
@@ -1219,7 +1227,7 @@ export class Audio {
     else if (kind === 'stream') { f1.type = 'bandpass'; f1.frequency.value = 1700; f1.Q.value = 1.4; f2.type = 'lowpass'; f2.frequency.value = 4200; }
     else { f1.type = 'bandpass'; f1.frequency.value = 380; f1.Q.value = 0.6; f2.type = 'lowpass'; f2.frequency.value = 900; }
     const g = ctx.createGain(); g.gain.value = 0;
-    n.connect(f1); f1.connect(f2); f2.connect(g); g.connect(this.master);
+    n.connect(f1); f1.connect(f2); f2.connect(g); g.connect(this.ambBus);
     if (kind === 'wind' || kind === 'stream') {
       // Gusts: slowly wandering filter frequency.
       // (A stream babbles: a much faster, wider wobble.)
@@ -1234,7 +1242,7 @@ export class Audio {
     // Rain and wind: the recording once it has loaded, two takes (or one loop twice, from
     // different points) layered at slightly different speeds so the pattern never repeats; the
     // synthesized bed until then.
-    const au = this, rg = ctx.createGain(); rg.gain.value = 0; rg.connect(this.master);
+    const au = this, rg = ctx.createGain(); rg.gain.value = 0; rg.connect(this.ambBus);
     const recGain = { rain: 0.42, wind: 0.24, stream: 0.2 }[kind];
     let rec = false;
     return {

@@ -22,6 +22,7 @@
     <div id="crosshair"><span></span><span></span><span></span><span></span><i></i></div>
     <div id="hitmarker">✕</div>
     <div id="hurtdir"></div>
+    <div id="hint"></div>
     <div id="top">
       <div class="stat"><label>HEALTH <span id="hp-n">100</span></label><div class="bar"><div id="hp"></div></div>
         <label class="sub">SANDBAGS</label><div class="bar thin"><div id="cover"></div></div></div>
@@ -47,7 +48,7 @@
       <button id="arty-btn" class="small">ARTY<br /><b id="arty-n">1</b><small id="arty-t"></small></button>
       <button id="air-btn" class="small">AIR<br /><b id="air-n">0</b><small id="air-t"></small></button>
       <button id="reload-btn" class="small">RELOAD</button>
-      <button id="flare-btn" class="small hidden">FLARE<br /><b id="flare-n">3</b><small id="flare-t"></small></button>
+      <button id="flare-btn" class="small off" disabled>FLARE<br /><b id="flare-n">3</b><small id="flare-t"></small></button>
       <button id="fire-btn">FIRE</button>
     </div>
   </div>
@@ -135,6 +136,21 @@
         <label>Aim sensitivity <input id="o-sens" type="range" min="0.3" max="2.5" step="0.05" /></label>
         <label class="chk"><input type="checkbox" id="o-invert" /> Invert vertical</label>
         <label>Volume <input id="o-volume" type="range" min="0" max="1.4" step="0.05" /></label>
+        <label>Effects <input id="o-vfx" type="range" min="0" max="1.5" step="0.05" /></label>
+        <label>Voices &amp; radio <input id="o-vvo" type="range" min="0" max="1.5" step="0.05" /></label>
+        <label>Ambience <input id="o-vamb" type="range" min="0" max="1.5" step="0.05" /></label>
+        <label class="chk"><input type="checkbox" id="o-haptics" /> Vibration</label>
+        <label class="chk"><input type="checkbox" id="o-lefty" /> Left-handed (FIRE on the left)</label>
+        <label>Button size <select id="o-btnsize"><option value="1">Normal</option><option value="1.2">Large</option><option value="0.85">Small</option></select></label>
+        <label>Button see-through <input id="o-btnalpha" type="range" min="0.35" max="1" step="0.05" /></label>
+      </section>
+      <section>
+        <h3>COMFORT</h3>
+        <label class="chk"><input type="checkbox" id="o-shake" /> Screen shake</label>
+        <label class="chk"><input type="checkbox" id="o-calm" /> Reduce flashing (dimmer blasts, muzzle flashes and lightning)</label>
+        <label class="chk"><input type="checkbox" id="o-gore" /> Blood and wounds</label>
+        <label class="chk"><input type="checkbox" id="o-cb" /> Colour-blind friendly colours</label>
+        <label>Radio captions <select id="o-caption"><option value="1">Normal</option><option value="1.25">Large</option><option value="1.5">Largest</option></select></label>
       </section>
       <section>
         <h3>GRAPHICS</h3>
@@ -148,8 +164,9 @@
         <label class="chk"><input type="checkbox" id="o-autoq" /> Lower the detail automatically when the game slows down</label>
       </section>
     </div>
-    <button id="licenses-btn" class="ghost small-btn">OPEN-SOURCE LICENCES</button>
-    <button id="options-back" class="big alt">DONE</button>
+    <div class="menu-row"><button id="hints-btn" class="ghost small-btn">SHOW THE HINTS AGAIN</button>
+    <button id="licenses-btn" class="ghost small-btn">OPEN-SOURCE LICENCES</button></div>
+    <div class="opt-done"><button id="options-back" class="big alt">DONE</button></div>
   </div>
 
   <div id="warning" class="screen hidden">
@@ -225,10 +242,12 @@
     <h1>PAUSED</h1>
     <label class="slider">Aim sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
     <label class="slider">Invert vertical <input id="invert" type="checkbox" /></label>
+    <label class="slider">Volume <input id="p-volume" type="range" min="0" max="1.4" step="0.05" /></label>
     <p id="pause-what" class="brief"></p>
     <button id="resume-btn" class="big">RESUME</button>
     <div class="menu-row">
       <button id="restart-btn" class="ghost">RESTART</button>
+      <button id="p-options-btn" class="ghost">OPTIONS</button>
       <button id="quit-btn" class="ghost">QUIT TO MENU</button>
     </div>
     <p class="brief">Pause any time: the II button, P or Esc, or your phone's back button.</p>
@@ -244,7 +263,7 @@
     </div>
   </div>
 
-  <div id="rotate">Rotate your device to landscape</div>
+  <div id="rotate"><i></i>TURN YOUR PHONE SIDEWAYS</div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

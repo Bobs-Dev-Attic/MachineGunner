@@ -105,7 +105,8 @@ export class Game {
     this.mapId = 'fields'; this.mapKey = 'fields|' + JSON.stringify(FLORA);
     this.mode = 'endless'; this.mission = null; this.missionIdx = -1; this.missionWave = 0;
     this.endless = { weather: 'random', tod: 'day', fog: 'auto' };
-    this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS } };
+    // shake 0..1 (camera shake), calm (fewer, dimmer flashes), gore (blood and torn limbs): Options.
+    this.opts = { dogs: true, arcade: { ...ARCADE_DEFAULTS }, shake: 1, calm: false, gore: true };
     this.dogs = []; this.runners = []; this.squad = [];
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     // Ground bodies belong to the GROUND collision group.
@@ -1141,7 +1142,7 @@ export class Game {
     const nk = this.nightDark();
     // A gentle falloff so it reaches out over the field instead of just whiting out the sandbags.
     g.light.decay = 1;
-    g.light.intensity = (2.6 + Math.random() * 1.6) * (1 + nk * 1.8);
+    g.light.intensity = (2.6 + Math.random() * 1.6) * (1 + nk * 1.8) * (this.opts.calm ? 0.3 : 1);
     g.light.distance = 10 + nk * 26;
     g.muzzle.getWorldPosition(_v);
     this.camera.getWorldDirection(_v2);
@@ -1536,7 +1537,7 @@ export class Game {
 
   /** Blast trauma: tear limbs off a body and send them flying, trailing blood. */
   gib(rd, center, k) {
-    if (!rd || !rd.sever) return;
+    if (!rd || !rd.sever || this.opts.gore === false) return;
     const limbs = ['uArmL', 'uArmR', 'fArmL', 'fArmR', 'thighL', 'thighR', 'shinL', 'shinR'];
     const n = Math.random() < k ? 1 + (Math.random() < k * 0.6 ? 1 : 0) : 0;
     const pick = [];
@@ -2898,7 +2899,7 @@ export class Game {
     this.yawObj.rotation.y = this.station.facing + this.yaw;
     this.pitchObj.rotation.x = this.pitch - (this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) * 0.25 : 0);
     this.shake = Math.max(0, this.shake - dt * 2.5);
-    const s = this.shake * 0.03;
+    const s = this.shake * 0.03 * (this.opts.shake ?? 1);
     if (!this.deathCam.active) this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
 
     // Battlefield: wind veers slowly, fires burn, smoke screens, horizon flashes.
@@ -3130,5 +3131,10 @@ export class Game {
     this.dof.render(this.scene, this.camera);
     this.lightPool.after();
   }
-  resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
+  resize(w, h) {
+    this.camera.aspect = w / h;
+    // The field of view is vertical: on a tall screen (a tablet held upright, a split-screen
+    // window) it widens so about 70° of the field stays in view across.
+    const a = w / h;
+    this.baseFov = a < 1 ? Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35)) / a))) : a < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
 }

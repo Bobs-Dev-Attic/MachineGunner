@@ -77,7 +77,8 @@ export class BoomLights {
       const flash = Math.exp(-b.t * (b.muzzle ? 30 : 14));
       const burn = b.muzzle ? 0 : (1 - u) * (1 - u) * 0.35;
       const flick = 0.75 + 0.25 * Math.sin(this.time * 37 + b.seed) * Math.sin(this.time * 23.3 + b.seed * 2);
-      const k = flash + burn * flick;
+      // Reduce flashing (Options): the bright first instant is held down; the fire still glows.
+      const k = flash * (g.opts.calm ? 0.25 : 1) + burn * flick;
       // Bright enough to see by day, far stronger (and reaching further) in the dark.
       l.intensity = k * b.size * (14 + nk * 70);
       l.distance = (18 + nk * 52) * Math.sqrt(b.size) * (b.muzzle ? 0.7 : 1);
