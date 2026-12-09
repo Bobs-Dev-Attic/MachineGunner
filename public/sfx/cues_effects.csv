@@ -68,3 +68,26 @@ player_wounded_02.mp3,player_wounded,The player is badly hurt: a groan after a h
 player_wounded_03.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
 player_wounded_04.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
 player_wounded_05.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
+hit_grunt_01.mp3,enemy_hit,An enemy soldier is hit by a bullet but stays on his feet,0.8,False,at most one at a time per soldier,Cut from EnemyHit takes
+hit_grunt_02.mp3,enemy_hit,An enemy soldier is hit by a bullet but stays on his feet,0.8,False,at most one at a time per soldier,Cut from EnemyHit takes
+hit_grunt_03.mp3,enemy_hit,An enemy soldier is hit by a bullet but stays on his feet,0.8,False,at most one at a time per soldier,Cut from EnemyHit takes
+hit_grunt_04.mp3,enemy_hit,An enemy soldier is hit by a bullet but stays on his feet,0.8,False,at most one at a time per soldier,Cut from EnemyHit takes
+hit_grunt_05.mp3,enemy_hit,An enemy soldier is hit by a bullet but stays on his feet,0.8,False,at most one at a time per soldier,Cut from EnemyHit takes
+panic_cry_01.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+panic_cry_02.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+panic_cry_03.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+panic_cry_04.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+panic_cry_05.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+panic_cry_06.mp3,soldier_panic,"A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",0.8,False,at most every 4 seconds for our side,Cut from EnemyPanic takes
+wounded_groan_01.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_02.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_03.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_04.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_05.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_06.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+wounded_groan_07.mp3,enemy_wounded,A wounded enemy soldier is down (played alongside soldier_wounded),0.7,False,every 5 to 10 seconds,Cut from EnemyWounded takes
+sniper_shot_01.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
+sniper_shot_02.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
+sniper_shot_03.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
+sniper_shot_04.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
+sniper_shot_05.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes

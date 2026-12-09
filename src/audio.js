@@ -304,6 +304,9 @@ export class Audio {
     this._vocal({ f0: 110 * p, dur: 0.12, contour: [[0, 1.2], [1, 0.8]], formants: [[500, 900]], gain: 0.18 * v, pan, breath: 0.6 });
   }
   dyingGroan(v, pan, p = 1, dist = 30) {
+    // Two sets of groans recorded: either.
+    if (this.hasFx('enemy_wounded') && (!this.hasFx('soldier_wounded') || Math.random() < 0.55)
+      && this.fxPlay('enemy_wounded', Math.min(1, v * 1.2), pan, dist, Math.max(0.9, Math.min(1.1, p)))) return;
     if (this.fxPlay('soldier_wounded', Math.min(1, v * 1.2), pan, dist, Math.max(0.9, Math.min(1.1, p)))) return;
     this._vocal({ f0: 105 * p, dur: 1.1, contour: [[0, 1.1], [0.3, 1.2], [1, 0.75]], formants: [[450, 800]], gain: 0.2 * v, pan,
       vibrato: 0.05, vibRate: 4, breath: 0.4, rasp: 0.2 });
@@ -331,7 +334,9 @@ export class Audio {
     this._vocal({ f0: 118 * p, dur: 0.38 + Math.random() * 0.12, contour: [[0, 0.95], [0.3, 1.2], [1, 1.05]], formants: [[420, 900]],
       gain: 0.3 * v, pan, vibrato: 0.02, breath: 0.35, rasp: 0.55 });
   }
-  panic(v, pan, p = 1) {
+  panic(v, pan, p = 1, dist = 30) {
+    if (this.manCry('soldier_panic', v, pan, p, dist)) return;
+    if (this.hasFx('soldier_panic') && v > 0.03) return; // three already crying: this one unheard
     for (let i = 0; i < 2; i++) {
       this._vocal({ f0: 190 * p, dur: 0.2, delay: i * 0.28, contour: [[0, 1.3], [0.4, 1.6], [1, 1.2]], formants: [[700, 1500]],
         gain: 0.25 * v, pan, breath: 0.3, rasp: 0.2 });
@@ -810,7 +815,9 @@ export class Audio {
   sniperShot(dist, pan) {
     const v = Math.max(0.12, 0.6 - dist / 300);
     const delay = dist / 340;
-    // A heavier rifle than the rest: the recording pitched down.
+    // The sniper's own recorded shot: a sharp crack and its echo, duller and later with distance.
+    if (this.fxPlay('sniper_shot', v * 1.5, pan, dist, 0.97 + Math.random() * 0.06)) return;
+    // Else a heavier rifle than the rest: the rifle recording pitched down.
     if (this._sample('rifle', { gain: v * 1.4, pan, delay, rate: 0.8, lowpass: Math.max(1500, 8000 - dist * 30) })) return;
     this._noise(0.08, { freq: 4200, type: 'highpass', gain: v * 0.5, decay: 0.06, pan });
     this._noise(0.5, { freq: 700, gain: v, decay: 0.45, pan, delay });

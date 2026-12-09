@@ -624,6 +624,213 @@
    "loop": false,
    "repeat": "every 7 to 12 seconds",
    "note": "Cut from PlayerWounded takes"
+  },
+  {
+   "file": "hit_grunt_01.mp3",
+   "event": "enemy_hit",
+   "play_when": "An enemy soldier is hit by a bullet but stays on his feet",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyHit takes"
+  },
+  {
+   "file": "hit_grunt_02.mp3",
+   "event": "enemy_hit",
+   "play_when": "An enemy soldier is hit by a bullet but stays on his feet",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyHit takes"
+  },
+  {
+   "file": "hit_grunt_03.mp3",
+   "event": "enemy_hit",
+   "play_when": "An enemy soldier is hit by a bullet but stays on his feet",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyHit takes"
+  },
+  {
+   "file": "hit_grunt_04.mp3",
+   "event": "enemy_hit",
+   "play_when": "An enemy soldier is hit by a bullet but stays on his feet",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyHit takes"
+  },
+  {
+   "file": "hit_grunt_05.mp3",
+   "event": "enemy_hit",
+   "play_when": "An enemy soldier is hit by a bullet but stays on his feet",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyHit takes"
+  },
+  {
+   "file": "panic_cry_01.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "panic_cry_02.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "panic_cry_03.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "panic_cry_04.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "panic_cry_05.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "panic_cry_06.mp3",
+   "event": "soldier_panic",
+   "play_when": "A soldier panics: an enemy who breaks and runs, or one of ours caught by a shell or flames close by",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 4 seconds for our side",
+   "note": "Cut from EnemyPanic takes"
+  },
+  {
+   "file": "wounded_groan_01.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_02.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_03.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_04.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_05.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_06.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "wounded_groan_07.mp3",
+   "event": "enemy_wounded",
+   "play_when": "A wounded enemy soldier is down (played alongside soldier_wounded)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Cut from EnemyWounded takes"
+  },
+  {
+   "file": "sniper_shot_01.mp3",
+   "event": "sniper_shot",
+   "play_when": "A sniper fires a single rifle shot",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "every shot",
+   "note": "Cut from SniperRifleShot takes"
+  },
+  {
+   "file": "sniper_shot_02.mp3",
+   "event": "sniper_shot",
+   "play_when": "A sniper fires a single rifle shot",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "every shot",
+   "note": "Cut from SniperRifleShot takes"
+  },
+  {
+   "file": "sniper_shot_03.mp3",
+   "event": "sniper_shot",
+   "play_when": "A sniper fires a single rifle shot",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "every shot",
+   "note": "Cut from SniperRifleShot takes"
+  },
+  {
+   "file": "sniper_shot_04.mp3",
+   "event": "sniper_shot",
+   "play_when": "A sniper fires a single rifle shot",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "every shot",
+   "note": "Cut from SniperRifleShot takes"
+  },
+  {
+   "file": "sniper_shot_05.mp3",
+   "event": "sniper_shot",
+   "play_when": "A sniper fires a single rifle shot",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "every shot",
+   "note": "Cut from SniperRifleShot takes"
   }
  ]
 }

@@ -465,7 +465,7 @@ export class Game {
     // Tyres smouldering out in the field: a small flame and a column of black smoke.
     for (const p of this.litter.tyreFires) this.fires.push({ pos: p.clone(), life: Infinity, scale: 0.5, plume: true, acc: 0, pacc: 0 });
     // What this battle's line is protecting (objective.js), if anything.
-    this.lossReason = null; this.groanT = 0;
+    this.lossReason = null; this.groanT = 0; this.ourPanicT = 0;
     this.objective.build(this.mode === 'campaign' ? this.mission.objective : null);
     this.hud.update(this);
   }
@@ -1446,8 +1446,11 @@ export class Game {
     for (const r of [...this.runners, ...this.squad]) {
       if (!r.alive) continue;
       const d = r.pos.distanceTo(pos);
-      if (d < radius * (r.exposure !== undefined ? 0.6 + r.exposure * 0.4 : 0.9)) r.blast(pos, power); else if (d < radius * 2.5) r.shaken();
+      if (d < radius * (r.exposure !== undefined ? 0.6 + r.exposure * 0.4 : 0.9)) r.blast(pos, power);
+      else if (d < radius * 2.5) { r.shaken(); if (Math.random() < 0.3) this.ourPanic(r.pos); }
     }
+    // A shell close by the gun: your loader (or you) cries out.
+    if (!this.over && this.playerPos.distanceTo(pos) < radius * 2.2 && Math.random() < 0.45) this.ourPanic(this.playerPos);
     for (const d of this.dogs) {
       const dd = d.pos.distanceTo(pos);
       if (d.alive && dd < radius * 1.4) { d.blast(pos, power); this.dogKilled(d, source && source.crew ? source : null); }
@@ -1511,8 +1514,11 @@ export class Game {
       return true;
     }
     this.woundEnemy(e, part.startsWith('thigh') ? (part === 'thighL' ? 'shinL' : 'shinR') : part, dir);
-    // Hit but still on his feet: he cries out, or gasps (recorded; a gasp at most every two seconds).
-    if (this.audio.hasFx('enemy_pain') && Math.random() < 0.6) this.enemyVoice(e, 'pain');
+    // Hit but still on his feet: a grunt as the round goes in, or he cries out, or gasps
+    // (recorded; a gasp at most every two seconds).
+    const r2 = Math.random();
+    if (this.audio.hasFx('enemy_hit') && r2 < 0.45) this.enemyVoice(e, 'hitGrunt');
+    else if (this.audio.hasFx('enemy_pain') && r2 < 0.8) this.enemyVoice(e, 'pain');
     else if (this.audio.hasFx('soldier_hit')) this.enemyVoice(e, 'gasp');
     return false;
   }
@@ -2296,11 +2302,11 @@ export class Game {
     // yelling, this one goes unheard rather than falling back to the synthesized cry).
     // The cries cut for it come first (pain, death, a head shot); now and then one of the
     // yells instead, for variety. A man doesn't cry over himself.
-    const cry = { pain: 'enemy_pain', deathScream: 'enemy_death', headshot: 'enemy_headshot' }[kind];
-    if (cry && this.audio.hasFx(cry) && (kind === 'headshot' || !this.audio.samples.yell || Math.random() < 0.75)) {
-      if (kind === 'pain' && this.time < (e.cryEnd || 0)) return;
+    const cry = { pain: 'enemy_pain', deathScream: 'enemy_death', headshot: 'enemy_headshot', hitGrunt: 'enemy_hit' }[kind];
+    if (cry && this.audio.hasFx(cry) && (kind === 'headshot' || kind === 'hitGrunt' || !this.audio.samples.yell || Math.random() < 0.75)) {
+      if ((kind === 'pain' || kind === 'hitGrunt') && this.time < (e.cryEnd || 0)) return;
       if (this.audio.manCry(cry, v, this.enemyPan(e), e.pers.voice, dist)) { e.cryEnd = this.time + 1.4; return; }
-      if (kind === 'headshot') return;
+      if (kind === 'headshot' || kind === 'hitGrunt') return;
     }
     if (kind === 'headshot') { if (Math.random() < 0.5) this.audio.gasp(v, this.enemyPan(e), e.pers.voice, dist); return; }
     if ((kind === 'pain' || kind === 'deathScream') && this.audio.samples.yell) { this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist); return; }
@@ -2311,6 +2317,15 @@ export class Game {
     if (kind === 'burnScream' && this.audio.hasFx('soldier_burning')) { if (e.burnCried) return; e.burnCried = true; }
     if (kind === 'dyingGroan' && this.audio.hasFx('soldier_wounded')) { if (this.time < (e.groanAt || 0)) return; e.groanAt = this.time + 5 + Math.random() * 5; }
     this.audio[kind](v, this.enemyPan(e), e.pers.voice, dist);
+  }
+
+  /** One of ours panicking at `pos` (a shell close, flames on the nest): the recorded panicked
+   *  cry, no more than one every four seconds from our side. */
+  ourPanic(pos) {
+    if (!this.audio.hasFx('soldier_panic') || this.time < (this.ourPanicT || 0)) return;
+    const dist = pos.distanceTo(this.playerPos);
+    const v = Math.pow(THREE.MathUtils.clamp(1 - dist / 110, 0, 1), 1.2);
+    if (this.audio.manCry('soldier_panic', v, dist < 2 ? 0 : this.panOf(pos), 0.95 + Math.random() * 0.1, dist)) this.ourPanicT = this.time + 4 + Math.random() * 3;
   }
 
   sprayFlame(e, dist, dt) {
@@ -2325,7 +2340,8 @@ export class Game {
     while (e.flameAcc >= 1) { e.flameAcc--; this.particles.flameJet(_v2, target); }
     e.flameSnd -= dt;
     if (e.flameSnd <= 0) { e.flameSnd = 0.14; this.audio.flame(e.pos.distanceTo(this.playerPos), this.panOf(e.pos)); }
-    if (st.isPlayer) this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25);
+    if (st.isPlayer) { this.flameGlow = Math.max(this.flameGlow, 1 - dist / 25); if (dist < 14) this.ourPanic(this.playerPos); }
+    else if (dist < 12 && Math.random() < dt * 0.5) this.ourPanic(st.pos);
     if (dist < e.flameRange + 1) {
       e.burnAcc += dt * 20 * THREE.MathUtils.clamp(1.3 - dist / 18, 0.3, 1);
       if (e.burnAcc >= 4) { e.burnAcc -= 4; this.hitStation(st, 4, true); }

@@ -110,8 +110,9 @@ the sounds are made with WebAudio.
   jerkins, greatcoats, scarves, rolled sleeves and respirator bags; corporals and sergeants
   wear chevrons on their sleeves. A replacement who reaches a gun is the same man you see
   manning it.
-- **Voices**: recorded pain cries on hits, death cries, a choked-off sound on a headshot,
-  screams when burning, groans from the wounded, panicked yells from those who run, and berserker
+- **Voices**: recorded grunts and pain cries on hits, death cries, a choked-off sound on a
+  headshot, screams when burning, groans from the wounded, panicked cries from men who break
+  and run (and from ours when a shell lands close or flames reach a nest), panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.
 - **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy

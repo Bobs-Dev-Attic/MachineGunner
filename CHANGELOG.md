@@ -4,6 +4,15 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.2
+- **More recorded voices.** A grunt as a round goes into a man who stays on his feet (5 takes),
+  groans from the wounded lying out on the field (7 more takes, alongside the earlier ones), and
+  panicked cries (6) from enemy soldiers who break and run, in place of the synthesized ones.
+- **Our men panic too.** A shell landing close to the gun or to our riflemen, or a flamethrower
+  reaching a nest, sets one of ours crying out (no more than one every four seconds).
+- **Sniper shots are recorded**: a sharp crack and its echo (5 takes), duller and later the
+  further off the sniper is, in place of the pitched-down rifle.
+
 ## 0.59.1
 - **Recorded cries for the wounded and the dying.** Enemy soldiers who are hit cry out (19
   takes), the dead give a death cry (5) and a headshot its own short sound (5), in place of the
