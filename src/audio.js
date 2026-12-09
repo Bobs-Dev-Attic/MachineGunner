@@ -2,7 +2,7 @@
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
 const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mgTail: ['mg_tail'],
   // The enemy's machine guns: four other guns, three rounds of each.
-  mgFoe: Array.from({ length: 12 }, (_, i) => `mg_foe${i + 1}`), rifle: ['rifle'], cannon: ['cannon'], battle: ['battle_loop'],
+  mgFoe: Array.from({ length: 12 }, (_, i) => `mg_foe${i + 1}`), rifle: Array.from({ length: 5 }, (_, i) => `rifle_shot_${i + 1}`), cannon: ['cannon'], battle: ['battle_loop'],
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
   shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'],
@@ -818,6 +818,18 @@ export class Audio {
     this._noise(0.5, { freq: 420, gain: v, decay: 0.45, delay });
     this._tone(70, 0.4, { gain: v * 0.4, slide: -25, delay });
     this._noise(2.2, { freq: 2600, type: 'bandpass', q: 1.5, gain: v * 0.18, attack: 0.3, decay: 2, delay: delay + 0.2 });
+  }
+  /** Anti-aircraft guns firing a few seconds' worth, `dist` m off (recorded). One at a time.
+   *  True if it played. */
+  aaFire(dist, pan = 0) {
+    if (!this.ctx || !this.hasFx('aa_fire')) return false;
+    const now = this.ctx.currentTime;
+    if (now < (this.aaEnd ?? 0)) return false;
+    const v = Math.max(0.05, Math.min(1, 1.1 - dist / 500));
+    const src = this.fxPlay('aa_fire', v, pan, Math.min(dist, 700), 0.95 + Math.random() * 0.1);
+    if (!src) return false;
+    this.aaEnd = now + Math.min(2.5, dist / 340) + src.buffer.duration - 0.2;
+    return true;
   }
   /** Flak bursting high up and far off: a flat, dull cough, a beat after the flash. */
   flak(dist = 600, pan = 0) {

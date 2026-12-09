@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.1
+- **Rifles use our own recording** in place of the BBC's: the crack of the sniper-rifle takes,
+  cut short (5 takes).
+- **Anti-aircraft fire.** While enemy aircraft are overhead our anti-aircraft guns open up off
+  along the line (at sea, the ship's other mounts, closer), and now and then you hear the enemy's
+  flak guns far off when their shells burst over their side (6 takes).
+
 ## 0.60.0
 - **New machine-gun sounds, our own recordings in place of the BBC's.** Your gun and the other
   nests fire one gun (8 rounds and the echo rolling away after a burst, cut from a recording at

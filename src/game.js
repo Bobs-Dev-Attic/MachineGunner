@@ -465,7 +465,7 @@ export class Game {
     // Tyres smouldering out in the field: a small flame and a column of black smoke.
     for (const p of this.litter.tyreFires) this.fires.push({ pos: p.clone(), life: Infinity, scale: 0.5, plume: true, acc: 0, pacc: 0 });
     // What this battle's line is protecting (objective.js), if anything.
-    this.lossReason = null; this.groanT = 0; this.bleedT = 0; this.ourPanicT = 0;
+    this.lossReason = null; this.groanT = 0; this.bleedT = 0; this.aaT = 0; this.ourPanicT = 0;
     this.objective.build(this.mode === 'campaign' ? this.mission.objective : null);
     this.hud.update(this);
   }
@@ -3007,6 +3007,13 @@ export class Game {
     }
     this.fireMissions = this.fireMissions.filter((m) => !m.fired);
     this.markers.update(dt);
+    // Enemy aircraft overhead: our anti-aircraft guns open up, off along the line to one side (at
+    // sea, the ship's other mounts, closer).
+    if (!this.over && this.time >= (this.aaT || 0) && this.planes.some((v) => v.alive)) {
+      this.aaT = this.time + 2.5 + Math.random() * 4;
+      const sea = !!MAP.ship, side = Math.random() < 0.5 ? -1 : 1;
+      this.audio.aaFire(sea ? 40 + Math.random() * 50 : 160 + Math.random() * 160, side * (0.4 + Math.random() * 0.5));
+    }
     for (const sh of this.shells) {
       sh.t -= dt;
       // Our own barrage: the first shell whistles in, and the attack flinches as it lands.

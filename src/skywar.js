@@ -84,6 +84,8 @@ export class SkyWar {
     const n = at ? 1 + (Math.random() * 2 | 0) : 3 + (Math.random() * 4 | 0);
     const cx = at ? at.x : P.x + rnd(-200, 200), cz = at ? at.z : P.z - rnd(120, 240);
     const cy = at ? at.y : P.y + rnd(110, 180);
+    // Now and then you hear the guns themselves, far off on the enemy side.
+    if (!g.over && Math.random() < 0.4) g.audio.aaFire?.(rnd(650, 950), THREE.MathUtils.clamp((cx - P.x) / 250, -0.8, 0.8));
     for (let i = 0; i < n; i++) {
       const delay = i * rnd(0.25, 0.8);
       const pos = new THREE.Vector3(cx + rnd(-25, 25), cy + rnd(-12, 12), cz + rnd(-25, 25));

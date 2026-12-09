@@ -28,7 +28,8 @@ the sounds are made with WebAudio.
   while an attack is on, with flare-ups, distant rifle shots and firefights off to either side, and
   rounds passing close whizz by. Impacts, ricochets, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires and the rain are recorded, your gun and the
   other nests fire one recorded machine gun, and the enemy's machine guns, SMGs and fighters' guns
-  four others. The rest of the game's sounds are
+  four others. Rifles use the sniper-rifle recording cut short, and anti-aircraft guns open up
+  while enemy aircraft are overhead. The rest of the game's sounds are
   synthesized. The men shout too: "Reloading!", "Incoming!", "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the wounded yell, and German attackers shout "Angriff!", "Angreifen!" and "Rückzug!" and Japanese ones "Kougekida!", "Banzai!" and "Tettai!", Italian ones "Attacca!", "Avanti!" and "Ritirata!", and Vichy French ones "Attaque!", "Charge!" and "Retraite!", from wherever
   they are on the line, fainter and more muffled with distance. Recordings: BBC Sound Effects
   archive, a battle-ambience recording, and voices made for the game.

@@ -1110,6 +1110,60 @@
    "loop": false,
    "repeat": "one at a time, at least 2 seconds apart",
    "note": "MortarRoundsLanding takes, whole, faded out"
+  },
+  {
+   "file": "aa_fire_01.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "aa_fire_02.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "aa_fire_03.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "aa_fire_04.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "aa_fire_05.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "aa_fire_06.mp3",
+   "event": "aa_fire",
+   "play_when": "Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one at a time, a few seconds apart",
+   "note": "Cut from AntiAircraftFire takes"
   }
  ]
 }
