@@ -47,6 +47,19 @@ export class Radio {
     return true;
   }
 
+  /** A call of your own (or straight back to you) that goes out at once: it cuts off a less
+   *  urgent recorded call and jumps the queue; behind a more urgent one it waits its turn. */
+  sayNow(from, text, kind = 'info', prio = 7) {
+    const g = this.game;
+    if (this.voCur && this.time < this.voCur.end) {
+      if (this.voCur.priority >= prio) { this.q.push({ from, text, kind, prio: prio + 10, t: this.time }); return true; }
+      g.audio.voStop(); this.voCur = null; this.voLines = [];
+    }
+    this.busy = 0;
+    this.q.push({ from, text, kind, prio: prio + 10, t: this.time });
+    return true;
+  }
+
   // ---- calls the game makes
   spot(what, pos, extra = '') {
     const msg = {
@@ -203,8 +216,8 @@ export class Radio {
     const [n, band] = this.artySector(pt);
     if (this.voCue('artillery_called', { file: `vo_artillery_${n}_${band}.mp3`, part: fired ? 'b' : 'a' })) return true;
     const words = ['one', 'two', 'three'][n - 1] + ' ' + band[0].toUpperCase() + band.slice(1);
-    if (fired) return this.say('arty-shot', 'Bravo Two', `Shot, over. Rounds on the way, sector ${words}`, 'warn', 0, 7);
-    return this.say('arty-call', 'Able One', `Fire mission, sector ${words}, over`, 'warn', 0, 7);
+    if (fired) return this.sayNow('Bravo Two', `Shot, over. Rounds on the way, sector ${words}`, 'warn', 6);
+    return this.sayNow('Able One', `Fire mission, sector ${words}, over`, 'warn', 6);
   }
 
   // ---- the rest of the net: warnings from higher up, orders, other units, aircraft

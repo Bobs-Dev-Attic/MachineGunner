@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.58.2
+- **Air strikes take time:** calling one radios the request for the sector in your sights
+  ("Battalion, Able One. Request air strike, sector two Echo, over"), and higher up answers a few
+  seconds later. The fighters arrive 8 to 18 seconds after the call, sometimes up to 32 while
+  they finish another job (3 to 6 in arcade). Their leader calls as they roll in ("Rolling in
+  from behind you, guns hot"), and they strafe the strip as it was called. The AIR button stays
+  greyed out while a strike is on its way.
+- Your own radio calls (air and artillery requests, and the answers to them) now go out at once:
+  they cut off a less urgent recorded call instead of waiting behind it and going stale.
+
 ## 0.58.1
 - **Artillery takes time:** calling a strike now radios the request ("Bravo Two, artillery
   sector two Echo"), and the battery fires some seconds later: usually 5 to 13, sometimes up to

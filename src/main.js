@@ -52,7 +52,7 @@ const hud = {
     reloadTimer('air', airNext, g.air.reloadTime);
     reloadTimer('flare', g.flareNext, g.flareReloadTime);
     $('flare-btn').classList.toggle('loading', g.weather.flareStock <= 0 && g.flareNext != null);
-    $('air-btn').classList.toggle('empty', g.air.count <= 0 || g.air.planes.length > 0);
+    $('air-btn').classList.toggle('empty', g.air.count <= 0 || g.air.planes.length > 0 || !!g.air.sortie);
     $('air-btn').classList.toggle('loading', g.air.count <= 0 && airNext != null);
     $('zoom-btn').classList.toggle('on', !!g.zoom);
     $('arty-btn').classList.toggle('empty', g.arty <= 0);

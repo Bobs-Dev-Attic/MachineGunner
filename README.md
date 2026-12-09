@@ -491,6 +491,9 @@ the sounds are made with WebAudio.
   sights; the battery fires 5 to 13 seconds later (now and then up to 20, while it finishes
   another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the
   shells land a few seconds after that. Aim ahead of a moving target.
+- **Air strikes take time too**: the request goes up to battalion, which answers a few seconds
+  later, and the fighters arrive 8 to 18 seconds after the call (now and then up to 32; 3 to 6
+  in arcade). Their leader calls as they roll in, and they strafe the strip you called.
 - **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
   time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
   and AIR buttons show a reload timer: a clock under the count and a fill rising up the button. Battles where shells are rationed reload at half speed.

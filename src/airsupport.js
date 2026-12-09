@@ -1,4 +1,5 @@
-// Air support. Call it in (AIR, or C) and a pair of our fighters comes in low from behind our
+// Air support. Call it in (AIR, or C): the request goes over the radio, and some seconds
+// later (it varies) a pair of our fighters comes in low from behind our
 // line, dives over the trenches and strafes down the line the gunner is aiming along: two
 // streams of rounds walking across the ground ahead of them, kicking up dirt, cutting down the
 // men in their path and shooting up jeeps (bullets only spark off a tank). They pull up out over
@@ -23,7 +24,7 @@ export class AirSupport {
 
   reset() {
     for (const p of this.planes) this.drop(p);
-    this.planes = [];
+    this.planes = []; this.sortie = null;
     this.count = this.game.cheat('infArty') ? 2 : 0;
     this.coolT = 0;
   }
@@ -51,6 +52,7 @@ export class AirSupport {
   call() {
     const g = this.game;
     if (this.count <= 0 || g.over) return false;
+    if (this.sortie) { g.notify('Fighters already called: on their way', 'warn'); return false; }
     if (this.planes.length) { g.notify('Fighters already on their run', 'warn'); return false; }
     this.count--;
     const aim = g.aimPoint(new THREE.Vector3());
@@ -62,6 +64,27 @@ export class AirSupport {
     // Never onto our own line: the strip starts well out in front of the trenches.
     if (start.z > -22) start.z = -22;
     const end = start.clone().addScaledVector(_d, RUN);
+    // The request goes up the line, and the fighters take a while to come: usually 8 to 18 s,
+    // now and then much longer while they finish another job; quicker in arcade. They come in
+    // on the strip as it was called, wherever the attack has moved since.
+    const wait = g.cheat('infArty') ? 3 + Math.random() * 3
+      : 8 + Math.random() * 10 + (Math.random() < 0.2 ? 6 + Math.random() * 8 : 0);
+    this.sortie = { start, end, dir: _d.clone(), t: wait, ackT: 3.5 };
+    const [n, band] = g.radio.artySector(aim);
+    const sector = ['one', 'two', 'three'][n - 1] + ' ' + band[0].toUpperCase() + band.slice(1);
+    const N = g.radio.net();
+    this.pilot = N.pilot[(Math.random() * N.pilot.length) | 0];
+    this.hq = N.hq;
+    g.radio.sayNow('Able One', `${N.hq}, Able One. Request air strike, sector ${sector}, over`, 'warn', 6);
+    g.hud.banner('AIR STRIKE REQUESTED', 1.8);
+    return true;
+  }
+
+  /** The fighters arrive: two of them dive onto the strip, and their leader calls it. */
+  launch() {
+    const g = this.game, { start, end, dir } = this.sortie;
+    this.sortie = null;
+    const _d = dir;
     for (const s of [-1, 1]) {
       // Each fighter a little to one side and a little behind the other.
       const side = new THREE.Vector3(-_d.z, 0, _d.x).multiplyScalar(s * 4.5);
@@ -69,8 +92,7 @@ export class AirSupport {
     }
     g.shock = Math.min(0.4, g.shock + 0.2); // fighters overhead rattle the whole attack
     g.hud.banner('AIR SUPPORT INBOUND', 1.8);
-    g.radio.say('air-in', 'HQ', 'Fighters inbound: keep your heads down', 'good', 0, 5);
-    return true;
+    g.radio.sayNow(this.pilot || 'Blue Leader', `Able One, ${this.pilot || 'Blue Leader'}. Rolling in from behind you, guns hot. Keep your heads down`, 'good', 7);
   }
 
   build(start, end, dir, delay) {
@@ -137,6 +159,12 @@ export class AirSupport {
         }
       }
     } else if (this.count >= MAX) this.coolT = 0;
+    if (this.sortie) {
+      const S = this.sortie;
+      // Higher up answers the request.
+      if (S.ackT != null && (S.ackT -= dt) <= 0) { S.ackT = null; g.radio.sayNow(this.hq, `Able One, ${this.hq}. Roger, fighters assigned. Stand by, out`, 'info', 5); }
+      if ((S.t -= dt) <= 0 && !g.over) this.launch();
+    }
     for (const p of this.planes) {
       p.t += dt;
       if (p.t < 0) continue;
