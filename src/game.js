@@ -530,16 +530,22 @@ export class Game {
   }
 
   /** Damage to a nest: the player if he is there (his loader sometimes catches it), else its crew. */
-  hitStation(st, n, burn = false) {
+  hitStation(st, n, burn = false, from = null) {
     // Gaps in the sandbags let more through; so does a thin, hasty nest, less a deep one or a pit.
     if (!burn) n = Math.round(n * (1 + (1 - st.cover) * 0.9) * (NEST_GUARD[st.site.nest] || 1));
     if (st.isPlayer) {
       if (st.crew.alive && !burn && Math.random() < 0.15) st.hurt(n);
-      else this.damage(n, burn);
+      else this.damage(n, burn, from);
     } else st.hurt(n * (burn ? 1.3 : 1), burn ? 'burn' : 'shot');
   }
 
   notify(text, kind = 'info') { this.hud.notify(text, kind); }
+
+  /** Where `pos` lies round the screen, as an angle: 0 straight ahead, +π/2 to the right. */
+  screenBearing(pos) {
+    _v.copy(pos).sub(this.camera.getWorldPosition(_v2)).applyQuaternion(_q.copy(this.camera.getWorldQuaternion(_q)).invert());
+    return Math.atan2(_v.x, -_v.z);
+  }
 
   /** Stereo pan of a world position relative to where the player is looking. */
   panOf(pos) {
@@ -1034,7 +1040,7 @@ export class Game {
     const delay = from.distanceTo(st.pos) / 700;
     setTimeout(() => {
       if (this.over) return;
-      if (hit) this.hitStation(st, dmg);
+      if (hit) this.hitStation(st, dmg, false, from);
       else if (Math.random() < 0.45) this.bagHit(st, 1, from);
       else {
         if (st.isPlayer && Math.random() < 0.3) this.audio.whiz();
@@ -1483,13 +1489,13 @@ export class Game {
       // A closed ring of bags also takes a blast behind the gun.
       const walled = sh ? (ly > st.site.arc + 0.2 ? 0.3 : sh === 'house' ? 1 : 0.6) : st.site.nest === 'ring' && ly > 1.9 ? 0.6 : 1;
       if (!incendiary && d < radius * 2.6 && d >= radius * 0.5 && Math.random() < 0.45 * walled * (1 - d / (radius * 2.6)) * (1 - st.cover * 0.7)) {
-        this.hitStation(st, 6 + Math.round(Math.random() * 8)); // fragments
+        this.hitStation(st, 6 + Math.round(Math.random() * 8), false, pos); // fragments
         if (st.isPlayer) this.notify('Hit by shrapnel', 'bad');
       }
       if (d >= radius * 1.3) continue;
       const dmg = Math.round(42 * walled * (1 - d / (radius * 1.3)) * (1 + (1 - st.cover) * 0.6));
       if (dmg <= 0) continue;
-      if (st.isPlayer) { this.damage(dmg); if (st.crew.alive) st.hurt(dmg * 0.8, 'blast'); }
+      if (st.isPlayer) { this.damage(dmg, false, pos); if (st.crew.alive) st.hurt(dmg * 0.8, 'blast'); }
       else st.hurt(dmg * 1.15, 'blast');
     }
     // The blast reaching the player: fragments whine past, dirt rains down, ears ring.
@@ -1676,7 +1682,8 @@ export class Game {
     this.audio.playerGroan(delay);
   }
 
-  damage(n, burn = false) {
+  /** `from`, where it came from, if known: the HUD shows a red arc on that side. */
+  damage(n, burn = false, from = null) {
     if (this.over) return;
     this.calmT = 0;
     this.health = Math.max(0, this.health - n);
@@ -1684,7 +1691,7 @@ export class Game {
     // Hit hard: you yell it (now and then, not at every graze), or, badly hurt, groan.
     if (!burn && n >= 8 && this.health > 0 && this.time >= (this.hitCallT || 0)) { this.hitCallT = this.time + 7; this.audio.shoutHit(0.4, 0); }
     else if (this.health > 0 && (n >= 12 || this.health < 45) && this.time >= (this.groanT || 0)) this.playerGroan(1.2);
-    this.hud.hurt(n, burn);
+    this.hud.hurt(n, burn, from ? this.screenBearing(from) : null);
     this.shake = Math.min(1, this.shake + 0.2);
     if (this.health <= 0) { this.audio.playerDie(); this.gameOver(); }
   }
@@ -2361,7 +2368,7 @@ export class Game {
     else if (dist < 12 && Math.random() < dt * 0.5) this.ourPanic(st.pos);
     if (dist < e.flameRange + 1) {
       e.burnAcc += dt * 20 * THREE.MathUtils.clamp(1.3 - dist / 18, 0.3, 1);
-      if (e.burnAcc >= 4) { e.burnAcc -= 4; this.hitStation(st, 4, true); }
+      if (e.burnAcc >= 4) { e.burnAcc -= 4; this.hitStation(st, 4, true, e.pos); }
       // Flames catch on the parapet.
       if (Math.random() < dt * 0.8) {
         const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.6;
@@ -2449,7 +2456,7 @@ export class Game {
   enemyShoot(e, dist, burst = 0) {
     if (e.inj.disarmed) {
       // No weapon: fists and boots, only at the sandbags.
-      if (dist < 4 && Math.random() < 0.6) this.hitStation(e.target, 5 + Math.round(Math.random() * 5));
+      if (dist < 4 && Math.random() < 0.6) this.hitStation(e.target, 5 + Math.round(Math.random() * 5), false, e.pos);
       return;
     }
     if (e.weapon === 'smg' && burst === 0) {
@@ -2478,9 +2485,10 @@ export class Game {
     const willHit = Math.random() < p;
     if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, st, willHit);
     const delay = dist / 700;
+    const shotFrom = e.pos.clone();
     setTimeout(() => {
       if (this.over) return;
-      if (willHit) this.hitStation(st, 6 + Math.round(Math.random() * 6));
+      if (willHit) this.hitStation(st, 6 + Math.round(Math.random() * 6), false, shotFrom);
       else if (Math.random() < 0.5) this.bagHit(st, 1 + (Math.random() < 0.3 ? 1 : 0), e.pos);
       else {
         if (st.isPlayer && Math.random() < 0.35) this.audio.whiz();

@@ -35,6 +35,8 @@ const hud = {
   update(g) {
     setStyle('hp', 'width', Math.min(100, g.health) + '%');
     setStyle('hp', 'background', g.health > 50 ? '#9fc16a' : g.health > 25 ? '#e0b34a' : '#e0503a');
+    setText('hp-n', String(Math.ceil(g.health)));
+    $('hp').classList.toggle('crit', g.health <= 25);
     const cond = g.inBreak ? '' : g.weather.label();
     setText('wave', cond ? `${g.waveLabel} · ${cond}` : g.waveLabel);
     setStyle('cover', 'width', Math.round(g.station.cover * 100) + '%');
@@ -46,7 +48,9 @@ const hud = {
     setText('score', g.score.toLocaleString());
     const inf = g.cheat('infAmmo');
     setText('ammo-n', g.reloading > 0 ? '...' : inf ? '∞' : String(g.ammo));
-    $('ammo').classList.toggle('low', !inf && g.ammo < 40);
+    const low = !inf && g.ammo < 40 && !(g.reloading > 0);
+    $('ammo').classList.toggle('low', low);
+    setText('belt-l', low ? 'LOW BELT · RELOAD' : '/ BELT');
     setStyle('heat', 'width', (g.heat * 100).toFixed(0) + '%');
     $('heat').parentElement.classList.toggle('over', g.overheated);
     setText('heat-label', g.reloading > 0 ? 'CHANGING BELT' : g.overheated ? 'OVERHEATED!' : g.soak > 0.6 ? 'BARREL HEAT · SOAKED' : g.soak > 0.3 ? 'BARREL HEAT · WARM' : 'BARREL HEAT');
@@ -111,12 +115,18 @@ const hud = {
   },
   banner(text, dur) { const b = $('banner'); b.textContent = text; b.style.opacity = 1; this.bannerT = dur; },
   popup(text) { const p = $('popup'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); },
-  hitMarker(kill) { const h = $('hitmarker'); h.classList.toggle('kill', kill); h.style.opacity = 1; this.hitT = 0.12; },
-  hurt(n, burn) { this.hurtT = Math.min(1, this.hurtT + n / (burn ? 60 : 25)); vibrate(burn ? 15 : 40); },
+  // A hit is a small cross; a kill a bigger one in a ring, so the two differ by shape, not only colour.
+  hitMarker(kill) { const h = $('hitmarker'); h.classList.toggle('kill', kill); h.textContent = kill ? '✖' : '✕'; h.style.opacity = 1; this.hitT = kill ? 0.3 : 0.2; },
+  hurt(n, burn, bearing = null) {
+    this.hurtT = Math.min(1, this.hurtT + n / (burn ? 60 : 25)); vibrate(burn ? 15 : 40);
+    // A red arc round the crosshair on the side the hit came from.
+    if (bearing != null) { const d = $('hurtdir'); d.style.transform = `rotate(${bearing.toFixed(3)}rad)`; d.style.opacity = Math.min(1, 0.55 + n / 25); this.dirT = 1.1; }
+  },
   burn(v) { setStyle('burn', 'opacity', (Math.min(1, v * 1.4)).toFixed(2)); },
   tick(dt) {
     if (this.bannerT > 0 && (this.bannerT -= dt) <= 0) $('banner').style.opacity = 0;
     if (this.hitT > 0 && (this.hitT -= dt) <= 0) $('hitmarker').style.opacity = 0;
+    if (this.dirT > 0 && (this.dirT -= dt) <= 0) $('hurtdir').style.opacity = 0;
     this.hurtT = Math.max(0, this.hurtT - dt * 1.2);
     if (!$('vignette').classList.contains('low')) $('vignette').style.opacity = this.hurtT;
     else $('vignette').style.opacity = '';
@@ -539,7 +549,8 @@ $('restart-btn').addEventListener('click', () => start());
 function goBack() {
   if (!$('warning').classList.contains('hidden')) { $('warning-ok').click(); return true; }
   if (running && !game.over) { pause(!paused); return true; }
-  if (running) { toMenu(); return true; } // the end-of-battle screen
+  // The end-of-battle screen: back to the list the battle was picked from, as its MENU button does.
+  if (running) { const b = !$('won').classList.contains('hidden') ? 'won-menu-btn' : !$('over').classList.contains('hidden') ? 'over-menu-btn' : null; if (b) $(b).click(); else toMenu(); return true; }
   for (const id of ['licenses', 'options', 'changelog', 'arcade', 'battles', 'campaign']) {
     if (!$(id).classList.contains('hidden')) { $(id + '-back').click(); return true; }
   }

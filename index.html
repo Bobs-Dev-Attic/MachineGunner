@@ -21,10 +21,11 @@
     <div id="burn"></div>
     <div id="crosshair"><span></span><span></span><span></span><span></span><i></i></div>
     <div id="hitmarker">✕</div>
+    <div id="hurtdir"></div>
     <div id="top">
-      <div class="stat"><label>HEALTH</label><div class="bar"><div id="hp"></div></div>
+      <div class="stat"><label>HEALTH <span id="hp-n">100</span></label><div class="bar"><div id="hp"></div></div>
         <label class="sub">SANDBAGS</label><div class="bar thin"><div id="cover"></div></div></div>
-      <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span id="score">0</span></div>
+      <div id="center-stats"><span id="wave">WAVE 1</span><span id="kills">KILLS 0</span><span>SCORE <span id="score">0</span></span></div>
       <button id="pause-btn" aria-label="Pause">II <small>PAUSE</small></button>
     </div>
     <div id="stations">
@@ -38,7 +39,7 @@
     <div id="banner"></div>
     <div id="popup"></div>
     <div id="bottom-left">
-      <div id="ammo"><b id="ammo-n">250</b><small>/ BELT</small></div>
+      <div id="ammo"><b id="ammo-n">250</b><small id="belt-l">/ BELT</small></div>
       <div class="stat"><label id="heat-label">BARREL HEAT</label><div class="bar heat"><div id="heat"></div></div></div>
     </div>
     <div id="controls">

@@ -22,10 +22,16 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #crosshair span:nth-child(3) { bottom: var(--g, 6px); } #crosshair span:nth-child(4) { top: var(--g, 6px); }
 #crosshair i { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; }
 #hitmarker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; opacity: 0; color: #fff; text-shadow: 0 0 3px #000; }
-#hitmarker.kill { color: #ff4a3a; }
+#hitmarker.kill { color: #ff4a3a; font-size: 34px; width: 46px; height: 46px; line-height: 46px; text-align: center; border: 3px solid #ff4a3a; border-radius: 50%; box-shadow: 0 0 3px #000; }
+/* Damage direction: an arc of a ring round the crosshair, turned toward where the hit came from. */
+#hurtdir { position: absolute; left: 50%; top: 50%; width: min(56vh, 56vw); height: min(56vh, 56vw); translate: -50% -50%;
+  border-radius: 50%; border: 7px solid transparent; border-top-color: rgba(255, 40, 30, .95); opacity: 0; transition: opacity .25s;
+  filter: drop-shadow(0 0 3px #000); pointer-events: none; }
 
-#top { position: absolute; top: 10px; left: 14px; right: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.stat label { font-size: 11px; letter-spacing: 2px; opacity: .8; display: block; margin-bottom: 3px; text-shadow: 0 1px 2px #000; }
+/* The HUD's padding doesn't move absolutely placed boxes, so each adds the safe area itself
+   (a punch-hole camera or a rounded corner would cover the health bar or the pause button). */
+#top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.stat label { font-size: 12px; letter-spacing: 2px; opacity: .8; display: block; margin-bottom: 3px; text-shadow: 0 1px 2px #000; }
 .bar { width: min(30vw, 200px); height: 10px; background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .35); }
 .bar > div { height: 100%; width: 100%; background: #9fc16a; transition: width .15s; }
 .bar.heat > div { background: linear-gradient(90deg, #e8c25a, #e86a2a, #ff2a1a); width: 0; transition: none; }
@@ -39,14 +45,14 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   pointer-events: auto; touch-action: none; opacity: .92; }
 #minimap.mm-big { width: 220px; height: 220px; opacity: .97; }
 #minimap.off { display: none; }
-@media (max-height: 420px) { #minimap { width: 100px; height: 100px; top: 54px; } #minimap.mm-big { width: 180px; height: 180px; } }
+@media (max-height: 420px) { #minimap { width: 100px; height: 100px; top: calc(54px + env(safe-area-inset-top)); } #minimap.mm-big { width: 180px; height: 180px; } }
 
-#stations { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-#stations .st { pointer-events: auto; width: 104px; padding: 4px 6px 5px; border-radius: 6px; text-align: left; touch-action: none;
-  background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .25); font-size: 10px; line-height: 1.25; }
-#stations .st .trait { display: block; font-size: 9px; opacity: .7; letter-spacing: .5px; white-space: nowrap; }
-#stations .st b { display: block; font-size: 11px; letter-spacing: 2px; white-space: nowrap; }
-#stations .st b small { float: right; letter-spacing: 0; color: #ffd36a; font-size: 10px; }
+#stations { position: absolute; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+#stations .st { pointer-events: auto; width: 120px; padding: 4px 6px 5px; border-radius: 6px; text-align: left; touch-action: none;
+  background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 255, 255, .25); font-size: 12px; line-height: 1.25; }
+#stations .st .trait { display: block; font-size: 12px; opacity: .7; letter-spacing: .5px; white-space: nowrap; }
+#stations .st b { display: block; font-size: 12px; letter-spacing: 2px; white-space: nowrap; }
+#stations .st b small { float: right; letter-spacing: 0; color: #ffd36a; font-size: 12px; }
 #stations .st .crew { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 #stations .st i { display: block; height: 3px; margin-top: 3px; background: rgba(255, 255, 255, .15); }
 #stations .st i em { display: block; height: 100%; background: #9fc16a; }
@@ -60,7 +66,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #stations .st.overrun { border-color: #e0503a; background: rgba(100, 20, 10, .55); }
 #stations .st.overrun .crew { color: #ff7a5a; }
 #stations .st.alert { animation: blink .4s infinite; }
-#feed { position: absolute; top: 92px; left: calc(14px + env(safe-area-inset-left)); width: min(42vw, 320px); font-size: 12px; line-height: 1.5;
+#feed { position: absolute; top: calc(92px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); width: min(42vw, 320px); font-size: 12px; line-height: 1.5;
   text-shadow: 0 1px 2px #000; }
 #feed div { transition: opacity .6s; }
 #feed .bad { color: #ff7a5a; } #feed .warn { color: #f0c060; } #feed .good { color: #a8d878; }
@@ -68,7 +74,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #radio { position: absolute; bottom: calc(104px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); width: min(38vw, 380px); z-index: 2; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
   background: rgba(14, 20, 12, .55); border-left: 3px solid #6f8a4a; padding: 4px 8px 5px; pointer-events: none; opacity: 0; transition: opacity .5s; }
 #radio.on { opacity: 1; }
-#radio .hd { font-size: 10px; letter-spacing: 2px; color: #9fb57a; }
+#radio .hd { font-size: 12px; letter-spacing: 2px; color: #9fb57a; }
 #radio .hd i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3c4a2c; margin-right: 6px; vertical-align: 0; }
 #radio.tx .hd i { background: #e05a3a; box-shadow: 0 0 6px #e05a3a; }
 #radio .log div { color: #d8e2c4; text-shadow: 0 1px 2px #000; transition: opacity .6s; }
@@ -85,6 +91,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #ammo { font-size: 30px; text-shadow: 0 2px 4px #000; margin-bottom: 6px; }
 #ammo small { font-size: 12px; margin-left: 6px; opacity: .8; }
 #ammo.low b { color: #ff6a4a; }
+#ammo.low small { color: #ff8a6a; opacity: 1; font-weight: bold; animation: lowblink .8s infinite; }
+@keyframes lowblink { 50% { opacity: .45; } }
+/* Low health also shows as stripes, not only as red. */
+.bar > div.crit { background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(0, 0, 0, .45) 5px 10px) !important; }
 
 #controls { position: absolute; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
   display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto auto; gap: 12px; align-items: end; }
@@ -141,21 +151,23 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @media (pointer: coarse) { .desktop { display: none; } }
 @media (max-height: 420px) {
   .screen { gap: 4px; padding: 8px 20px; } .screen h1 { font-size: 34px; letter-spacing: 6px; } .screen h2 { font-size: 13px; }
-  #stations { top: 34px; } #stations .st { width: 92px; font-size: 9px; padding: 3px 5px; } #feed { top: 80px; font-size: 11px; } #radio { font-size: 11px; }
-  .help { font-size: 11px; line-height: 1.4; } .brief { font-size: 12px; } .big { padding: 10px 30px; }
+  /* Small phones: one line of name per nest card (the trait goes), but nothing under 12 px. */
+  #stations { top: calc(34px + env(safe-area-inset-top)); } #stations .st { width: 112px; padding: 3px 5px; } #stations .st .trait { display: none; }
+  #feed { top: calc(80px + env(safe-area-inset-top)); }
+  .help { font-size: 12px; line-height: 1.4; } .brief { font-size: 12px; } .big { padding: 10px 30px; }
   #fire-btn { width: 100px; height: 100px; }
 }
 
 /* In-game updater on the title screen */
 /* In the page's flow under the menu, so it never sits on top of OPTIONS or HOW TO PLAY. */
 #update { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b8ab88; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-#update .small-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 1px; margin: 0; }
+#update .small-btn { padding: 6px 12px; font-size: 12px; letter-spacing: 1px; margin: 0; }
 /* A phone on its side: the menu fills the height, so the notice goes in the free corner beside the
    title, stacked, instead of below the fold. */
 @media (max-height: 420px) {
   #update { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); margin: 0;
-    flex-direction: column; align-items: flex-end; gap: 5px; max-width: 22vw; text-align: right; font-size: 11px; }
-  #update .small-btn { padding: 5px 9px; font-size: 10px; }
+    flex-direction: column; align-items: flex-end; gap: 5px; max-width: 22vw; text-align: right; font-size: 12px; }
+  #update .small-btn { padding: 5px 9px; font-size: 12px; }
   #update-bar { width: 100%; }
 }
 #update-btn { border-color: #9fc16a; color: #cfe6a0; }
@@ -164,7 +176,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #update-bar i { display: block; height: 100%; width: 0; background: #9fc16a; }
 
 /* Sandbag cover under the health bar */
-.stat label.sub { margin-top: 5px; font-size: 9px; }
+.stat label.sub { margin-top: 5px; font-size: 12px; }
 .bar.thin { height: 5px; }
 .bar.thin > div { background: #c8b080; }
 /* Dirt thrown onto the view by a close blast */
@@ -183,7 +195,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .menu-row.opts { font-size: 13px; color: #d8cba8; gap: 14px; }
 .menu-row select { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 4px 6px; font: inherit; }
 .big.alt { background: #3a3a2a; box-shadow: 0 4px 0 #1a1a10; }
-.small-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 1px; margin: 0; }
+.small-btn { padding: 6px 12px; font-size: 12px; letter-spacing: 1px; margin: 0; }
 /* Mission select */
 .big.hist { background: #4a5560; box-shadow: 0 4px 0 #1e252b; font-size: 0.8em; }
 #battles .sub-intro { max-width: min(720px, 92vw); margin: -6px auto 10px; font-size: 12px; color: #cbbf9c; text-align: center; }
@@ -196,27 +208,27 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .mission { width: 170px; min-height: 120px; text-align: left; padding: 10px 12px; background: rgba(20,18,12,.75); border: 1px solid rgba(232,215,168,.45);
   color: #e8d7a8; font: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
 .mission b { font-size: 15px; letter-spacing: 1px; }
-.mission small { color: #c06a3a; font-size: 11px; }
-.mission p { margin: 0; font-size: 11px; line-height: 1.35; color: #cbbf9c; }
-.mission .meta { margin-top: auto; font-size: 10px; color: #9fc16a; }
+.mission small { color: #c06a3a; font-size: 12px; }
+.mission p { margin: 0; font-size: 12px; line-height: 1.35; color: #cbbf9c; }
+.mission .meta { margin-top: auto; font-size: 12px; color: #9fc16a; }
 .mission.locked { opacity: .4; cursor: default; }
 .mission.done { border-color: #9fc16a; }
 #won-stats { text-align: center; line-height: 1.6; }
 @media (max-height: 500px) {
   .mission { width: 150px; min-height: 100px; padding: 6px 8px; }
-  .mission p { font-size: 10px; }
+  .mission p { font-size: 12px; }
 }
 
 /* version label (home page) and changelog */
 .version { background: none; border: 1px solid rgba(184,171,136,.35); color: #b8ab88; font: inherit; font-size: 12px; letter-spacing: 2px; padding: 3px 10px; margin: -4px 0 8px; cursor: pointer; border-radius: 3px; pointer-events: auto; }
 .version:hover { color: #e8d7a8; border-color: #b8ab88; }
 #changelog-list { max-width: 640px; width: 90vw; max-height: 55vh; overflow-y: auto; text-align: left; font-size: 13px; line-height: 1.5; background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 6px 16px 12px; margin-bottom: 14px; }
-#licenses-text { max-width: 680px; width: 90vw; max-height: 60vh; overflow-y: auto; text-align: left; font-size: 11px; line-height: 1.45; white-space: pre-wrap; background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 10px 14px; margin: 0 0 14px; }
+#licenses-text { max-width: 680px; width: 90vw; max-height: 60vh; overflow-y: auto; text-align: left; font-size: 12px; line-height: 1.45; white-space: pre-wrap; background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 10px 14px; margin: 0 0 14px; }
 #licenses-btn { margin: 4px 0 10px; }
 #warning { z-index: 30; background: rgba(8,7,5,.94); }
 #warning .brief { max-width: 640px; }
 #changelog-list h3 { margin: 12px 0 4px; font-size: 14px; letter-spacing: 2px; color: #e8d7a8; }
-#changelog-list h3.current::after { content: '  · INSTALLED'; color: #9fc16a; font-size: 11px; }
+#changelog-list h3.current::after { content: '  · INSTALLED'; color: #9fc16a; font-size: 12px; }
 #changelog-list ul { margin: 0; padding-left: 18px; }
 
 /* options page */
@@ -225,7 +237,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 10px 14px; max-width: 1100px; width: 94vw; text-align: left; }
 .opt-grid section { background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 8px 14px 10px; }
 .opt-grid h3 { margin: 2px 0 8px; font-size: 13px; letter-spacing: 3px; color: #e8d7a8; }
-.opt-grid h3 small { font-size: 10px; letter-spacing: 1px; color: #9a8f70; font-weight: normal; margin-left: 6px; }
+.opt-grid h3 small { font-size: 12px; letter-spacing: 1px; color: #9a8f70; font-weight: normal; margin-left: 6px; }
 .opt-grid label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; color: #d8cba8; }
 .opt-grid label.chk { justify-content: flex-start; }
 .opt-grid select, .opt-grid input[type=range] { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 3px 5px; font: inherit; max-width: 60%; }
@@ -242,7 +254,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   background: radial-gradient(circle, rgba(255,240,200,.0) 35%, rgba(255,220,170,.5) 62%, rgba(190,220,255,.25) 70%, rgba(255,255,255,0) 74%); }
 #glare i:nth-child(odd) { background: radial-gradient(circle, rgba(255,230,190,.55) 0%, rgba(255,200,150,.2) 45%, rgba(255,255,255,0) 70%); }
 
-#pause-btn small { font-size: 10px; letter-spacing: 1px; opacity: .8; }
+#pause-btn small { font-size: 12px; letter-spacing: 1px; opacity: .8; }
 @media (max-height: 500px) { #pause-btn small { display: none; } }
 #arcade .sub-intro { max-width: min(720px, 92vw); margin: -6px auto 10px; font-size: 12px; color: #cbbf9c; text-align: center; }
 .arc-pick { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; max-width: 96vw; max-height: 68vh; }
@@ -251,9 +263,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .arc-pick label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .arc-pick h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: 2px; color: #e8d7a8; }
 #arc-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 58vh; width: min(420px, 88vw); padding-right: 4px; }
-#arc-list h4 { margin: 8px 0 2px; font-size: 11px; letter-spacing: 1px; color: #cbbf9c; }
+#arc-list h4 { margin: 8px 0 2px; font-size: 12px; letter-spacing: 1px; color: #cbbf9c; }
 #arc-list button { text-align: left; padding: 6px 10px; background: rgba(20,18,12,.75); border: 1px solid rgba(232,215,168,.35); border-radius: 6px; font-size: 13px; }
-#arc-list button small { display: block; opacity: .7; font-size: 11px; }
+#arc-list button small { display: block; opacity: .7; font-size: 12px; }
 #arcade-go { margin-top: 6px; }
 @media (pointer: coarse) { #pause-btn { min-width: 48px; height: 46px; font-size: 16px; border-color: rgba(232, 215, 168, .7); } }
 

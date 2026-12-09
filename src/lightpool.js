@@ -42,6 +42,10 @@ export class LightPool {
     const n = Math.min(this.real.length, this.active);
     for (let i = 0; i < this.real.length; i++) {
       const r = this.real[i], c = i < n ? cand[i] : null;
+      // Lights past the budget are switched off, not just dark: a dark light still costs every
+      // pixel, an invisible one isn't in the shader at all. The budget only changes with the
+      // options, so the one recompile that costs is then, not in a battle.
+      r.visible = i < this.active;
       if (!c) { r.intensity = 0; continue; }
       r.position.set(c.x, c.y, c.z);
       r.color.copy(c.l.color); r.intensity = c.l.intensity; r.distance = c.l.distance; r.decay = c.l.decay;

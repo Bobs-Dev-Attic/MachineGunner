@@ -852,7 +852,7 @@ export class FlameTank extends Tank {
     g.booms.sky = Math.min(1, g.booms.sky + dt * g.nightDark() * 0.25);
     if (reach >= 0.97) {
       this.burnAcc += dt * 26;
-      if (this.burnAcc >= 4) { this.burnAcc -= 4; g.hitStation(st, 5, true); }
+      if (this.burnAcc >= 4) { this.burnAcc -= 4; g.hitStation(st, 5, true, this.pos); }
       if (Math.random() < dt * 1.6) {
         const a = Math.atan2(ax, az) + (Math.random() - 0.5) * 1.8;
         g.addFire(new THREE.Vector3(st.pos.x + Math.sin(a) * 1.9, st.ground + 0.3, st.pos.z + Math.cos(a) * 1.9), 4 + Math.random() * 4, 0.7);
@@ -980,7 +980,7 @@ export class Plane {
             const d = Math.hypot(st.pos.x - ix, st.pos.z - iz);
             if (d < 2.8) {
               const last = this.hitT.get(st) || 0;
-              if (g.time - last > 0.1) { this.hitT.set(st, g.time); g.hitStation(st, 8); }
+              if (g.time - last > 0.1) { this.hitT.set(st, g.time); g.hitStation(st, 8, false, p); }
             } else if (d < 4.5 && Math.random() < 0.3 && g.bagHit) g.bagHit(st, 1, p);
           }
         }

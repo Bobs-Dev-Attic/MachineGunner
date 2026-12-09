@@ -156,6 +156,7 @@ export class SniperTeam {
   fire(sniper) {
     const g = this.game, st = this.aimSt;
     sniper.rig.muzzle.getWorldPosition(_v);
+    const from = _v.clone();
     g.particles.fire.spawn(_v, { x: 0, y: 0, z: 0 }, 0.18, 0xffd27a, 0.07);
     for (let i = 0; i < 4; i++) g.particles.smoke.spawn(_v, { x: (Math.random() - 0.5) * 0.6, y: 0.4, z: (Math.random() - 0.5) * 0.6 }, 0.3, 0xb0aea4, 1.6);
     const dist = _v.distanceTo(g.playerPos);
@@ -171,7 +172,7 @@ export class SniperTeam {
       if (g.over) return;
       if (Math.random() < p) {
         if (st.isPlayer) {
-          g.hitStation(st, 26 + Math.round(Math.random() * 12));
+          g.hitStation(st, 26 + Math.round(Math.random() * 12), false, from);
           g.shake = Math.min(1.2, g.shake + 0.5);
           g.notify('Sniper hit!', 'bad');
         } else st.hurt(55 + Math.random() * 40, 'shot');
@@ -344,6 +345,7 @@ export class MGNest {
     const g = this.game, st = this.target;
     this.gun.updateMatrixWorld(true);
     this.muzzle.getWorldPosition(_v);
+    const from = _v.clone();
     if (this.rounds % 2 === 0) g.particles.fire.spawn(_v, { x: 0, y: 0, z: 0 }, 0.14, 0xffd27a, 0.05);
     if (Math.random() < 0.25) g.particles.smoke.spawn(_v, { x: 0, y: 0.5, z: 0 }, 0.18, 0x9a9a92, 1);
     const dist = _v.distanceTo(g.playerPos);
@@ -359,7 +361,7 @@ export class MGNest {
     if (this.rounds++ % 2 === 0) g.incomingTracer(_v, st, hit);
     setTimeout(() => {
       if (g.over) return;
-      if (hit) g.hitStation(st, 5 + Math.round(Math.random() * 4));
+      if (hit) g.hitStation(st, 5 + Math.round(Math.random() * 4), false, from);
       else {
         if (Math.random() < 0.35) g.bagHit(st, 1, this.spot);
         else if (Math.random() < 0.4) g.particles.dirt(end);

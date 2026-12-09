@@ -4,6 +4,23 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.20
+Easier to read and to follow on a phone (docs/REVIEW.md, P2 usability).
+- **Where it came from:** a hit puts a red arc round the crosshair on the side it came from
+  (rifles, machine guns, snipers, blasts, flamethrowers, tanks, dogs).
+- **LOW BELT · RELOAD** beside the round count under 40 rounds, not just a red number.
+- **Clearer hit markers:** they stay up a little longer, and a kill is a bigger cross in a ring.
+- **Not by colour alone:** the health bar shows a number, and stripes when you're badly hurt.
+- **Bigger text:** nothing on screen is under 12 px any more (nest cards, the radio, mission
+  cards, the feed). On small phones the nest cards keep to one line of name, and the score
+  is labelled SCORE.
+- **Clear of the camera hole:** the health bar, the pause button, the nest cards and the feed
+  move down out of a punch-hole camera or a rounded corner.
+- **Back from the end of a battle** goes to the list you picked it from, as the MENU button
+  does, instead of the title screen.
+- **Battery saver and Low quality** now really drop to two lights: the other two are switched
+  off, not just left dark (a dark light still cost every pixel).
+
 ## 0.60.19
 Faster drawing in big attacks (docs/REVIEW.md, P2).
 - **Each soldier is about a dozen draws instead of nearly forty:** once a man is built, his

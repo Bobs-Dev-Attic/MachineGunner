@@ -62,6 +62,15 @@ their boxes for raycasts: about 11 meshes a soldier instead of 38; 30 attackers 
 draw calls, plus 21 corpses 1,830 → 871; settled corpses stop updating their matrices). Still
 open from P2-P1: one mesh or a skinned mesh per soldier, batching the corpses, a far LOD.
 
+Fixed in **v0.60.20**: P2-UX-5 (back from an end screen goes to the battle's list; the
+sub-screens were already done with P0-5), P2-UX-6 (no text under 12 px, one-line nest cards on
+small phones, SCORE label), P2-UX-7 (safe-area insets on `#top`, `#stations`, `#feed`, the mini
+map; no native-insets fallback, as Android's WebView has `env()`), P2-UX-9 (damage-direction
+arc from `game.screenBearing()`, LOW BELT, longer markers and a ringed kill marker), P2-UX-10 in
+part (health number and stripes, LOW BELT text, kill marker shape; nest states already had
+text). Also the light budget of 2 now hides the spare lights, so the shader really has 2.
+Still to do: P2-UX-3, UX-4, UX-8, UX-11, and a colour-blind palette.
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)

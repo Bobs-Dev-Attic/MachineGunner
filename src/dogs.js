@@ -167,7 +167,7 @@ export class Dog {
           if (Math.random() < 0.6) g.audio.snarl(pd, pan, this.voice); else g.audio.growl(pd, pan, this.voice);
           this.voxAt = g.time + 0.9;
         }
-        if (st.isPlayer) { g.damage(5 + Math.round(Math.random() * 4)); g.shake = Math.min(1.2, g.shake + 0.35); g.hud.dirt(0.15); }
+        if (st.isPlayer) { g.damage(5 + Math.round(Math.random() * 4), false, this.pos); g.shake = Math.min(1.2, g.shake + 0.35); g.hud.dirt(0.15); }
         else st.hurt(9, 'shot');
         this.center(_v); g.particles.blood(_v, _v2.set(0, 0.5, 0));
         if (st.isPlayer && !g.dogWarned) { g.dogWarned = true; g.notify('A dog is on you: shoot it off the parapet!', 'bad'); }
