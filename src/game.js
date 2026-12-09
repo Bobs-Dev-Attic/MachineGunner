@@ -1513,6 +1513,8 @@ export class Game {
       this.wreckProps = this.wreckProps.filter((m) => !old.hitMeshes.includes(m));
       old.dispose();
     }
+    for (const v of this.vehicles) v.syncBody?.();
+    this.keepClearOfVehicles(dt);
     for (const p of this.planes) p.update(dt);
     this.planes = this.planes.filter((p) => !p.done);
     for (const b of this.bombs) {
@@ -1582,6 +1584,42 @@ export class Game {
     this.deathCam.update(realDt);
     this.weather.update(dt);
     this.hud.update(this);
+  }
+
+  /** Men and dogs on the field keep out of vehicles and their wrecks: anyone in a moving
+   *  vehicle's way steps aside, anyone inside a hull is put out at its nearest side (with his
+   *  own width), and a corpse lying in a vehicle's path is woken so its hull shoves it. */
+  keepClearOfVehicles(dt) {
+    const vs = this.vehicles;
+    if (!vs.length) return;
+    const R = 0.35, DOG = 0.3; // half a man's width (and a dog's)
+    const fix = (m, r) => {
+      const p = m.pos, x = p.x, z = p.z;
+      for (const v of vs) {
+        if (v.done || !v.half) continue;
+        // In its way: out of the path sideways, at a brisk step (he's seen it coming).
+        const side = v.inPath(p, r, 4 + Math.abs(v.speed));
+        if (side != null) { v.sideAxis(_v3); p.addScaledVector(_v3, (side < 0 ? -1 : 1) * 3.2 * dt); }
+        v.pushOut(p, r, 1.4 * dt); // round a hull at a walk
+      }
+      if (p.x !== x || p.z !== z) { m.rig.root.position.x += p.x - x; m.rig.root.position.z += p.z - z; }
+    };
+    for (const e of this.enemies) {
+      // Riding, or pushing a stuck car: they belong where they are. (Men jumping down land
+      // beside the car, already clear of it; a running hop doesn't carry anyone over a hull.)
+      if (!e.alive || e.vehicle || e.pushJeep || e.state === 'ride') continue;
+      fix(e, R);
+    }
+    for (const d of this.dogs) if (d.alive) fix(d, DOG);
+    for (const m of this.squad) if (m.alive) fix(m, R);
+    for (const m of this.runners) if (m.alive) fix(m, R);
+    // Corpses: a settled one in front of a moving hull comes back to physics to be shoved.
+    let woken = 0;
+    for (const r of this.ragdolls) {
+      if (!r.frozen || woken >= 3) continue;
+      const tp = r.meshes[0].position;
+      for (const v of vs) if (v.inPath(tp, 0.6, 1.5) != null) { r.unfreeze(); woken++; break; }
+    }
   }
 
   render() {

@@ -53,6 +53,68 @@ class GroundVehicle {
   }
   mat(color) { const m = lam(color); this.mats.push(m); return m; }
 
+  // ---- keeping men out of the hull (Game.keepClearOfVehicles). `half` is the footprint on the
+  // ground, half its width (x) and half its length (z), and `tall` the hull's height; set by
+  // each kind. A wreck keeps its own place and heading once it has been thrown.
+  get footPos() { return this.wreck ? this.group.position : this.pos; }
+  get footYaw() { return this.wreck ? this.group.rotation.y : this.heading; }
+
+  /** Push the point `p` (x, z) out of the footprint grown by `r`, through the nearest side; a man
+   *  ahead of a moving vehicle goes out to the side, not ahead of it. `slide` metres more along
+   *  the side he came out of, toward its nearer corner, so a man walking into a standing hull
+   *  works his way round it. True if it moved. */
+  pushOut(p, r, slide = 0) {
+    const P = this.footPos, h = this.footYaw, s = Math.sin(h), c = Math.cos(h);
+    const dx = p.x - P.x, dz = p.z - P.z;
+    let lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const hx = this.half.x + r, hz = this.half.z + r;
+    if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) return false;
+    const moving = !this.wreck && Math.abs(this.speed) > 0.3 && lz * Math.sign(this.speed) > 0;
+    if (moving || hx - Math.abs(lx) < hz - Math.abs(lz)) {
+      lx = (lx < 0 ? -1 : 1) * hx;
+      if (slide && !moving) lz += (lz < 0 ? -1 : 1) * Math.min(slide, hz - Math.abs(lz));
+    } else {
+      lz = (lz < 0 ? -1 : 1) * hz;
+      if (slide) lx += (lx < 0 ? -1 : 1) * Math.min(slide, hx - Math.abs(lx));
+    }
+    p.x = P.x + lx * c + lz * s; p.z = P.z - lx * s + lz * c;
+    return true;
+  }
+
+  /** How far a point `p` is to the side of a moving vehicle's path, if it stands within `ahead`
+   *  metres in front of the hull and within its width grown by `r`; else null. */
+  inPath(p, r, ahead) {
+    if (this.wreck || Math.abs(this.speed) < 0.3) return null;
+    const P = this.pos, h = this.heading, s = Math.sin(h), c = Math.cos(h), dir = Math.sign(this.speed);
+    const dx = p.x - P.x, dz = p.z - P.z;
+    const lx = dx * c - dz * s, lz = (dx * s + dz * c) * dir;
+    if (lz < this.half.z || lz > this.half.z + ahead || Math.abs(lx) > this.half.x + r) return null;
+    return lx;
+  }
+
+  /** The direction of the vehicle's own sideways axis (x of the footprint) in the world. */
+  sideAxis(out) { const h = this.heading; return out.set(Math.cos(h), 0, -Math.sin(h)); }
+
+  /** A kinematic box on the hull while it moves under its own power, so corpses in its way are
+   *  shoved aside (dynamic bodies only: ragdolls and loose debris). A wreck has its own body. */
+  syncBody() {
+    const g = this.game;
+    if (this.wreck || this.done) { this.dropBody(); return; }
+    if (!this.body) {
+      this.body = new CANNON.Body({
+        mass: 0, type: CANNON.Body.KINEMATIC, shape: new CANNON.Box(new CANNON.Vec3(this.half.x, this.tall / 2, this.half.z)),
+        collisionFilterGroup: GROUP.DEBRIS, collisionFilterMask: GROUP.RAGDOLL,
+      });
+      g.world.addBody(this.body);
+    }
+    const b = this.body;
+    b.position.set(this.pos.x, this.group.position.y + this.tall / 2, this.pos.z);
+    b.quaternion.setFromEuler(this.group.rotation.x, this.group.rotation.y, this.group.rotation.z, 'YXZ');
+    // Velocity only for the contacts: the box is put back on the hull every frame.
+    b.velocity.set(this.vel.x, 0, this.vel.z);
+  }
+  dropBody() { if (this.body) { this.game.world.removeBody(this.body); this.body = null; } }
+
   /** Sit the hull on the ground: pitch and roll from the slope under it. */
   follow(len, wid) {
     const h = this.heading, fx = Math.sin(h), fz = Math.cos(h);
@@ -74,6 +136,7 @@ class GroundVehicle {
   /** Burn out: darken, flip with a physics body, leave the hull as cover that stops bullets. */
   makeWreck(half, mass, launch) {
     const g = this.game;
+    this.dropBody();
     for (const m of this.mats) m.color.multiplyScalar(0.3);
     this.engine.stop();
     this.group.updateMatrixWorld(true);
@@ -103,6 +166,7 @@ class GroundVehicle {
 
   dispose() {
     this.engine.stop();
+    this.dropBody();
     if (this.wreck && this.wreck.body) this.game.world.removeBody(this.wreck.body);
     disposeTree(this.group);
     if (this.turretBody) this.game.world.removeBody(this.turretBody);
@@ -115,6 +179,7 @@ export class Jeep extends GroundVehicle {
   constructor(game, x, target) {
     super(game, 'jeep', x, -122, target);
     this.hp = 240; this.radius = 3.2;
+    this.half = { x: 0.94, z: 1.8 }; this.tall = 1.0; // wheels to the sides, bonnet to spare wheel
     this.lane = (Math.random() - 0.5) * 16;
     this.stopDist = 38 + Math.random() * 14;
     this.weave = Math.random() * 6;
@@ -536,6 +601,7 @@ export class Tank extends GroundVehicle {
   constructor(game, x, target) {
     super(game, 'tank', x, -135, target);
     this.hp = 480; this.radius = 4.3;
+    this.half = { x: 1.95, z: 3.0 }; this.tall = 1.5; // road wheels to the sides, tracks and glacis
     this.standoff = 55 + Math.random() * 12;
     this.lane = (Math.random() - 0.5) * 20;
     this.fireT = 7 + Math.random() * 3; this.coaxT = 4; this.coaxN = 0; this.coaxShotT = 0;

@@ -51,7 +51,10 @@ export class Cover {
     if (c.kind === 'hole') return out.set(c.x - dx / d * 0.6, 0, c.z - dz / d * 0.6);
     // Behind a moving vehicle stay a little further back, out of its tracks.
     const back = c.r + (c.kind === 'vehicle' ? 2 : 0.75);
-    return out.set(c.x + dx / d * back, 0, c.z + dz / d * back);
+    out.set(c.x + dx / d * back, 0, c.z + dz / d * back);
+    // A hull is longer than it is wide: keep the spot outside it, a man's width clear.
+    if (c.key && c.key.pushOut && c.key.half) c.key.pushOut(out, 0.45);
+    return out;
   }
 
   /** The best cover for man `e` to dash to: toward the nest at `T` by at least `minGain` m and

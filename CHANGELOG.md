@@ -4,6 +4,17 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.24
+Vehicles and soldiers now collide.
+- **Men can't walk through vehicles or wrecks.** Enemy soldiers, dogs, our squad and runners
+  are kept out of tanks, scout cars and their wrecks, and work their way round a wreck in
+  their path instead of passing through it.
+- **Men step aside from a moving vehicle** coming at them, rather than being driven through.
+- **Moving vehicles shove bodies** out of the way instead of passing through them.
+- Cover next to a vehicle or wreck is now beside the hull, not inside it.
+- Checked with scripted battles: before, men stood up to 1.9 m inside hulls and bodies sat
+  inside moving tanks; now neither happens.
+
 ## 0.60.23
 Code health (docs/REVIEW.md, P3-7): no change to how the game plays.
 - The game's main file is split: enemy AI, the waves and the artillery each have a file of their

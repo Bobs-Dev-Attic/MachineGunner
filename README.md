@@ -715,7 +715,7 @@ also deletes saved progress.
 | `src/relief.js` | Replacement gunners running up from the rear to silent nests |
 | `src/squad.js` | Our riflemen along the line: firing spots, postures, aimed fire, running and crawling |
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
-| `src/vehicles.js` | Scout car, tank and plane: models, driving and flight, weapons, damage, wrecks |
+| `src/vehicles.js` | Scout car, tank and plane: models, driving and flight, weapons, damage, wrecks, hull footprints (keeping men out, physics body that shoves corpses) |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `public/sfx/` | The recorded sounds (guns, explosions, impacts, voices, the radio, weather and other loops), loaded by `src/audio.js`; when each plays in the cue sheets `cues_effects` and `cues_radio` (`.csv` / `.json`); sources in `CREDITS.txt` |
 | `src/litter.js` | Battlefield litter: brass, kit, tyres (and which of them burn), paper and rags blowing in the wind |
