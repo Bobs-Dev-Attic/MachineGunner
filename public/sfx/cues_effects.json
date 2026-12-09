@@ -831,6 +831,222 @@
    "loop": false,
    "repeat": "every shot",
    "note": "Cut from SniperRifleShot takes"
+  },
+  {
+   "file": "heave_01.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_02.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_03.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_04.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_05.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_06.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_07.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_08.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_09.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_10.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "heave_11.mp3",
+   "event": "soldier_heave",
+   "play_when": "A soldier strains to push a stuck vehicle, at each heave",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "each heave, no more than three voices at once",
+   "note": "Cut from SoldierGrunting takes"
+  },
+  {
+   "file": "player_dying_01.mp3",
+   "event": "player_dying",
+   "play_when": "The player (the gunner) is killed",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once, at the end",
+   "note": "Cut from PlayerDying takes"
+  },
+  {
+   "file": "player_dying_02.mp3",
+   "event": "player_dying",
+   "play_when": "The player (the gunner) is killed",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once, at the end",
+   "note": "Cut from PlayerDying takes"
+  },
+  {
+   "file": "player_dying_03.mp3",
+   "event": "player_dying",
+   "play_when": "The player (the gunner) is killed",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once, at the end",
+   "note": "Cut from PlayerDying takes"
+  },
+  {
+   "file": "player_dying_04.mp3",
+   "event": "player_dying",
+   "play_when": "The player (the gunner) is killed",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once, at the end",
+   "note": "Cut from PlayerDying takes"
+  },
+  {
+   "file": "player_dying_05.mp3",
+   "event": "player_dying",
+   "play_when": "The player (the gunner) is killed",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once, at the end",
+   "note": "Cut from PlayerDying takes"
+  },
+  {
+   "file": "player_bleeding_01.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_02.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_03.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_04.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_05.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_06.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_07.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
+  },
+  {
+   "file": "player_bleeding_08.mp3",
+   "event": "player_bleeding",
+   "play_when": "The player is badly hurt (health below 35): laboured, bleeding breaths",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 2.5 to 6 seconds, more often the lower the health",
+   "note": "Cut from PlayerBleeding takes"
   }
  ]
 }

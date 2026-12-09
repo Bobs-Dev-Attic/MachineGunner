@@ -91,3 +91,27 @@ sniper_shot_02.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,ever
 sniper_shot_03.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
 sniper_shot_04.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
 sniper_shot_05.mp3,sniper_shot,A sniper fires a single rifle shot,1.0,False,every shot,Cut from SniperRifleShot takes
+heave_01.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_02.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_03.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_04.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_05.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_06.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_07.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_08.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_09.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_10.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+heave_11.mp3,soldier_heave,"A soldier strains to push a stuck vehicle, at each heave",0.75,False,"each heave, no more than three voices at once",Cut from SoldierGrunting takes
+player_dying_01.mp3,player_dying,The player (the gunner) is killed,0.9,False,"once, at the end",Cut from PlayerDying takes
+player_dying_02.mp3,player_dying,The player (the gunner) is killed,0.9,False,"once, at the end",Cut from PlayerDying takes
+player_dying_03.mp3,player_dying,The player (the gunner) is killed,0.9,False,"once, at the end",Cut from PlayerDying takes
+player_dying_04.mp3,player_dying,The player (the gunner) is killed,0.9,False,"once, at the end",Cut from PlayerDying takes
+player_dying_05.mp3,player_dying,The player (the gunner) is killed,0.9,False,"once, at the end",Cut from PlayerDying takes
+player_bleeding_01.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_02.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_03.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_04.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_05.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_06.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_07.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes
+player_bleeding_08.mp3,player_bleeding,"The player is badly hurt (health below 35): laboured, bleeding breaths",0.7,False,"every 2.5 to 6 seconds, more often the lower the health",Cut from PlayerBleeding takes

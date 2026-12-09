@@ -329,8 +329,10 @@ export class Audio {
     this._vocal({ f0: 135 * p, dur: 1.1, contour: [[0, 1.05], [0.25, 1.45], [1, 1.35]], formants: [[350, 800]],
       formantsEnd: [[760, 1200]], gain: 0.34 * v, pan, vibrato: 0.03, breath: 0.2, rasp: 0.4 });
   }
-  heave(v, pan, p = 1) {
-    // Strained grunt of a man shoving his weight against something: "hhnngh".
+  heave(v, pan, p = 1, dist = 30) {
+    // Strained grunt of a man shoving his weight against something: "hhnngh". Recorded; if
+    // three men are already heard, this one goes unheard.
+    if (this.hasFx('soldier_heave')) { this.manCry('soldier_heave', v, pan, p, dist); return; }
     this._vocal({ f0: 118 * p, dur: 0.38 + Math.random() * 0.12, contour: [[0, 0.95], [0.3, 1.2], [1, 1.05]], formants: [[420, 900]],
       gain: 0.3 * v, pan, vibrato: 0.02, breath: 0.35, rasp: 0.55 });
   }
@@ -567,6 +569,16 @@ export class Audio {
       return;
     }
     this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 });
+  }
+  /** Your last sound, as you're killed (recorded only), just after the hit. */
+  playerDie() {
+    if (!this.hasFx('player_dying')) return false;
+    return !!this._sample('fx:player_dying', { gain: this.fx.player_dying.vol, pan: (Math.random() - 0.5) * 0.1, delay: 0.15 });
+  }
+  /** A laboured, bleeding breath from you (recorded only). */
+  playerBleed() {
+    if (!this.hasFx('player_bleeding')) return false;
+    return !!this._sample('fx:player_bleeding', { gain: this.fx.player_bleeding.vol, pan: (Math.random() - 0.5) * 0.1 });
   }
   /** You groan, badly hurt (recorded only). Returns true if it played. */
   playerGroan(delay = 0) {

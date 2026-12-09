@@ -465,7 +465,7 @@ export class Game {
     // Tyres smouldering out in the field: a small flame and a column of black smoke.
     for (const p of this.litter.tyreFires) this.fires.push({ pos: p.clone(), life: Infinity, scale: 0.5, plume: true, acc: 0, pacc: 0 });
     // What this battle's line is protecting (objective.js), if anything.
-    this.lossReason = null; this.groanT = 0; this.ourPanicT = 0;
+    this.lossReason = null; this.groanT = 0; this.bleedT = 0; this.ourPanicT = 0;
     this.objective.build(this.mode === 'campaign' ? this.mission.objective : null);
     this.hud.update(this);
   }
@@ -1679,7 +1679,7 @@ export class Game {
     else if (this.health > 0 && (n >= 12 || this.health < 45) && this.time >= (this.groanT || 0)) this.playerGroan(1.2);
     this.hud.hurt(n, burn);
     this.shake = Math.min(1, this.shake + 0.2);
-    if (this.health <= 0) this.gameOver();
+    if (this.health <= 0) { this.audio.playerDie(); this.gameOver(); }
   }
 
   missionComplete() {
@@ -2757,8 +2757,13 @@ export class Game {
         if (this.flareT >= T) { this.flareT = 0; this.weather.flareStock++; this.notify('A flare brought up (FLARE)', 'good'); }
       } else this.flareT = 0;
     }
-    // Badly hurt, you groan now and then between hits.
-    if (!this.over && this.health > 0 && this.health < 30 && this.time >= (this.groanT || 0) && Math.random() < dt * 0.12) this.playerGroan();
+    // Badly hurt, you groan now and then between hits, and your breathing goes ragged and wet:
+    // a breath every few seconds, more often the lower your health.
+    if (!this.over && this.health > 0 && this.health < 30 && this.time >= (this.groanT || 0) && Math.random() < dt * 0.12) { this.playerGroan(); this.bleedT = this.time + 2.8; }
+    if (!this.over && this.health > 0 && this.health < 35 && this.time >= (this.bleedT || 0)) {
+      this.bleedT = this.time + 2.5 + (this.health / 35) * 2.5 + Math.random() * 1.5;
+      this.audio.playerBleed();
+    }
     if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
     if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }
 

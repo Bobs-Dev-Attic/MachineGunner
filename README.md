@@ -111,8 +111,9 @@ the sounds are made with WebAudio.
   wear chevrons on their sleeves. A replacement who reaches a gun is the same man you see
   manning it.
 - **Voices**: recorded grunts and pain cries on hits, death cries, a choked-off sound on a
-  headshot, screams when burning, groans from the wounded, panicked cries from men who break
-  and run (and from ours when a shell lands close or flames reach a nest), panicked yells from those who run, and berserker
+  headshot, screams when burning, your own grunts when hit, groans and ragged, bleeding
+  breaths when badly hurt, and your last sound when killed, groans from the wounded, grunts from men heaving at a stuck
+  vehicle, panicked cries from men who break and run (and from ours when a shell lands close or flames reach a nest), panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.
 - **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy

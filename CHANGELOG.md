@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.3
+- **Recorded grunts for men pushing a stuck vehicle** (11 takes), one at each heave, in place of
+  the synthesized grunt. No more than three voices are heard at once.
+- **You bleed**: below 35 health your breathing goes ragged and wet (8 takes), a breath every
+  few seconds, more often the lower your health.
+- **Your death is voiced**: when your gunner is killed you hear his last sound (5 takes).
+
 ## 0.59.2
 - **More recorded voices.** A grunt as a round goes into a man who stays on his feet (5 takes),
   groans from the wounded lying out on the field (7 more takes, alongside the earlier ones), and
