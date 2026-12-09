@@ -31,8 +31,8 @@ the sounds are made with WebAudio.
   four others. Rifles use the sniper-rifle recording cut short, and anti-aircraft guns open up
   while enemy aircraft are overhead. The rest of the game's sounds are
   synthesized. The men shout too: "Reloading!", "Incoming!", "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the wounded yell, and German attackers shout "Angriff!", "Angreifen!" and "Rückzug!" and Japanese ones "Kougekida!", "Banzai!" and "Tettai!", Italian ones "Attacca!", "Avanti!" and "Ritirata!", and Vichy French ones "Attaque!", "Charge!" and "Retraite!", from wherever
-  they are on the line, fainter and more muffled with distance. Recordings: BBC Sound Effects
-  archive, a battle-ambience recording, and voices made for the game.
+  they are on the line, fainter and more muffled with distance. Recordings: sounds and voices made
+  for the game, and a battle-ambience recording for the distant front.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.

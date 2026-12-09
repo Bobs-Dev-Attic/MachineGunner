@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.2
+- **Tank guns use our own recordings** in place of the BBC's cannon (5 takes): tanks, our
+  battery, the enemy's distant guns and the flak bursts overhead. No BBC sound is left in the game.
+
 ## 0.60.1
 - **Rifles use our own recording** in place of the BBC's: the crack of the sniper-rifle takes,
   cut short (5 takes).

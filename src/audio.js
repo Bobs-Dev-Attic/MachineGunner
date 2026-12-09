@@ -2,7 +2,7 @@
 // loaded in init()): until one has loaded, or if it can't be, the synthesised sound plays.
 const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mgTail: ['mg_tail'],
   // The enemy's machine guns: four other guns, three rounds of each.
-  mgFoe: Array.from({ length: 12 }, (_, i) => `mg_foe${i + 1}`), rifle: Array.from({ length: 5 }, (_, i) => `rifle_shot_${i + 1}`), cannon: ['cannon'], battle: ['battle_loop'],
+  mgFoe: Array.from({ length: 12 }, (_, i) => `mg_foe${i + 1}`), rifle: Array.from({ length: 5 }, (_, i) => `rifle_shot_${i + 1}`), cannon: Array.from({ length: 5 }, (_, i) => `cannon_${i + 1}`), battle: ['battle_loop'],
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
   shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'],
