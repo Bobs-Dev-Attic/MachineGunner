@@ -220,7 +220,7 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null, stripes = 0 } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null, stripes = 0, sapper = false } = {}) {
   look = look || rollLook({ ally, officer });
   const root = new THREE.Group();
   root.scale.setScalar(scale);
@@ -463,7 +463,7 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   spine.add(rifle);
 
   let satchel = null;
-  if (grenadier) {
+  if (grenadier || sapper) {
     satchel = new THREE.Mesh(satchelGeo, MAT.satchel);
     satchel.position.set(0.12, -0.18, 0.15);
     satchel.userData.part = 'satchel';

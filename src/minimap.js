@@ -211,6 +211,29 @@ export class Minimap {
       c.beginPath(); c.moveTo(x, y); c.lineTo(this.px(r.st.pos.x), this.pz(r.st.pos.z)); c.stroke(); c.setLineDash([]);
       if (!this.seen.has(r)) { this.seen.add(r); this.pings.push({ x: r.pos.x, z: r.pos.z, t: 0, blue: true }); }
     }
+    // The objective: each part still standing a green square, a wrecked one a red cross; the
+    // way out of a pass a green arrow; a charge burning on it a blinking red dot.
+    if (g.objective && g.objective.kind) {
+      const M = g.objective.marks();
+      for (const q of M.points) {
+        // Behind the line it sits off the bottom of the map: pinned to the edge.
+        const H = this.canvas.height, W = this.canvas.width;
+        const x = Math.max(4, Math.min(W - 4, this.px(q.pos.x))), y = Math.min(H - 4, this.pz(q.pos.z));
+        if (q.kind === 'gate') {
+          c.fillStyle = 'rgba(120,220,120,.85)'; c.beginPath(); c.moveTo(x, y + 5); c.lineTo(x - 4, y - 2); c.lineTo(x + 4, y - 2); c.closePath(); c.fill();
+        } else if (q.alive) {
+          c.fillStyle = 'rgba(120,220,120,.85)'; c.fillRect(x - 3, y - 3, 6, 6);
+          c.strokeStyle = 'rgba(20,40,20,.8)'; c.lineWidth = 1; c.strokeRect(x - 3, y - 3, 6, 6);
+        } else {
+          c.strokeStyle = 'rgba(230,80,60,.9)'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(x - 3, y - 3); c.lineTo(x + 3, y + 3); c.moveTo(x + 3, y - 3); c.lineTo(x - 3, y + 3); c.stroke();
+        }
+      }
+      for (const ch of M.charges) {
+        c.fillStyle = `rgba(255,60,40,${(0.4 + blink * 0.6).toFixed(2)})`;
+        c.beginPath(); c.arc(Math.max(4, Math.min(this.canvas.width - 4, this.px(ch.pos.x))), Math.min(this.canvas.height - 4, this.pz(ch.pos.z)), 3 + blink * 2, 0, Math.PI * 2); c.fill();
+      }
+    }
     // Called strikes, from the request until they're down: red for the guns, yellow for the fighters.
     for (const m of g.markers ? g.markers.list : []) {
       c.strokeStyle = m.kind === 'arty' ? `rgba(255,90,70,${(0.5 + blink * 0.4).toFixed(2)})` : `rgba(255,205,70,${(0.5 + blink * 0.4).toFixed(2)})`;

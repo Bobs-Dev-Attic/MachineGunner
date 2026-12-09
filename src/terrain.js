@@ -239,6 +239,13 @@ const NO_WATER = { streams: [], ponds: 0 };
 
 /** Centre line of a stream: z as a function of x. */
 export function streamZ(s, x) { return s.z + Math.sin(x * s.k1 + s.ph) * s.a1 + Math.sin(x * s.k2 + s.ph * 2.3) * s.a2; }
+/** True if (x, z) is in a stream or on its banks (`pad` metres more), bridge decks excepted:
+ *  where buildings, trees, wrecks and obstacles mustn't be put. */
+export function inStream(x, z, pad = 0) {
+  if (onBridge(x, z)) return false;
+  for (const s of streams) if (streamDist(s, x, z) < s.w * 1.05 + pad) return true;
+  return false;
+}
 /** Horizontal distance from (x, z) to the stream's centre line (good enough for gentle bends). */
 function streamDist(s, x, z) {
   const dzdx = Math.cos(x * s.k1 + s.ph) * s.a1 * s.k1 + Math.cos(x * s.k2 + s.ph * 2.3) * s.a2 * s.k2;

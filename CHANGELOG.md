@@ -4,6 +4,42 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.0
+- **Missions with an objective to hold.** Six new missions at the end of the campaign:
+  - **The Bridge** (canal, Holland 1944): engineers try to drop the bridge in the water.
+  - **The Mountain Pass** (Cassino, Italy 1943): walls of rock either side and the road over
+    the saddle behind you. Six men through and the pass is lost.
+  - **The Airstrip** (desert, Libya 1942): three groups of parked fighters and a fuel dump behind
+    the line, with a hangar and a windsock that swings with the wind.
+  - **The Gun Line** (fields, Normandy 1944): our own battery on the flank. Every gun they blow
+    stops firing.
+  - **The Railhead** (snowbound forest, Belgium 1945): the engine, an ammunition train and the
+    points, with a water tower and platform.
+  - **The Supply Dump** (town, France 1944): stacks of shells, small-arms ammunition, mortar
+    bombs and fuel under camouflage nets. Ammunition and fuel go up in a string of blasts.
+  - Some historical battles get theirs too: the bridges at Pegasus (Ham and Jam, The Piper) and
+    in Sicily (Ponte Grande, Primosole), the railhead at St. Vith, the airfield at Habbaniya
+    and the road at Thala.
+- **How objectives work:** some attackers are engineers carrying demolition charges, with a
+  satchel on the chest that goes up if a round hits it. They make for the objective, through
+  the gaps between our nests if it's behind the line, and kneel to set a charge with a fizzing
+  fuse: shoot the charge to cut the fuse. Each charge that goes off wrecks a part of the
+  objective, blackened, knocked askew and burning. Lose all of it (three or four parts) and the
+  mission is lost. The radio and the banners call each charge and each loss, the briefing says
+  what's at stake, and the minimap shows each part (green square standing, red cross gone) and
+  any charge burning. Trees are cleared off the ground the set pieces stand on.
+- **Battlefield litter:**
+  - Brass shell cases heaped behind our field guns, a few stood upright, and strewn where guns
+    stood in earlier fighting.
+  - Ammunition boxes, helmets, jerrycans, ration tins and broken crate lids.
+  - Stacks of tyres off burnt-out trucks, some still burning with a column of black smoke.
+  - Paper and rags on the wind: newspaper, letters, ration cartons, field dressings. They lie
+    still in a light wind, skitter along in a fresh one and get lifted by the gusts, then
+    blown in again from upwind as they leave the field. Wet weather keeps them down.
+- **Nothing stands in the water any more.** Checked every map: on the town map two houses
+  stood across the canal, and on four maps trees, rocks and hedgehogs stood in the stream. Houses
+  and wrecks now move back from the bank, and trees, rocks and hedgehogs aren't put in the water.
+
 ## 0.58.3
 - **Strikes are marked where you call them.** The moment you request artillery or an air strike,
   the spot your gun is aimed at is marked, and that's where it comes down once it's launched,

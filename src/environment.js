@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam, terraceEdge, craters } from './terrain.js';
+import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam, terraceEdge, craters, inStream } from './terrain.js';
 
 const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
@@ -493,6 +493,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     // On the bluffs map they stand where they were meant to: on the beach below.
     const beach = MAP.sea && !MAP.sea.river;
     const x = beach ? (rng() - 0.5) * 250 : (rng() - 0.5) * 120, z = beach ? 39 + rng() * 9 : -20 - rng() * 120;
+    if (inStream(x, z, 0.8)) continue; // not in the brook or the canal
     const g = new THREE.Group();
     for (const [rx, rz] of [[0, 0.95], [0, -0.95], [0.95, 0]]) {
       const b = new THREE.Mesh(beamGeo, steel);
@@ -568,6 +569,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       if (Math.abs(x) < 50 && z > -150) x += Math.sign(x || 1) * 55;
     }
     const sp = inCopse ? W.sp || pickSpecies(mix, crng) : pickSpecies(mix, rng);
+    if (inStream(x, z, 0.5)) continue; // trees stand on the banks, not in the water
     const y = heightAt(x, z);
     const h = {
       stump: 1.2 + rng() * 3.5, fir: 6 + rng() * 7, pine: 8 + rng() * 6, palm: 5 + rng() * 4, poplar: 9 + rng() * 6,
@@ -605,7 +607,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     const rocks = new THREE.InstancedMesh(rockGeo, lam(MAP.id === 'desert' ? 0x9c7f58 : MAP.id === 'town' || MAP.id === 'ruins' ? 0x77746c : 0x6a6a66), MAP.rocks);
     for (let i = 0; i < MAP.rocks; i++) {
       const x = (rng() - 0.5) * 130, z = -18 - rng() * 140;
-      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 12)) { tmp.scale.setScalar(0); tmp.updateMatrix(); rocks.setMatrixAt(i, tmp.matrix); continue; }
+      if (STATION_SITES.some((s) => Math.hypot(x - s.x, z - s.z) < 12) || inStream(x, z, 0.5)) { tmp.scale.setScalar(0); tmp.updateMatrix(); rocks.setMatrixAt(i, tmp.matrix); continue; }
       const sc = 0.4 + rng() * (MAP.id === 'town' || MAP.id === 'ruins' ? 1.4 : 1.1);
       tmp.position.set(x, heightAt(x, z) + sc * 0.2, z);
       tmp.rotation.set(rng() * 3, rng() * 3, rng() * 3);
@@ -634,7 +636,11 @@ export function createEnvironment(scene, world, groundMaterial) {
   }[MAP.houses] || null;
   const houses = [];   // where the buildings stand (they can be set on fire)
   if (style) {
-    for (const [hx, hz] of style.list) {
+    for (let [hx, hz] of style.list) {
+      // Never across a stream or canal: a house on the bank is moved back from it, away from
+      // our line, until its whole footprint (any way round) is on dry ground.
+      const R = Math.hypot(style.size[0], style.size[1]) / 2 + 1;
+      for (let k = 0; k < 40 && [0, 1, 2, 3, 4, 5, 6, 7].some((a) => inStream(hx + Math.cos(a * 0.785) * R, hz + Math.sin(a * 0.785) * R) || inStream(hx, hz)); k++) hz -= 1;
       const y = heightAt(hx, hz);
       const g = new THREE.Group();
       const [L, W] = style.size;
@@ -702,7 +708,8 @@ export function createEnvironment(scene, world, groundMaterial) {
   // Burning tank wrecks: permanent fires that keep the field smoky.
   const wrecks = [];
   const hullMat = lam(MAP.id === 'desert' ? 0x8a7a52 : 0x3b3d33), trackMat = lam(0x2a2826);
-  for (const [wx, wz, ry, tilt] of MAP.wrecks) {
+  for (let [wx, wz, ry, tilt] of MAP.wrecks) {
+    for (let k = 0; k < 20 && [-3, 0, 3].some((d) => inStream(wx + d * Math.sin(ry), wz + d * Math.cos(ry), 0.5)); k++) wz -= 1;
     const g = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5), hullMat); hull.position.y = 0.85; g.add(hull);
     const glacis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.2), hullMat); glacis.position.set(0, 1.05, 2.4); glacis.rotation.x = 0.6; g.add(glacis);

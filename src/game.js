@@ -16,6 +16,8 @@ import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
 import { Markers } from './markers.js';
+import { Litter } from './litter.js';
+import { Objective } from './objective.js';
 import { DeathCam } from './deathcam.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
@@ -201,6 +203,8 @@ export class Game {
     this.skyWar = new SkyWar(this);
     this.farBattle = new FarBattle(this);
     this.ourLine = new OurLine(this); this.ourLine.build();
+    this.litter = new Litter(this); this.litter.build();
+    this.objective = new Objective(this);
     this.air = new AirSupport(this);
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
@@ -227,6 +231,7 @@ export class Game {
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
     this.env = createEnvironment(this.scene, this.world, this.groundMat);
     this.ourLine.build();
+    this.litter.build();
     this.water.dispose();
     this.water = createWater(this.scene);
     this.rainfx.rebuild();
@@ -457,6 +462,11 @@ export class Game {
     this.flameGlow = 0; this.horizonT = 3; this.screenT = 20;
     // Permanent fires on the wrecks; everything else burns out.
     this.fires = this.env.wrecks.map((p) => ({ pos: p.clone(), life: Infinity, scale: 1.4, plume: true, acc: 0, pacc: 0 }));
+    // Tyres smouldering out in the field: a small flame and a column of black smoke.
+    for (const p of this.litter.tyreFires) this.fires.push({ pos: p.clone(), life: Infinity, scale: 0.5, plume: true, acc: 0, pacc: 0 });
+    // What this battle's line is protecting (objective.js), if anything.
+    this.lossReason = null;
+    this.objective.build(this.mode === 'campaign' ? this.mission.objective : null);
     this.hud.update(this);
   }
 
@@ -792,9 +802,14 @@ export class Game {
     if (force.weapon) weapon = force.weapon;
     if (force.medic) weapon = 'none';
     if (force.ride) weapon = Math.random() < 0.5 ? 'smg' : 'rifle';
+    // Engineers with demolition charges, sent for the objective (in a pass: men told to slip
+    // through and away down the road, with no charge to carry).
+    const O = this.objective, sapper = !special && !grenadier && !officer && O.active && weapon !== 'flamer'
+      && Math.random() < (O.kind === 'pass' ? 0.16 : 0.13)
+      && this.enemies.filter((o) => o.alive && o.sapper).length < 2 + Math.floor(this.wave / 3);
     const pers = rollPersonality(this.wave, force.archetype);
     if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, look: rollLook({ officer, archetype: pers.archetype }) });
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, sapper: sapper && O.kind !== 'pass', look: rollLook({ officer, archetype: pers.archetype }) });
     let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
@@ -812,6 +827,7 @@ export class Game {
       flameRange: 13 + Math.random() * 4, flameT: 0, flameOn: false, flameAcc: 0, flameSnd: 0, burnAcc: 0,
       fuel: weapon === 'flamer' ? 1 : 0, empty: false, torchT: 0, torchDir: 0, torchAcc: 0,
       target: null, isMedic: !!force.medic, patient: force.patient || null, medic: null, vehicle: null, seat: null, stepT: 0,
+      sapper,
     };
     e.target = this.pickStation(e.pos, 30);
     e.lane = (x - e.target.pos.x) * 0.25 + (Math.random() - 0.5) * 16;
@@ -1226,11 +1242,13 @@ export class Game {
         return;
       }
       this.particles.dirt(p);
+      if (this.objective.charges.length) this.objective.shot(p);
       if (this.weather.mud > 0.4) this.particles.mud(p, _v.set(0, 2, 0), 2);
       if (mine) this.audio.impact(hit.distance, this.panOf(p));
       return;
     }
     if (hit.kind === 'prop') {
+      if (this.objective.charges.length) this.objective.shot(p);
       const tree = hit.object && hit.object.userData.tree;
       if (tree) {
         // Splinters: rounds chew through the trunk until it gives way.
@@ -1739,6 +1757,8 @@ export class Game {
       case 'advance': {
         // Mortar men go back to their tube once they've recovered.
         if (e.team && !e.team.withdrawn) { e.state = 'mortarRun'; break; }
+        // Engineers back up and on for the objective.
+        if (e.sapper && !e.sapDone && this.objective.active) { e.state = 'sap'; break; }
         pose = e.jumpT > 0 ? 'jump' : 'run';
         moveSpeed = e.speed * limp * (e.jumpT > 0 ? 1.1 : 1) * (e.rushing ? 1.25 : 1);
         if (!e.cov) e.inCover = null;   // up and away from it
@@ -2005,6 +2025,32 @@ export class Game {
         pose = e.loadT > 0 ? 'crouch' : e.teamRole === 'gunner' ? 'kneel' : 'treat'; rate = 8;
         e.phase += dt * 2;
         faceDir = _v.set(e.team.target.pos.x - e.pos.x, 0, e.team.target.pos.z - e.pos.z);
+        break;
+      }
+      case 'sap': {
+        // An engineer making for the objective with his charge (or a man slipping through a pass).
+        const wp = this.objective.active ? this.objective.waypoint(e) : null;
+        if (!wp) { e.sapper = false; e.state = 'advance'; break; }
+        heading = _v2.set(wp.x - e.pos.x, 0, wp.z - e.pos.z);
+        const d = heading.length(); heading.normalize();
+        pose = 'run'; moveSpeed = e.speed * limp * (e.rushing ? 1.2 : 1.05);
+        if (wp === e.sapPoint?.pos && d < (e.sapPoint.kind === 'gate' ? 3 : 1.3)) {
+          if (e.sapPoint.kind === 'gate') { this.objective.escape(e); return; }
+          // Somebody's charge is already burning on it: on to the next part.
+          if (this.objective.taken(e.sapPoint)) { e.sapPoint = null; break; }
+          e.state = 'plant'; e.stateT = 4 + Math.random() * 1.5;
+        }
+        break;
+      }
+      case 'plant': {
+        // Kneeling at it, setting the charge and lighting the fuse.
+        pose = 'treat'; rate = 8; e.phase += dt * 5;
+        if (e.sapPoint) faceDir = _v.set(e.sapPoint.pos.x - e.pos.x, 0, e.sapPoint.pos.z - e.pos.z);
+        if (e.stateT <= 0) {
+          this.objective.plant(e); e.sapDone = true;
+          if (e.rig.satchel) e.rig.satchel.visible = false;
+          e.state = 'flee'; e.stateT = 5 + Math.random() * 4;
+        }
         break;
       }
       case 'medicLeave': {
@@ -2965,6 +3011,8 @@ export class Game {
       if (st) this.audio.shoutFire(st.isPlayer ? 1.2 : st.pos.distanceTo(this.playerPos), st.isPlayer ? 0.35 : this.panOf(st.pos));
     }
     this.ourLine.update(dt);
+    this.litter.update(dt);
+    this.objective.update(dt);
     this.air.update(dt);
     this.rushCryT = (this.rushCryT || 0) - dt;
 

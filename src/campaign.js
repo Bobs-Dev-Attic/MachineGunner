@@ -105,6 +105,36 @@ export const MISSIONS = [
     brief: 'A shell-torn hilltop everyone wants. Everything they have will come up that slope.',
     waves: [{ w: 'clear', tod: 'dawn' }, { w: 'wind' }, { w: 'rain' }, { w: 'storm', night: true }, { w: 'fog' }, { w: 'clear', tod: 'dusk' }],
   },
+  {
+    id: 'thebridge', map: 'canal', objective: 'bridge', title: 'The Bridge', place: 'Holland · September 1944', level: 4,
+    brief: 'The road bridge over the canal is the only way forward for the armour coming up behind you. The enemy has no hope of holding it now, so they mean to drop it in the water: engineers with charges will come with every attack.',
+    waves: [{ w: 'clear', tod: 'dawn' }, { w: 'wind' }, { w: 'rain', tod: 'dusk' }, { w: 'clear', night: true }],
+  },
+  {
+    id: 'thepass', map: 'cassino', objective: 'pass', title: 'The Mountain Pass', place: 'Italy · October 1943', level: 5,
+    brief: 'The road climbs between two walls of rock and over the saddle behind you, the only way through the mountains for miles. Hold the throat of the pass: they will try to slip men through it in the dark and the rain.',
+    waves: [{ w: 'clear' }, { w: 'fog', tod: 'dawn' }, { w: 'rain' }, { w: 'storm', night: true }],
+  },
+  {
+    id: 'airstrip', map: 'desert', objective: 'airfield', title: 'The Airstrip', place: 'Libya · June 1942', level: 5,
+    brief: 'A forward landing ground in the desert, the fighters refuelled and rearmed between sorties a few hundred yards behind you. A raiding column is coming for it with sappers. Keep them off the planes and the petrol.',
+    waves: [{ w: 'clear' }, { w: 'wind', tod: 'dusk' }, { w: 'clear', night: true }, { w: 'sandstorm' }],
+  },
+  {
+    id: 'gunline', map: 'fields', objective: 'battery', title: 'The Gun Line', place: 'Normandy · August 1944', level: 6,
+    brief: 'The field guns dug in on your flank have been breaking up every attack for a week, and the enemy knows exactly where they are. This time infantry are coming for the guns themselves. Every gun they reach is one less firing for you.',
+    waves: [{ w: 'clear', tod: 'dawn' }, { w: 'clear' }, { w: 'rain' }, { w: 'fog', night: true }, { w: 'clear', tod: 'dusk' }],
+  },
+  {
+    id: 'railhead', map: 'forest', objective: 'railway', winter: true, title: 'The Railhead', place: 'Belgium · January 1945', level: 6,
+    brief: 'Every shell and ration for the front comes in by train to the railhead in the woods behind you. A battle group has slipped round in the snow to cut the line: the engine, the ammunition train and the points.',
+    waves: [{ w: 'snow' }, { w: 'fog', tod: 'dawn' }, { w: 'blizzard' }, { w: 'snow', night: true }],
+  },
+  {
+    id: 'dump', map: 'town', objective: 'depot', title: 'The Supply Dump', place: 'France · September 1944', level: 7,
+    brief: 'The advance has outrun its supplies, and everything it has left is stacked under nets in the yards behind you: shells, small-arms ammunition, mortar bombs and petrol. Cut-off enemy troops are trying to fight their way back through the town. Keep them away from it.',
+    waves: [{ w: 'rain' }, { w: 'clear', tod: 'dusk' }, { w: 'storm', night: true }, { w: 'fog', tod: 'dawn' }, { w: 'clear' }],
+  },
 
   // ---- Omaha Beach
   {
@@ -212,7 +242,7 @@ export const MISSIONS = [
 
   // ---- Pegasus Bridge
   {
-    id: 'hamandjam', camp: 'pegasus', map: 'canal', title: 'Ham and Jam', place: 'Caen Canal · 6 June 1944', level: 1,
+    id: 'hamandjam', objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'Ham and Jam', place: 'Caen Canal · 6 June 1944', level: 1,
     airborne: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, mortars: 0, snipers: 0, mgnests: 0 },
     brief: '00:16. Three gliders come down in the dark yards from the bridge, and ten minutes later it is yours: "Ham and Jam". Fewer than ninety men hold both ends. They will come down the road from the village and over the canal. Hold until the paratroopers get in from the drop zone.',
     waves: [
@@ -233,7 +263,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'piper', camp: 'pegasus', map: 'canal', title: 'The Piper', place: 'Caen Canal · 6 June 1944', level: 3,
+    id: 'piper', objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'The Piper', place: 'Caen Canal · 6 June 1944', level: 3,
     airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0 },
     brief: 'Daylight, and the bridge is in full view. Snipers and mortars on the far bank range on everyone who crosses it, and the enemy wants it back before the seaborne troops arrive. Somewhere down the road from the beaches the commandos are coming, with a piper at their head.',
     waves: [
@@ -289,7 +319,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'stvith', nest: 'pit', camp: 'bulge', map: 'fields', title: 'St. Vith', place: '17–21 December 1944', level: 5,
+    id: 'stvith', objective: 'railway', nest: 'pit', camp: 'bulge', map: 'fields', title: 'St. Vith', place: '17–21 December 1944', level: 5,
     winter: true, mods: { mortars: 3, mgnests: 2, dogPacks: 0 },
     brief: 'A road junction the offensive cannot do without. An armoured division holds a horseshoe of snowy hills east of the town for five days against assault guns, mortars and wave after wave of infantry.',
     waves: [
@@ -394,7 +424,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'thala', camp: 'africa', map: 'hill', title: 'Thala', place: 'Tunisia · 21–22 February 1943', level: 4,
+    id: 'thala', objective: 'pass', camp: 'africa', map: 'hill', title: 'Thala', place: 'Tunisia · 21–22 February 1943', level: 4,
     kit: 'british', foe: 'afrika', mods: { jeeps: 0, dogPacks: 0, planeGap: 35 },
     brief: 'After Kasserine Pass the road north runs through Thala. A thin British force of infantry, a few tanks and every gun that can be found stands across it as the panzers come up from the pass.',
     waves: [
@@ -416,7 +446,7 @@ export const MISSIONS = [
 
   // ---- Middle East
   {
-    id: 'habbaniya', camp: 'mideast', map: 'desert', title: 'Habbaniya', place: 'Iraq · 2–6 May 1941', level: 1,
+    id: 'habbaniya', objective: 'airfield', camp: 'mideast', map: 'desert', title: 'Habbaniya', place: 'Iraq · 2–6 May 1941', level: 1,
     kit: 'desert', foe: 'iraqi', mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: 40, mortars: 2 },
     brief: 'A flying school in the desert, its training aircraft fitted to carry bombs, its defenders a few companies of infantry, Assyrian levies and armoured cars. An army has dug in on the plateau above with its guns trained on the airfield. Hold the perimeter fence.',
     waves: [
@@ -550,7 +580,7 @@ export const MISSIONS = [
 
   // ---- Sicily
   {
-    id: 'pontegrande', camp: 'sicily', map: 'canal', title: 'Ponte Grande', place: '10 July 1943', level: 1,
+    id: 'pontegrande', objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Ponte Grande', place: '10 July 1943', level: 1,
     kit: 'airborne', foe: 'italian', artyRation: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'Most of the gliders came down in the sea. A few dozen airborne soldiers reach the bridge outside Syracuse and take it. Now they have to hold it until the troops from the beaches arrive.',
     waves: [
@@ -580,7 +610,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'primosole', camp: 'sicily', map: 'canal', title: 'Primosole Bridge', place: '13–16 July 1943', level: 4,
+    id: 'primosole', objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Primosole Bridge', place: '13–16 July 1943', level: 4,
     kit: 'airborne', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'A steel girder bridge over the Simeto, the gateway to the plain of Catania. British paratroopers take it in the night; German paratroopers, dropped nearby only hours before, come at them at dawn.',
     waves: [
@@ -687,7 +717,12 @@ const KEY = 'mg_campaign';
 export function loadProgress() {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (p && typeof p.unlocked === 'number') return { unlocked: p.unlocked, best: p.best || {}, camps: p.camps || {} };
+    if (p && typeof p.unlocked === 'number') {
+      // The main campaign grew past Hill 112: if that was won, the next mission is open.
+      const hill = MISSIONS.findIndex((m) => m.id === 'hill');
+      if (p.best && p.best.hill && p.unlocked < hill + 2) p.unlocked = hill + 2;
+      return { unlocked: p.unlocked, best: p.best || {}, camps: p.camps || {} };
+    }
   } catch { /* corrupt save */ }
   return { unlocked: 1, best: {}, camps: {} };
 }

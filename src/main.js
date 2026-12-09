@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Game, ARCADE_LEVELS } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars, TRAITS } from './stations.js';
+import { OBJECTIVES } from './objective.js';
 import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, unlockedIn, nextMission } from './campaign.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
@@ -140,7 +141,7 @@ const hud = {
     setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
   },
   gameOver(g, best) {
-    $('final').innerHTML = (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b> &middot; ` +
+    $('final').innerHTML = (g.lossReason ? `<b>${g.lossReason}.</b><br>` : '') + (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b> &middot; ` +
       `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b> &middot; Best: <b>${best.toLocaleString()}</b>`;
     $('hud').classList.add('hidden');   // the camera leaves the gun: a clear view of the end
     setTimeout(() => { if (g.over && !g.won) { $('over').classList.remove('hidden'); releasePointer(); } }, 4200);
@@ -341,7 +342,7 @@ function showMissions(camp = shownCamp) {
     const b = document.createElement('button');
     const locked = i >= open, best = prog.best[m.id];
     b.className = 'mission' + (locked ? ' locked' : '') + (best ? ' done' : '');
-    b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief}</p>` +
+    b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief + (m.objective && OBJECTIVES[m.objective] ? `<br><i>${OBJECTIVES[m.objective].brief}</i>` : '')}</p>` +
       `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
     if (!locked) b.addEventListener('click', () => start(idx, false));
     box.appendChild(b);

@@ -277,10 +277,21 @@ the sounds are made with WebAudio.
   above them, or call artillery. Kill the gunner and the loader takes the gun over. The gun
   stops to change its hot barrel and reload belts, and longer if the crew is short-handed.
 
-- **Campaign**: five missions on different maps, unlocked in turn. Each sets the weather
+- **Campaign**: eleven missions on different maps, unlocked in turn. Each sets the weather
   and time of day of every wave and how strong the enemy starts:
   Hedgerow Fields (farmland), Desert Ridge (sand dunes, palms, adobe; the line on a stony ridge with stone sangars, a wadi winding up to the left flank), Frozen Forest
-  (snowy pines; the line on the edge of the woods, the centre gun in a log dugout), Ruined Town (rubble and broken houses; the left gun fires from inside a gutted corner house) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into).
+  (snowy pines; the line on the edge of the woods, the centre gun in a log dugout), Ruined Town (rubble and broken houses; the left gun fires from inside a gutted corner house) and Hill 112 (shell-torn slopes: the line holds the summit, with the guns at different heights and a draw in front that only the right gun can see into). Then six missions with an
+  objective to hold: The Bridge (the canal bridge), The Mountain Pass (cliffs either side and
+  the road behind you), The Airstrip (fighters and fuel behind the line), The Gun Line (our own
+  battery), The Railhead (the engine, an ammunition train and the points) and The Supply Dump.
+- **Objectives**: in those missions, and in some historical battles (the Pegasus and Sicily
+  bridges, St. Vith's railhead, Habbaniya's airfield, the road at Thala), some of the attackers
+  are engineers with demolition charges (watch for the satchel on the chest: a round into it
+  sets it off). They make for the objective, through the gaps between the nests if it's behind
+  you, kneel and set a charge with a burning fuse; shoot the charge to cut the fuse. Each charge
+  that goes off wrecks part of the objective (on the minimap, a green square becomes a red
+  cross); lose all of it and the mission is lost. Blown guns of our own battery stop firing. In
+  a pass there's nothing to blow: lose it if six men get through behind you and away.
 - **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,
@@ -335,6 +346,10 @@ the sounds are made with WebAudio.
   parachute. The campaign ends with an epilogue on the relief of Bastogne.
   **Endless** mode uses the map (Omaha Bluffs, Caen Canal, Stalingrad, Monte Cassino, Pacific Island and Battleship included; on the Battleship every wave is an air raid), weather, time of day and fog set on
   the **Options** page.
+- **Battlefield litter**: brass cases heaped behind our field guns and strewn where guns stood
+  in earlier fighting, ammunition boxes, helmets, jerrycans and tins, stacks of tyres (some of
+  them burning, with black smoke), and newspaper, letters, cartons and rags that lie still in a
+  light wind, skitter along in a fresh one and are lifted by the gusts (not when it's wet).
 - **Field radio**: spoken exchanges, recorded, for the main calls (the enemy's range as it
   closes, armor, smoke, artillery by sector, danger close, breakthrough, retreat, a man hit,
   out of ammunition, reloading, gliders, the attack wiped out), played by the cue sheet
@@ -607,6 +622,8 @@ also deletes saved progress.
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
+| `src/litter.js` | Battlefield litter: brass, kit, tyres (and which of them burn), paper and rags blowing in the wind |
+| `src/objective.js` | Objectives (bridge, pass, airfield, battery, railway, depot): their set pieces, the sappers' route and charges, fuses you can shoot, and losing the mission |
 | `src/markers.js` | Target markers for called strikes: coloured smoke and the outline of the barrage or the strafing strip, until the strike is over |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help), warnings and orders from higher up, maydays, other units' traffic |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
