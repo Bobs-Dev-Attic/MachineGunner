@@ -53,3 +53,6 @@ export async function installDownloaded() {
 }
 
 export const canSelfUpdate = native;
+/** Whether this copy looks for updates at all: not the Google Play build, which Play updates
+ *  (it has no updater plugin), and so makes no request to GitHub. */
+export const updatesOffered = !native || Capacitor.isPluginAvailable('AppUpdater');

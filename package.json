@@ -1,6 +1,6 @@
 {
   "name": "machine-gunner",
-  "version": "0.60.15",
+  "version": "0.60.16",
   "description": "Low-poly WWII machine gunner defense FPS with ragdoll physics, for Android (Capacitor) and the web.",
   "scripts": {
     "dev": "vite --host",
@@ -8,7 +8,7 @@
     "preview": "vite preview --host",
     "android:sync": "vite build && cap sync android",
     "android:open": "cap open android",
-    "android:apk": "vite build && cap sync android && cd android && ./gradlew assembleDebug"
+    "android:apk": "vite build && cap sync android && cd android && ./gradlew assembleSideloadDebug"
   },
   "repository": {
     "type": "git",
@@ -20,14 +20,14 @@
   },
   "homepage": "https://github.com/Bobs-Dev-Attic/MachineGunner#readme",
   "dependencies": {
-    "@capacitor/android": "^9.1.0",
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.1.0",
+    "@capacitor/android": "9.1.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.1.0",
     "cannon-es": "^0.20.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.1.1",
+    "@capacitor/cli": "9.1.1",
     "vite": "^8.4.1"
   },
   "private": true,

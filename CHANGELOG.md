@@ -4,6 +4,18 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.16
+Getting ready for Google Play (docs/REVIEW.md, P1).
+- **A warning at the first launch:** flashing lights (a photosensitivity warning) and realistic
+  war violence; How to play repeats it.
+- **Open-source licences** under Options: the notices of three.js, cannon-es, Capacitor and the
+  Android libraries the game ships with. The sound credits now say the recordings are
+  machine-generated with MiniMax H3.
+- **Scout cars:** the light vehicles are called scout cars everywhere in the game, and the
+  "Enemy jeep!" shout is gone (the radio still calls them in).
+- **The Android app is a release build** (not debuggable). A Google Play
+  build is made alongside it, without the updater.
+
 ## 0.60.15
 Fixes from the code review (docs/REVIEW.md).
 - **The phone's back button works in the app:** in a battle it pauses (and resumes), on the

@@ -82,7 +82,7 @@ export const CAMPAIGNS = {
 export const MISSIONS = [
   {
     id: 'hedgerows', map: 'fields', title: 'Hedgerow Fields', place: 'Normandy · June 1944', level: 1,
-    brief: 'Hold the farm track behind the bocage. They attack at first light across the brook, then jeeps and snipers in the orchards.',
+    brief: 'Hold the farm track behind the bocage. They attack at first light across the brook, then scout cars and snipers in the orchards.',
     waves: [{ w: 'clear', tod: 'dawn' }, { w: 'clear' }, { w: 'rain' }],
   },
   {

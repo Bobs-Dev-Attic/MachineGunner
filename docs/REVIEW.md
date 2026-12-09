@@ -26,7 +26,20 @@ Measured during the review:
 Fixed in **v0.60.15**: P0-2, P0-3 (memory 312 → 125 MB; decodes capped at 32 at a time; the
 `onRenderProcessGone` handler is not done: it needs a custom WebView client in place of
 Capacitor's), P0-4, P0-5 (and P2-UX-5), P3-1, P3-2, P3-3, P2-UX-1, P2-UX-2 (no caption history
-or size option yet). P0-1 waits on the owner's decision.
+or size option yet). P0-1: the owner decided to delete the 49 releases (v0.48.1–v0.60.3,
+builds 63–113 except 95–96, checked against each release's commit on 2026-12-09); the build
+session may not delete releases, so it's done with a script run by the owner. Git history still
+holds the files.
+
+Fixed in **v0.60.16**: P1-1 (play/sideload flavours; `file_paths.xml` narrowed to the update's
+cache folder; INTERNET kept in both until the Play build is tried on a device without it), P1-2
+(release builds; the Play bundle signed with an upload key on `v*` tags; sideload releases still
+publish on every push so the updater keeps working), P1-3 (LICENSE, `public/licenses.txt`, the
+in-game screen), P1-4 (docs/PRIVACY.md, docs/STORE.md with the Data safety and IARC answers, the
+first-launch warning; no gore toggle yet), P1-6 (scout car; the store name search is still to
+do), P1-7 (Capacitor pinned at 9.1.x). P1-5 researched, see docs/STORE.md: **the MiniMax H3
+licence excludes the US, EU, UK and South Korea, outputs included**: an owner decision before a
+release there.
 
 ---
 

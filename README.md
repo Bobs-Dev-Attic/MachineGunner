@@ -1,7 +1,7 @@
 # Machine Gunner: Hold the Line
 
 A low-poly, first-person WWII defense shooter for Android. You man one of three belt-fed
-machine-gun nests and hold the line against waves of infantry, jeeps, tanks and aircraft. Killed soldiers become
+machine-gun nests and hold the line against waves of infantry, scout cars, tanks and aircraft. Killed soldiers become
 physics ragdolls that tumble, slide into craters and get thrown by explosions.
 
 Built with **Three.js** (rendering), **cannon-es** (ragdoll physics) and **Vite**, packaged
@@ -38,11 +38,11 @@ a few are synthesized.
     it cools after it overheats, your flare popping.
   - **The field**: the battle rumbling on along the rest of the front (louder while an attack is
     on, with flare-ups, distant rifle shots and firefights off to either side), aircraft and
-    tank engines, jeeps, flamethrowers and fires, trees falling and branches snapping, spades
+    tank engines, scout cars, flamethrowers and fires, trees falling and branches snapping, spades
     digging in, and guard dogs barking, growling, snarling and yelping.
   - **Men**: attackers' footfalls closing in, grunting as they vault and dive, crawling and
     wading; their cries and yours (see **Voices**); and the shouts: "Reloading!", "Incoming!",
-    "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the
+    "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!" and "Enemy tank!", and the
     attackers' in their own languages: German "Angriff!", "Angreifen!" and "Rückzug!", Japanese
     "Kougekida!", "Banzai!" and "Tettai!", Italian "Attacca!", "Avanti!" and "Ritirata!", Vichy
     French "Attaque!", "Charge!" and "Retraite!", from wherever they are on the line.
@@ -69,7 +69,7 @@ a few are synthesized.
 - **AIR** (or C) calls in a pair of our fighters. They come in low from behind our line,
   dive over the trenches and strafe a strip about 80 m long, running out along the line
   your gun is aiming. Two streams of rounds walk across the ground, cutting down the men in
-  their path and pinning the rest; jeeps get shot up, but rounds only spark off tanks. The
+  their path and pinning the rest; scout cars get shot up, but rounds only spark off tanks. The
   strafe always starts well out in front of our trenches. You earn one strike every second
   wave won, and the squadron sends another pair a set time after (1 to 3 minutes, set on the
   Options page; 2 minutes by default; the AIR button counts down). You can hold up to 3.
@@ -111,7 +111,7 @@ a few are synthesized.
   - *creep*: bent double, slower, a small low target;
   - *hopper*: dashes from shell hole to shell hole and ducks into each for a moment.
 - **Cover**: attackers dash from one piece of cover to the next: a tree, a fallen log, a shell
-  hole, the wall of a house, a wrecked or burning vehicle, or behind a tank or jeep as it
+  hole, the wall of a house, a wrecked or burning vehicle, or behind a tank or scout car as it
   advances. They crouch or kneel on the far side from the guns and fire round it, or throw
   themselves down behind it. Hoppers, creepers and bounders use it most, head-down chargers
   hardly at all, and under heavy fire anyone near cover runs and dives for it. Trunks,
@@ -178,7 +178,7 @@ a few are synthesized.
 - **Medics** (white armband, unarmed, worth no points) run out for men who are down and
   can't get back on their own, dress the wound, then drag them back to their lines by the
   collar. Shoot either man and the stretcher party falls apart. Your crews leave them alone.
-- **Jeeps** (from wave 2) race in with a driver, a gunner on a pintle MG and passengers who
+- **Scout cars** (from wave 2) race in with a driver, a gunner on a pintle MG and passengers who
   jump out when it stops. Kill the driver and it swerves and stalls. Riddle the engine and
   it explodes, flips and burns.
 - **Tanks** (from wave 4) roll up to about 60 m and shell a nest. The first rounds land wide,
@@ -250,7 +250,7 @@ a few are synthesized.
   50 at first and up to 160, with up to 80 on the field at once), and they
   come on in groups of 10–15 from one part of the field, the groups following each other
   faster as the war goes on. The men get tougher and quicker and shoot straighter, there are more
-  grenadiers and flamethrowers, and there are more jeeps, tanks (up to 3), mortars (up to
+  grenadiers and flamethrowers, and there are more scout cars, tanks (up to 3), mortars (up to
   4), sniper and MG teams, dog packs and air attacks. Enemy smoke screens come more
   often, and the pause between waves shortens from 10 s to 6 s. The tiers are probing
   attack, assault, heavy assault and all-out assault.
@@ -409,7 +409,7 @@ a few are synthesized.
   difficulty level. **Difficulty** (on the Arcade screen):
   - *Recruit*: half the men, slower and worse shots, less armour, longer breaks.
   - *Regular*: Arcade as it comes.
-  - *Veteran*: a quarter more men, tougher and better shots, an extra tank and jeep,
+  - *Veteran*: a quarter more men, tougher and better shots, an extra tank and scout car,
     shorter breaks.
   - *Hell*: half as many men again (up to 240 a wave), up to 100 on the field at once,
     two more tanks, more mortars, snipers and planes. Arcade
@@ -423,6 +423,7 @@ a few are synthesized.
   battle; from there resume, restart or quit to the menu. Elsewhere back steps back a page
   (an options or battles page to the menu, the end-of-battle screen to the menu); on the home
   page it closes the app.
+- **First launch**: a photosensitivity and violence warning, shown once (and a line in How to play).
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
   toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur).
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
@@ -446,7 +447,7 @@ a few are synthesized.
   Rounds and shells that land in a puddle throw up muddy water and set rings spreading
   instead of kicking up dirt.
 - **Tracks on the ground**: soldiers leave boot prints (left, right), men crawling leave drag
-  marks, dogs leave paw prints, and tanks and jeeps leave tread and tyre tracks. Deep blue-grey
+  marks, dogs leave paw prints, and tanks and scout cars leave tread and tyre tracks. Deep blue-grey
   prints in snow that last for minutes, dark wet ruts in mud, soft prints in sand, faint ones
   on dry earth; they fade over time.
 - **Blood on the ground**: a hit throws a spray of drops onto the ground beyond the man, the
@@ -466,7 +467,7 @@ a few are synthesized.
   field, shafts of light that stand out in fog, rain and snow. A man caught in a beam is held in
   it for a few seconds: every crew can see him, he is dazzled (his aim suffers) and he often throws
   himself flat. A shell bursting close enough knocks a lamp out for the rest of the battle.
-- **Burning vehicles light the night**: a jeep on fire, a tank or jeep wreck in flames and the
+- **Burning vehicles light the night**: a scout car on fire, a tank or scout car wreck in flames and the
   burning hulks on the map throw a wide, flickering orange glow over the ground round them, and a
   burnt-out wreck smoulders red for a minute or two. The three biggest and nearest fires are lit.
 - **Flares over the battlefield**: a burning flare hangs in a soft halo of light that shows
@@ -497,22 +498,22 @@ a few are synthesized.
   burst, peppered with fragment marks and glowing for a moment. Marks stay for the fight
   and go with the bag or wall they were on.
 - **Mud**: rain soaks the field over a minute or so and it dries slowly. Mud slows the
-  infantry, makes running men slip and fall, slows tanks, and bogs jeeps down (wheels
-  spinning, mud flying). Jeeps also get stuck in streams. The passengers then jump down and
+  infantry, makes running men slip and fall, slows tanks, and bogs scout cars down (wheels
+  spinning, mud flying). Scout cars also get stuck in streams. The passengers then jump down and
   push, heaving together at the tailgate (grunting, boots slipping) until it lurches free, and
   climb back aboard. Two pushers get it out in seconds; shoot them, or pin them down, and the
-  jeep stays stuck. Anyone left behind when it drives off carries on on foot.
-- **Jeep damage**: the engine (bonnet) and fuel (back of the tub, jerrycan on the tailgate) take
+  scout car stays stuck. Anyone left behind when it drives off carries on on foot.
+- **Scout car damage**: the engine (bonnet) and fuel (back of the tub, jerrycan on the tailgate) take
   hits separately. A shot-up engine smokes grey, then black, coughs and loses power, and dies:
-  the jeep rolls to a stop, the gunner keeps firing, and oil on the hot block may set it alight.
+  the scout car rolls to a stop, the gunner keeps firing, and oil on the hot block may set it alight.
   A holed fuel tank leaks petrol and can catch fire; enough hits and it explodes with a fireball,
   a small blast wave (deadly within about 3 m, knocking men down further out), burning petrol on
-  the ground and black smoke. A burning jeep is abandoned and cooks off within a few seconds.
+  the ground and black smoke. A burning scout car is abandoned and cooks off within a few seconds.
 - **Bogged tanks**: a tank crossing a shell crater, a stream bed or deep mud can lose its grip
   and sit churning in place, hull settling and rocking. Its gun still works (and reaches a
   little further, since it has nothing else to do), but it is a fixed target for your
   artillery. It may break free after a while; flooded craters and streams hold it longer.
-  Craters can catch jeeps too. Dry ground rarely bogs anything.
+  Craters can catch scout cars too. Dry ground rarely bogs anything.
 - **Attack dogs** (from wave 3): packs sprint at a nest, weaving, leap the wire and go over
   the sandbags at the gunner. Shoot them off the parapet before they tear you apart.
 - **Weather**: rain, storms, snow, blizzards, fog, sandstorms and gales. Wind gusts bend
@@ -529,9 +530,9 @@ a few are synthesized.
 - **Mini map** (top right): the field from above with the enemy side at the top: hills,
   streams, shell holes, wire, trees, the three nests (yours in gold) and the arc you are
   looking along. Attackers are red dots (officers yellow, mortar, sniper and MG teams orange,
-  wounded men dim, stretcher bearers white), dogs small orange dots, jeeps and tanks red
+  wounded men dim, stretcher bearers white), dogs small orange dots, scout cars and tanks red
   boxes pointing where they drive, aircraft red arrows, wrecks dark squares. Anyone within
-  30 m of a nest, every tank and any jeep closing in get a pulsing red ring; new arrivals
+  30 m of a nest, every tank and any scout car closing in get a pulsing red ring; new arrivals
   ping. Hidden snipers only show for a few seconds after a shot or a scope glint gives them
   away. Friendly replacements running up to a nest are blue, with a dotted line to the nest.
   Your artillery shows as blue target circles with a closing crosshair while the shells are
@@ -577,12 +578,34 @@ npm run android:sync   # builds the web bundle and copies it into android/
 npm run android:open   # opens Android Studio; then Run on a device
 ```
 ```bash
-npm run android:apk    # or build android/app/build/outputs/apk/debug/app-debug.apk from the CLI
+npm run android:apk    # or build android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk from the CLI
 ```
 
-**CI:** every push runs `.github/workflows/android.yml`, which builds the debug APK and
-uploads it as the `machine-gunner-debug-apk` artifact. A pushed `v*` tag also attaches the
-APK to a GitHub release.
+**Two builds.** The app has two flavours (`android/app/build.gradle`):
+- **sideload**: the APK published on GitHub. It updates itself from the releases there
+  (`AppUpdaterPlugin.java`, the install permission and the file provider live in
+  `android/app/src/sideload/`).
+- **play**: the bundle for Google Play, which Play keeps up to date. It has no updater, no
+  install permission, no update check and makes no network requests. See
+  [docs/STORE.md](docs/STORE.md) for the Play checklist and form answers, and
+  [docs/PRIVACY.md](docs/PRIVACY.md) for the privacy policy.
+
+**CI:** every push runs `.github/workflows/android.yml`, which builds the sideload **release**
+APK (not debuggable; the WebView can't be inspected) and uploads it as the `machine-gunner-apk`
+artifact, and builds the Play bundle to check that it builds. A pushed `v*` tag also attaches
+the APK to a GitHub release and, if the upload-key secrets are set, signs the Play bundle and
+uploads it as the `machine-gunner-play-aab` artifact, for uploading to Play Console:
+- `ANDROID_UPLOAD_KEYSTORE_B64`: the upload keystore, base64 (make one with `keytool -genkeypair
+  -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`, and keep
+  it and its password safe; with Play App Signing a lost upload key can be reset).
+- `ANDROID_UPLOAD_KEY_PASSWORD`: its password (store and key).
+- `ANDROID_UPLOAD_KEY_ALIAS`: its alias, if not `upload`.
+
+**Licences.** The game is not open source ([LICENSE](LICENSE)). The open-source software it
+ships with is listed with its licences in `public/licenses.txt` (Options → OPEN-SOURCE
+LICENCES); regenerate it with `node scripts/licenses.mjs` after adding or upgrading a
+dependency. The sounds are machine-generated with MiniMax H3; see docs/STORE.md for what its
+licence asks.
 
 The app runs fullscreen in landscape (immersive mode). The screen is kept on during a battle only (`ScreenPlugin.java`); the menus and the pause screen let it sleep as usual. See `MainActivity.java`.
 
@@ -657,7 +680,7 @@ also deletes saved progress.
 | `src/relief.js` | Replacement gunners running up from the rear to silent nests |
 | `src/squad.js` | Our riflemen along the line: firing spots, postures, aimed fire, running and crawling |
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
-| `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
+| `src/vehicles.js` | Scout car, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
 | `public/sfx/` | The recorded sounds (guns, explosions, impacts, voices, the radio, weather and other loops), loaded by `src/audio.js`; when each plays in the cue sheets `cues_effects` and `cues_radio` (`.csv` / `.json`); sources in `CREDITS.txt` |
 | `src/litter.js` | Battlefield litter: brass, kit, tyres (and which of them burn), paper and rags blowing in the wind |

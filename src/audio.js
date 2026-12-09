@@ -12,7 +12,6 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
   shoutArmor: ['shout_armor1', 'shout_armor2', 'shout_armor3', 'shout_armor4', 'shout_armor5',
     'shout_tank1', 'shout_tank2', 'shout_tank3', 'shout_tank4', 'shout_tank5'],
-  shoutJeep: ['shout_jeep1', 'shout_jeep2', 'shout_jeep3', 'shout_jeep4', 'shout_jeep5'],
   yell: Array.from({ length: 18 }, (_, i) => `yell${i + 1}`),
   whiz: Array.from({ length: 10 }, (_, i) => `whiz${i + 1}`),
   shotBg: Array.from({ length: 6 }, (_, i) => `shot_bg${i + 1}`),
@@ -531,8 +530,6 @@ export class Audio {
   shoutFire(dist = 1.5, pan = 0) { return this._shout('shoutFire', dist, pan, true); }
   /** "Enemy armor!" / "Enemy tank!": a tank sighted coming up. */
   shoutArmor(dist = 1.5, pan = 0) { return this._shout('shoutArmor', dist, pan, true); }
-  /** "Enemy jeep!": a jeep load of them coming. */
-  shoutJeep(dist = 1.5, pan = 0) { return this._shout('shoutJeep', dist, pan, true); }
   /** A man's yell of pain or rage out on the field, recorded: `v` 0..1 loudness from distance,
    *  `p` his pitch (personality). Its own voice, apart from the shouted calls. Returns true if
    *  it played, so the caller can fall back to a synthesized cry. */

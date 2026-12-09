@@ -80,17 +80,41 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Assemble debug APK
+      # The Play bundle is signed with the upload key from the ANDROID_UPLOAD_KEYSTORE_B64 and
+      # ANDROID_UPLOAD_KEY_PASSWORD secrets (ANDROID_UPLOAD_KEY_ALIAS, default "upload"), on
+      # version tags only. Other builds still build it, unsigned, to check that it builds.
+      - name: Restore upload key (version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          UPLOAD_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_PW: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          UPLOAD_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          if [ -z "$UPLOAD_B64" ] || [ -z "$UPLOAD_PW" ]; then
+            echo "::warning::No upload key secrets: the Play bundle is left unsigned (see README)."
+            exit 0
+          fi
+          echo "$UPLOAD_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          echo "::add-mask::$UPLOAD_PW"
+          {
+            echo "MG_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.keystore"
+            echo "MG_UPLOAD_PASSWORD=$UPLOAD_PW"
+            echo "MG_UPLOAD_ALIAS=${UPLOAD_ALIAS:-upload}"
+            echo "PLAY_SIGNED=1"
+          } >> $GITHUB_ENV
+
+      # Release builds: not debuggable, and the WebView can't be inspected.
+      - name: Build the sideload APK and the Play bundle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleSideloadRelease bundlePlayRelease --no-daemon
 
       # Fail rather than publish an APK whose signature does not match the key in the notes.
       - name: Check APK signature
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          GOT=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' | tr a-f A-F)
+          GOT=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/sideload/release/app-sideload-release.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' | tr a-f A-F)
           WANT=$(echo "$SIGNING_FP" | tr -d : | tr a-f A-F)
           echo "APK signed with $GOT, expected $WANT"
           [ "$GOT" = "$WANT" ]
@@ -99,13 +123,13 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: machine-gunner-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: machine-gunner-apk
+          path: android/app/build/outputs/apk/sideload/release/app-sideload-release.apk
 
       # Pushes to the default branch publish a numbered release the game can update from.
       - name: Prepare release APK
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk machine-gunner-build-${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk machine-gunner-build-${{ github.run_number }}.apk
 
       - name: Publish build release
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
@@ -122,4 +146,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/sideload/release/app-sideload-release.apk
+
+      # The bundle to upload to Google Play (kept as a workflow artifact, not published).
+      - name: Upload Play bundle (tags only)
+        if: startsWith(github.ref, 'refs/tags/v') && env.PLAY_SIGNED == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: machine-gunner-play-aab
+          path: android/app/build/outputs/bundle/playRelease/app-play-release.aab

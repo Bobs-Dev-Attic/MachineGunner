@@ -67,7 +67,7 @@ export const ARCADE_LEVELS = {
   normal: { name: 'REGULAR', men: 1, alive: 1, hp: 1, aim: 1, speed: 1, gap: 1, armour: 0, extra: 0, air: 1, breakT: 1,
     note: 'Arcade as it comes: up to 160 men a wave' },
   hard: { name: 'VETERAN', men: 1.25, alive: 1.15, hp: 1.2, aim: 1.25, speed: 1.05, gap: 0.8, armour: 1, extra: 0, air: 0.8, breakT: 0.85,
-    note: 'More men, tougher and better shots, an extra tank and jeep, shorter breathers' },
+    note: 'More men, tougher and better shots, an extra tank and scout car, shorter breathers' },
   insane: { name: 'HELL', men: 1.5, alive: 1.25, hp: 1.4, aim: 1.5, speed: 1.1, gap: 0.6, armour: 2, extra: 1, air: 0.6, breakT: 0.7,
     note: 'Everything they have: up to 240 men a wave, two more tanks, more mortars, snipers and planes' },
 };
@@ -588,7 +588,7 @@ export class Game {
     return Math.max(0, T - this.flareT);
   }
   /** A vehicle sighted: the nest nearest its line of advance sees it first and yells
-   *  (`shoutArmor`, `shoutJeep`), and not again for the next one right behind it. */
+   *  (`shoutArmor`), and not again for the next one right behind it. */
   spotCall(kind, pos) {
     this.spotCallT ||= {};
     if (this.time < (this.spotCallT[kind] || 0)) return;
@@ -878,7 +878,6 @@ export class Game {
       }
       this.vehicles.push(j);
       this.radio.spot('jeep', j.pos);
-      this.spotCall('shoutJeep', j.pos);
     } else if (kind === 'tank' || kind === 'flametank') {
       const flame = kind === 'flametank';
       const tk = flame ? new FlameTank(this, x, target) : new Tank(this, x, target);

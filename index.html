@@ -54,7 +54,7 @@
     <h2>HOLD THE LINE</h2>
     <button id="version" class="version" title="What's new"></button>
     <p class="brief">Three machine-gun nests hold the line. You man one; the crews in the others fight on their own and can be
-      killed or overrun. Infantry, jeeps, tanks and aircraft will come. Keep the barrels cool and do not let them reach the sandbags.</p>
+      killed or overrun. Infantry, scout cars, tanks and aircraft will come. Keep the barrels cool and do not let them reach the sandbags.</p>
     <ul class="help hidden" id="help">
       <li><b>Drag</b> anywhere to aim (drag the FIRE button to aim while shooting)</li>
       <li><b>Hold FIRE</b> to shoot &middot; short bursts keep the barrel cool</li>
@@ -62,9 +62,10 @@
       <li><b>Hit satchels</b> on grenadiers to set them off &middot; <b>ARTY</b> calls a barrage</li>
       <li><b>Tap a nest</b> at the top to run to another gun &middot; the crews there fight on without you</li>
       <li>Tanks shrug off bullets: hit the <b>driver's visor</b> or call artillery &middot; at night fire <b>FLARES</b> to see</li>
-      <li><b>Dogs</b> go over the sandbags at you: shoot them off &middot; <b>rain</b> turns the field to mud that slows them and bogs jeeps</li>
+      <li><b>Dogs</b> go over the sandbags at you: shoot them off &middot; <b>rain</b> turns the field to mud that slows them and bogs down scout cars</li>
       <li class="desktop">Desktop: mouse to aim, click to fire, right-click sights, R reload, F artillery, G flare, 1/2/3 or Q/E switch nests, P or Esc pause</li>
       <li><b>II</b> (top right) pauses: resume, restart or quit to the menu &middot; on a phone the back button pauses too</li>
+      <li>Warning: flashing lights (muzzle flashes, explosions, lightning) &middot; realistic war violence, for adults</li>
     </ul>
     <div class="menu-row">
       <button id="campaign-btn" class="big">CAMPAIGN</button>
@@ -142,7 +143,25 @@
         <label class="chk"><input type="checkbox" id="o-minimap" /> Mini map</label>
       </section>
     </div>
+    <button id="licenses-btn" class="ghost small-btn">OPEN-SOURCE LICENCES</button>
     <button id="options-back" class="big alt">DONE</button>
+  </div>
+
+  <div id="warning" class="screen hidden">
+    <h1>BEFORE YOU PLAY</h1>
+    <p class="brief"><b>Photosensitivity warning.</b> This game has flashing lights: muzzle flashes, explosions,
+      flares and lightning. A small number of people may have a seizure when exposed to flashing lights or patterns,
+      even with no history of epilepsy. If you or anyone in your family has had one, ask a doctor before playing.
+      Stop playing at once if you feel dizzy, have blurred vision, eye or muscle twitches, or any loss of awareness.</p>
+    <p class="brief">The game shows realistic war violence, with blood and wounded and burning soldiers. It is made
+      for adults.</p>
+    <button id="warning-ok" class="big">I UNDERSTAND</button>
+  </div>
+
+  <div id="licenses" class="screen hidden">
+    <h1>OPEN-SOURCE LICENCES</h1>
+    <pre id="licenses-text"></pre>
+    <button id="licenses-back" class="big alt">BACK</button>
   </div>
 
   <div id="campaign" class="screen hidden">

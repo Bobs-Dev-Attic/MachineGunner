@@ -211,6 +211,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .version { background: none; border: 1px solid rgba(184,171,136,.35); color: #b8ab88; font: inherit; font-size: 12px; letter-spacing: 2px; padding: 3px 10px; margin: -4px 0 8px; cursor: pointer; border-radius: 3px; pointer-events: auto; }
 .version:hover { color: #e8d7a8; border-color: #b8ab88; }
 #changelog-list { max-width: 640px; width: 90vw; max-height: 55vh; overflow-y: auto; text-align: left; font-size: 13px; line-height: 1.5; background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 6px 16px 12px; margin-bottom: 14px; }
+#licenses-text { max-width: 680px; width: 90vw; max-height: 60vh; overflow-y: auto; text-align: left; font-size: 11px; line-height: 1.45; white-space: pre-wrap; background: rgba(0,0,0,.35); border: 1px solid #4a4436; padding: 10px 14px; margin: 0 0 14px; }
+#licenses-btn { margin: 4px 0 10px; }
+#warning { z-index: 30; background: rgba(8,7,5,.94); }
+#warning .brief { max-width: 640px; }
 #changelog-list h3 { margin: 12px 0 4px; font-size: 14px; letter-spacing: 2px; color: #e8d7a8; }
 #changelog-list h3.current::after { content: '  · INSTALLED'; color: #9fc16a; font-size: 11px; }
 #changelog-list ul { margin: 0; padding-left: 18px; }

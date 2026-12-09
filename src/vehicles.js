@@ -207,7 +207,7 @@ export class Jeep extends GroundVehicle {
       const bog = (depth > 0.35 ? 0.45 : 0) + (mud > 0.4 ? (mud - 0.4) * 0.09 : 0) + (hole ? (hole.d > 1 ? 0.12 : 0.05) * (0.5 + mud * 2.5) : 0);
       if (this.speed > 2 && Math.random() < dt * bog) {
         this.stuck = true; this.stuckT = 0; this.stuckFor = 6 + Math.random() * 8;
-        if (!this.boggedOnce) g.notify(depth > 0.35 ? 'Enemy jeep stuck in the stream' : hole ? 'Enemy jeep stuck in a shell crater' : 'Enemy jeep bogged down in the mud', 'good');
+        if (!this.boggedOnce) g.notify(depth > 0.35 ? 'Enemy scout car stuck in the stream' : hole ? 'Enemy scout car stuck in a shell crater' : 'Enemy scout car bogged down in the mud', 'good');
         this.boggedOnce = true;
       }
     }
@@ -302,7 +302,7 @@ export class Jeep extends GroundVehicle {
     }
     if (this.pushers.length && !this.game.pushTip) {
       this.game.pushTip = true; // once a battle
-      this.game.notify('Jeep crew pushing it out of the mud', 'info');
+      this.game.notify('Scout car crew pushing it out of the mud', 'info');
     }
   }
 
@@ -385,7 +385,7 @@ export class Jeep extends GroundVehicle {
     const g = this.game;
     if (this.engineHp <= 0) {
       this.engineDead = true;
-      g.notify('Jeep engine knocked out', 'good');
+      g.notify('Scout car engine knocked out', 'good');
       g.score += this.byPlayer ? 150 : 40;
       // Oil on the hot block: often the bonnet catches.
       if (Math.random() < 0.45) this.ignite(10 + Math.random() * 8);
@@ -397,7 +397,7 @@ export class Jeep extends GroundVehicle {
     if (!this.alive || n <= 0) return;
     this.fuelHp -= n;
     const g = this.game;
-    if (!this.leaking && this.fuelHp < 40) { this.leaking = true; g.notify('Jeep fuel tank holed: it is leaking', 'good'); }
+    if (!this.leaking && this.fuelHp < 40) { this.leaking = true; g.notify('Scout car fuel tank holed: it is leaking', 'good'); }
     if (this.fuelHp <= 0) { this.destroy(this.byPlayer, 'fuel'); return; }
     // A hot round into leaking petrol can light it.
     if (this.leaking && !this.burning && Math.random() < 0.12) this.ignite(3 + Math.random() * 4);
@@ -409,7 +409,7 @@ export class Jeep extends GroundVehicle {
     this.burning = true; this.cookT = t;
     if (!this.engineDead) { this.engineDead = true; }
     this.bail();
-    this.game.notify('Enemy jeep on fire', 'good');
+    this.game.notify('Enemy scout car on fire', 'good');
   }
 
   /** Everyone gets out, driver and gunner too. */
@@ -492,7 +492,7 @@ export class Jeep extends GroundVehicle {
     g.explode(c, 4.5, 10, null, false, true);
     this.makeWreck({ x: 0.78, y: 0.45, z: 1.7 }, 700, { x: (Math.random() - 0.5) * 3, y: 5 + Math.random() * 3, z: (Math.random() - 0.5) * 3, spin: 5 });
     g.addFire(new THREE.Vector3(), 35, 1.0, 'fire', this.group);
-    g.vehicleDestroyed(this, byPlayer ? 600 : 150, 'JEEP DESTROYED');
+    g.vehicleDestroyed(this, byPlayer ? 600 : 150, 'SCOUT CAR DESTROYED');
   }
 
   /** The petrol goes up: a fireball from the back, a small blast wave, burning fuel all around. */

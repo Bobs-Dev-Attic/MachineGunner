@@ -11,7 +11,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(AppUpdaterPlugin.class);
+        for (Class<? extends com.getcapacitor.Plugin> p : Flavor.PLUGINS) registerPlugin(p); // the updater, sideload only
         registerPlugin(ScreenPlugin.class);
         super.onCreate(savedInstanceState);
         // Let the game draw edge to edge, behind display cutouts.

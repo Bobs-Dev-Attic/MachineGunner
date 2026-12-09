@@ -7,7 +7,7 @@ import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, unlocke
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
 import { loadOptions, saveOptions } from './options.js';
-import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, appVersion, installedSigner } from './updater.js';
+import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, updatesOffered, appVersion, installedSigner } from './updater.js';
 import changelogText from '../CHANGELOG.md?raw';
 import { Minimap } from './minimap.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -205,7 +205,7 @@ function start(missionIdx = lastMission, arcade = lastArcade) {
   game.reset();
   minimap.reset();
   running = true; paused = false;
-  for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
+  for (const id of ['menu', 'over', 'pause', 'campaign', 'battles', 'won', 'changelog', 'options', 'licenses', 'arcade']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden');
   // A history entry for the phone's back button to pop: it pauses instead of closing the game.
   if (!history.state || !history.state.inGame) history.pushState({ inGame: true }, '');
@@ -341,6 +341,16 @@ $('options-btn').addEventListener('click', () => {
   $('options').classList.remove('hidden');
 });
 $('options-back').addEventListener('click', () => toMenu());
+// The open-source notices (public/licenses.txt, written by scripts/licenses.mjs).
+$('licenses-btn').addEventListener('click', async () => {
+  $('options').classList.add('hidden'); $('licenses').classList.remove('hidden');
+  const box = $('licenses-text');
+  if (!box.textContent) box.textContent = await fetch('licenses.txt').then((r) => r.text()).catch(() => 'Could not load the licences.');
+});
+// Shown once, at the first launch (and listed in How to play).
+if (!localStorage.getItem('mg_warned')) $('warning').classList.remove('hidden');
+$('warning-ok').addEventListener('click', () => { localStorage.setItem('mg_warned', '1'); $('warning').classList.add('hidden'); });
+$('licenses-back').addEventListener('click', () => { $('licenses').classList.add('hidden'); $('options').classList.remove('hidden'); });
 $('help-btn').addEventListener('click', () => $('help').classList.toggle('hidden'));
 applyOptions();
 previewBattle();
@@ -395,7 +405,7 @@ function releasePointer() { if (document.pointerLockElement) document.exitPointe
 function toMenu() {
   endCine();
   running = false; paused = false; releasePointer();
-  for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
+  for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'licenses', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
   game.weather.mute(); game.skyWar.silence(); game.farBattle.silence();
   $('best').textContent = bestText();
@@ -491,7 +501,8 @@ $('update-btn').addEventListener('click', async () => {
   }
   upd.busy = false;
 });
-checkUpdates(false);
+// The Google Play build has no updater: Play keeps it up to date.
+if (updatesOffered) checkUpdates(false); else { $('update').remove(); currentBuild().then((b) => { myBuild = b; showVersion(); }); }
 $('retry-btn').addEventListener('click', () => start());
 $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
@@ -501,9 +512,10 @@ $('restart-btn').addEventListener('click', () => start());
 // screen, and step back out of the other screens the way their own BACK buttons do; on the main
 // menu it leaves the app. Returns false when there is nowhere further back to go.
 function goBack() {
+  if (!$('warning').classList.contains('hidden')) { $('warning-ok').click(); return true; }
   if (running && !game.over) { pause(!paused); return true; }
   if (running) { toMenu(); return true; } // the end-of-battle screen
-  for (const id of ['options', 'changelog', 'arcade', 'battles', 'campaign']) {
+  for (const id of ['licenses', 'options', 'changelog', 'arcade', 'battles', 'campaign']) {
     if (!$(id).classList.contains('hidden')) { $(id + '-back').click(); return true; }
   }
   if (!$('help').classList.contains('hidden')) { $('help').classList.add('hidden'); return true; }
