@@ -1558,7 +1558,9 @@ export class Game {
     t.alive = false;
     const l = Math.hypot(dx, dz) || 1;
     t.fall = { t: 0, dir: new THREE.Vector3(dx / l + (Math.random() - 0.5) * 0.4, 0, dz / l + (Math.random() - 0.5) * 0.4).normalize(), q0: t.group.quaternion.clone(), landed: false };
-    this.audio.treeCrack(t.pos.distanceTo(this.playerPos), this.panOf(t.pos));
+    // The recorded fall carries its own crash, timed to the landing; else crack now, crash later.
+    t.fall.rec = this.audio.treeFall(t.pos.distanceTo(this.playerPos), this.panOf(t.pos));
+    if (!t.fall.rec) this.audio.treeCrack(t.pos.distanceTo(this.playerPos), this.panOf(t.pos));
     for (let i = 0; i < 10; i++) this.particles.debris.spawn({ x: t.pos.x, y: t.pos.y + 1, z: t.pos.z }, { x: (Math.random() - 0.5) * 5, y: 2 + Math.random() * 3, z: (Math.random() - 0.5) * 5 }, 0.05 + Math.random() * 0.06, 0x8a6a40, 1.2);
   }
 
@@ -1575,7 +1577,7 @@ export class Game {
         f.landed = true;
         const top = _v2.copy(t.pos).addScaledVector(f.dir, t.h * 0.8);
         top.y = heightAt(top.x, top.z);
-        this.audio.treeCrash(top.distanceTo(this.playerPos), this.panOf(top));
+        if (!f.rec) this.audio.treeCrash(top.distanceTo(this.playerPos), this.panOf(top));
         for (let i = 0; i < 8; i++) {
           const p = _v.copy(t.pos).addScaledVector(f.dir, (i / 8) * t.h);
           p.y = heightAt(p.x, p.z) + 0.3;

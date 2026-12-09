@@ -1164,6 +1164,231 @@
    "loop": false,
    "repeat": "one at a time, a few seconds apart",
    "note": "Cut from AntiAircraftFire takes"
+  },
+  {
+   "file": "dog_growl_01.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_02.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_03.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_04.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_05.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_06.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_07.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_08.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_09.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_10.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_growl_11.mp3",
+   "event": "dog_growl",
+   "play_when": "A guard dog closing in on a nest growls",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once as it closes in, and between bites",
+   "note": "Cut from GermanShepherdGrowling takes"
+  },
+  {
+   "file": "dog_snarl_01.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_02.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_03.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_04.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_05.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_06.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_07.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_08.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "dog_snarl_09.mp3",
+   "event": "dog_snarl",
+   "play_when": "A guard dog lunges over the sandbags and tears at a man",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "at the lunge and at bites, one at a time per dog",
+   "note": "Cut from GermanShepherdSnarling takes"
+  },
+  {
+   "file": "tree_fall_1.mp3",
+   "event": "tree_fall",
+   "play_when": "A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per tree",
+   "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
+  },
+  {
+   "file": "tree_fall_2.mp3",
+   "event": "tree_fall",
+   "play_when": "A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per tree",
+   "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
+  },
+  {
+   "file": "tree_fall_3.mp3",
+   "event": "tree_fall",
+   "play_when": "A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per tree",
+   "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
+  },
+  {
+   "file": "tree_fall_4.mp3",
+   "event": "tree_fall",
+   "play_when": "A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per tree",
+   "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
+  },
+  {
+   "file": "tree_fall_5.mp3",
+   "event": "tree_fall",
+   "play_when": "A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per tree",
+   "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
   }
  ]
 }

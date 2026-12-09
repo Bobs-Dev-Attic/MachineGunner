@@ -100,6 +100,8 @@ export class Dog {
     if (this.barkT <= 0 && this.state !== 'maul') { this.barkT = g.audio.hasFx('dog_alert') ? 15 + Math.random() * 4 : 0.8 + Math.random() * 2.2; g.audio.bark(pd, pan, this.voice); }
 
     if (this.state === 'run') {
+      // Closing in, it growls.
+      if (!this.growled && dist < 22) { this.growled = true; g.audio.growl(pd, pan, this.voice); }
       // Weave toward the nest; the lane closes in as it gets near.
       const k = THREE.MathUtils.clamp((dist - 8) / 60, 0, 1);
       const tx = this.target.pos.x + this.lane * k + Math.sin(g.time * 2.3 + this.weave) * 2.5 * k;
@@ -131,7 +133,7 @@ export class Dog {
         // The final lunge over the sandbags.
         this.state = 'leap'; this.leapT = 0; this.leapFrom = this.pos.clone();
         this.maulSpot(this.leapTo = new THREE.Vector3());
-        g.audio.growl(pd, pan, this.voice);
+        g.audio.snarl(pd, pan, this.voice); this.voxAt = g.time + 1.1;
       }
     } else if (this.state === 'leap') {
       this.leapT += dt / 0.45;
@@ -159,7 +161,11 @@ export class Dog {
       this.biteT -= dt;
       if (this.biteT <= 0) {
         this.biteT = 0.55 + Math.random() * 0.4;
-        g.audio.growl(pd, pan, this.voice);
+        // Snarls and growls as it bites, one finishing before the next.
+        if (g.time >= (this.voxAt || 0)) {
+          if (Math.random() < 0.6) g.audio.snarl(pd, pan, this.voice); else g.audio.growl(pd, pan, this.voice);
+          this.voxAt = g.time + 0.9;
+        }
         if (st.isPlayer) { g.damage(5 + Math.round(Math.random() * 4)); g.shake = Math.min(1.2, g.shake + 0.35); g.hud.dirt(0.15); }
         else st.hurt(9, 'shot');
         this.center(_v); g.particles.blood(_v, _v2.set(0, 0.5, 0));

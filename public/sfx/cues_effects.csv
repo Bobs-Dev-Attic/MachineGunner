@@ -128,3 +128,28 @@ aa_fire_03.mp3,aa_fire,"Anti-aircraft guns firing: ours along the line (or the s
 aa_fire_04.mp3,aa_fire,"Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",0.8,False,"one at a time, a few seconds apart",Cut from AntiAircraftFire takes
 aa_fire_05.mp3,aa_fire,"Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",0.8,False,"one at a time, a few seconds apart",Cut from AntiAircraftFire takes
 aa_fire_06.mp3,aa_fire,"Anti-aircraft guns firing: ours along the line (or the ship's other mounts) while enemy aircraft are overhead, and the enemy's far off when their flak goes up",0.8,False,"one at a time, a few seconds apart",Cut from AntiAircraftFire takes
+dog_growl_01.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_02.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_03.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_04.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_05.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_06.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_07.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_08.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_09.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_10.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_growl_11.mp3,dog_growl,A guard dog closing in on a nest growls,0.8,False,"once as it closes in, and between bites",Cut from GermanShepherdGrowling takes
+dog_snarl_01.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_02.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_03.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_04.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_05.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_06.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_07.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_08.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+dog_snarl_09.mp3,dog_snarl,A guard dog lunges over the sandbags and tears at a man,0.85,False,"at the lunge and at bites, one at a time per dog",Cut from GermanShepherdSnarling takes
+tree_fall_1.mp3,tree_fall,"A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",0.9,False,once per tree,Cut from TreeFalling takes so the crash lands 0.85 s after the start
+tree_fall_2.mp3,tree_fall,"A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",0.9,False,once per tree,Cut from TreeFalling takes so the crash lands 0.85 s after the start
+tree_fall_3.mp3,tree_fall,"A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",0.9,False,once per tree,Cut from TreeFalling takes so the crash lands 0.85 s after the start
+tree_fall_4.mp3,tree_fall,"A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",0.9,False,once per tree,Cut from TreeFalling takes so the crash lands 0.85 s after the start
+tree_fall_5.mp3,tree_fall,"A tree shot through falls: the trunk splitting, then the crash 0.85 s in, as it lands",0.9,False,once per tree,Cut from TreeFalling takes so the crash lands 0.85 s after the start

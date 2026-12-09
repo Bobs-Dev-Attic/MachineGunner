@@ -882,6 +882,11 @@ export class Audio {
     const v = Math.max(0.03, 0.3 - dist / 120);
     this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / 340 });
   }
+  /** A whole tree coming down, recorded: the trunk going, then the crash 0.85 s in, as the
+   *  tree lands. True if it played (else crack now and crash on landing, synthesized). */
+  treeFall(dist, pan) {
+    return !!this.fxPlay('tree_fall', Math.max(0.06, Math.min(1, 1.1 - dist / 180)), pan, dist, 0.95 + Math.random() * 0.1);
+  }
   /** Trunk splitting: sharp cracks then a long creak. */
   treeCrack(dist, pan) {
     const v = Math.max(0.05, 0.5 - dist / 160), delay = dist / 340;
@@ -946,9 +951,18 @@ export class Audio {
         gain: v, pan, delay: dist / 340 + i * (0.16 + Math.random() * 0.06), vibrato: 0.01, breath: 0.5, rasp: 0.8 });
     }
   }
+  /** A dog's recorded growl or snarl (`ev`), `dist` m off, pitched to the dog (`p`). Returns its
+   *  length in seconds, or 0 if it isn't loaded. */
+  dogFx(ev, dist, pan, p = 1) {
+    const src = this.fxPlay(ev, Math.max(0.08, Math.min(1, 1.2 - dist / 70)), pan, dist, Math.max(0.9, Math.min(1.12, p)));
+    return src ? src.buffer.duration / src.playbackRate.value : 0;
+  }
+  /** The bared-teeth snarl as it lunges and bites (recorded; else the synthesized growl). */
+  snarl(dist, pan, p = 1) { if (!this.dogFx('dog_snarl', dist, pan, p)) this.growl(dist, pan, p); }
   /** Low snarl while it is tearing at someone. */
   growl(dist, pan, p = 1) {
     const v = Math.max(0.04, 0.32 - dist / 60);
+    if (this.dogFx('dog_growl', dist, pan, p)) return;
     this._vocal({ f0: 95 * p, dur: 0.5 + Math.random() * 0.3, contour: [[0, 1], [0.5, 1.15], [1, 0.9]], formants: [[450, 900]],
       gain: v, pan, vibrato: 0.08, vibRate: 22, breath: 0.6, rasp: 1 });
   }

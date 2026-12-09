@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.5
+- **Dogs growl and snarl, recorded.** A guard dog growls as it closes on a nest (11 takes), and
+  snarls as it lunges over the sandbags and at its bites, with growls between (9 takes), in place
+  of the synthesized growl.
+- **Falling trees are recorded** (5 takes): the trunk going and the crash, cut so the crash
+  comes as the tree hits the ground.
+
 ## 0.60.4
 - **The distant battle is our own recording**: five takes joined into one seamless loop, in
   place of the clip from a YouTube Short. Every recording in the game is now made for it; none is
