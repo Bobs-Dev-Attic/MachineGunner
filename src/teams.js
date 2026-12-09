@@ -78,7 +78,7 @@ export class SniperTeam {
     return 'proneAim';
   }
 
-  facing(e) { return (this.aimSt || this.target).pos; }
+  facing(_e) { return (this.aimSt || this.target).pos; }
 
   update(dt) {
     const g = this.game;

@@ -195,7 +195,7 @@ export class Sky {
       g.scale(0.45 + r() * 0.55, 0.05, 0.06 + r() * 0.08); g.rotateY((r() - 0.5) * 0.25);
       g.translate((r() - 0.5) * 1.1, (r() - 0.5) * 0.1, (i - 1.5) * 0.45 + (r() - 0.5) * 0.3);
     }), 0.92, 1);
-    const hooks = (seed) => shade(puffs(seed, 12, (g, i, n, r) => { // uncinus: thin tails ending in a tuft
+    const hooks = (seed) => shade(puffs(seed, 12, (g, i) => { // uncinus: thin tails ending in a tuft
       const row = i % 3, k = Math.floor(i / 3), z = (row - 1) * 0.55;
       if (k < 3) { g.scale(0.32, 0.045, 0.035); g.translate(-0.8 + k * 0.5, k * 0.03, z + k * k * 0.03); }
       else { g.scale(0.16, 0.08, 0.12); g.translate(0.62, 0.12, z + 0.3); }

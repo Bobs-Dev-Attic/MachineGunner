@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { getNumber, setItem } from './storage.js';
+import { ARCADE_DEFAULTS } from './options.js';
 import * as CANNON from 'cannon-es';
-import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, craters, MAP, MAPS, NEST } from './terrain.js';
+import { createTerrain, heightAt, raycastTerrain, scorch, setMap, waterLevel, MAP, MAPS, NEST } from './terrain.js';
 import { createWater } from './water.js';
 import { releasePack } from './dogs.js';
 import { createEnvironment, WIRE_LINES, FLORA, floraFor, seasonOf } from './environment.js';
@@ -45,8 +47,12 @@ import { LightPool } from './lightpool.js';
 /** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
 const ARCADE_ARTY = 5;
 const ARTY_HELD = 3;
+// The reload timer stops at ARTY_HELD, but winning a wave or a supply drop is a reward on top
+// of that (intended), up to ARTY_BANK, so a long endless run can't pile up strikes.
+const ARTY_BANK = 6;
 const FLARES_HELD = 3;        // flares in hand at most          // strikes the battery keeps ready at most (outside Arcade)
-export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
+// One list of the arcade rules and their defaults: options.js.
+export { ARCADE_DEFAULTS };
 
 const FIRE_RATE = 14;        // rounds per second
 const BELT = 250;
@@ -745,7 +751,7 @@ export class Game {
 
   /** Supplies by parachute (or, with `kind` 'sea', by landing craft): shells for the guns, flares and medical kit. */
   supplyDrop(kind) {
-    this.arty += 3; this.weather.flareStock += 3;
+    this.arty = Math.min(ARTY_BANK, this.arty + 3); this.weather.flareStock += 3;
     this.health = Math.min(100, this.health + 30);
     for (const st of this.stations) if (st.crew.alive) st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 40);
     const sea = kind === 'sea' || kind === 'river';
@@ -1189,7 +1195,8 @@ export class Game {
     }
     for (const r of this.ragdolls) {
       for (const m of r.meshes) {
-        _v.copy(m.position);
+        // World position: a dropped weapon's parts sit inside its group, so `position` is local.
+        _v.setFromMatrixPosition(m.matrixWorld);
         const along = _v2.copy(_v).sub(origin).dot(dir);
         if (along > 0 && _v2.copy(origin).addScaledVector(dir, along).distanceToSquared(_v) < 0.6) meshes.push(m);
       }
@@ -1712,8 +1719,8 @@ export class Game {
     this.over = true; this.skyWar.silence(); this.battleOverSound();
     this.firing = false;
     const key = this.bestKey;
-    const best = Math.max(this.score, +(localStorage.getItem(key) || 0));
-    localStorage.setItem(key, best);
+    const best = Math.max(this.score, getNumber(key));
+    setItem(key, best);
     this.hud.gameOver(this, best);
     this.deathCam.start();
   }
@@ -2249,7 +2256,7 @@ export class Game {
 
   /** Non-lethal hit: what the wound does depends on where it lands and who he is. */
   woundEnemy(e, part, dir) {
-    const pe = e.pers, dist = e.pos.distanceTo(this.playerPos);
+    const pe = e.pers;
     e.fear += 0.35 + (1 - pe.courage) * 0.4;
     e.bleed += 0.6;
     if (e.voiceT <= 0.6) { e.voiceT = 0.7; this.enemyVoice(e, 'pain'); }
@@ -2624,7 +2631,7 @@ export class Game {
     this.inBreak = true; this.breakTimer = this.difficulty(this.wave + 1).breakT;
     // Stragglers still out there: the next wave isn't far behind them.
     if (early) this.breakTimer = Math.min(this.breakTimer, 6);
-    this.radio.lull(this);
+    this.radio.lull();
     if (this.restoreBags()) this.notify('Sandbags rebuilt', 'good');
     this.pickConditions(this.wave + 1);
     // Crews that pulled out took their tubes; keep a few abandoned ones as wreckage.
@@ -2636,7 +2643,7 @@ export class Game {
     this.teams = this.teams.filter((t) => t.kind === 'mg' && !t.withdrawn);
     while (this.teams.length > 2) this.teams.shift().dispose();
     this.health = Math.min(100, this.health + 25);
-    if (!(this.mode === 'campaign' && this.mission.artyRation)) this.arty++;
+    if (!(this.mode === 'campaign' && this.mission.artyRation)) this.arty = Math.min(ARTY_BANK, this.arty + 1);
     else if (this.arty <= 0) this.notify('Artillery rationed: no rounds to spare', 'warn');
     this.air.waveWon(this.wave);
     this.score += 500 * this.wave;

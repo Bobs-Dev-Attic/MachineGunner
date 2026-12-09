@@ -13,10 +13,10 @@
 //   railway  - a railhead behind the line: the engine, an ammunition train, the points
 //   depot    - a supply dump behind the line: stacks of ammunition and fuel (all four to lose it)
 import * as THREE from 'three';
-import { MAP, heightAt, STATION_SITES, mulberry32, inStream } from './terrain.js';
+import { MAP, heightAt, STATION_SITES, mulberry32 } from './terrain.js';
 import { disposeTree } from './dispose.js';
 
-const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...o });
+import { lam } from './materials.js';
 const _v = new THREE.Vector3();
 
 export const OBJECTIVES = {

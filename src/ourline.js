@@ -16,7 +16,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 /** Fighting positions along our line, for the riflemen (squad.js). Rebuilt with each map. */
 export const FOXHOLES = [];
 
-const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+import { lam } from './materials.js';
 
 export class OurLine {
   constructor(game) {

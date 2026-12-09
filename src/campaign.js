@@ -1,3 +1,4 @@
+import { getJSON, setJSON } from './storage.js';
 // Campaign: a run of missions on different maps. Each mission sets the map, how hard the
 // enemy starts (`level` = the endless-mode wave it begins at) and the weather and time of day
 // (`tod`: dawn, dusk; `night`) of every wave.
@@ -714,21 +715,37 @@ export const missionsOf = (camp) => MISSIONS.map((m, idx) => ({ m, idx })).filte
 
 const KEY = 'mg_campaign';
 
+/**
+ * Campaign progress: { v: 2, won: Set of mission ids, best: { id: score } }. A mission is open
+ * when it's the first of its campaign or the one before it has been won, so missions can be
+ * added or reordered without shifting anyone's unlocks. (Version 1 stored a count of open
+ * missions per campaign, by position; it's converted once on load.)
+ */
 export function loadProgress() {
-  try {
-    const p = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (p && typeof p.unlocked === 'number') {
-      // The main campaign grew past Hill 112: if that was won, the next mission is open.
-      const hill = MISSIONS.findIndex((m) => m.id === 'hill');
-      if (p.best && p.best.hill && p.unlocked < hill + 2) p.unlocked = hill + 2;
-      return { unlocked: p.unlocked, best: p.best || {}, camps: p.camps || {} };
-    }
-  } catch { /* corrupt save */ }
-  return { unlocked: 1, best: {}, camps: {} };
+  const p = getJSON(KEY);
+  const best = p && typeof p.best === 'object' && p.best ? p.best : {};
+  if (p && p.v === 2 && Array.isArray(p.won)) return { v: 2, won: new Set(p.won.filter((id) => typeof id === 'string')), best };
+  const won = new Set();
+  if (p && typeof p.unlocked === 'number') {
+    // Version 1: the first `unlocked - 1` missions of a campaign had been won.
+    const mark = (camp, n) => missionsOf(camp).slice(0, Math.max(0, n - 1)).forEach(({ m }) => won.add(m.id));
+    mark('main', p.unlocked);
+    for (const [camp, n] of Object.entries(p.camps || {})) if (typeof n === 'number') mark(camp, n);
+  }
+  // A best score is only ever set by winning.
+  for (const id of Object.keys(best)) if (MISSIONS.some((m) => m.id === id)) won.add(id);
+  const out = { v: 2, won, best };
+  if (p) saveProgress(out);
+  return out;
 }
+function saveProgress(p) { setJSON(KEY, { v: 2, won: [...p.won], best: p.best }); }
 
-/** How many missions of `camp` are open (the main campaign keeps its old save field). */
-export function unlockedIn(p, camp) { return camp === 'main' ? p.unlocked : p.camps[camp] || 1; }
+/** Whether mission `idx` can be played. */
+export function isOpen(p, idx) {
+  const m = MISSIONS[idx], list = missionsOf(m.camp || 'main');
+  const pos = list.findIndex((x) => x.idx === idx);
+  return pos <= 0 || p.won.has(m.id) || p.won.has(list[pos - 1].m.id);
+}
 
 /** The mission after `idx` in the same campaign, or -1 at its end. */
 export function nextMission(idx) {
@@ -737,15 +754,11 @@ export function nextMission(idx) {
   return i >= 0 && i + 1 < list.length ? list[i + 1].idx : -1;
 }
 
-/** Record a completed mission; unlocks the next in its campaign. Returns the updated progress. */
+/** Record a won mission (which opens the next in its campaign). Returns the updated progress. */
 export function completeMission(idx, score) {
-  const p = loadProgress();
-  const m = MISSIONS[idx], camp = m.camp || 'main';
-  const list = missionsOf(camp), pos = list.findIndex((x) => x.idx === idx);
-  const open = Math.min(list.length, pos + 2);
-  if (camp === 'main') p.unlocked = Math.max(p.unlocked, open);
-  else p.camps[camp] = Math.max(p.camps[camp] || 1, open);
+  const p = loadProgress(), m = MISSIONS[idx];
+  p.won.add(m.id);
   p.best[m.id] = Math.max(p.best[m.id] || 0, score);
-  localStorage.setItem(KEY, JSON.stringify(p));
+  saveProgress(p);
   return p;
 }

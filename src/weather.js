@@ -30,13 +30,12 @@ const FOG_OPTS = { light: { near: 22, far: 135, vis: 0.85, mist: 0.45 }, thick: 
 export const WEATHER_NAMES = { clear: '', rain: 'RAIN', fog: 'FOG', snow: 'SNOW', wind: 'GALE', blizzard: 'BLIZZARD', sandstorm: 'SANDSTORM', storm: 'STORM' };
 export const WEATHER_KINDS = Object.keys(PRESETS);
 
-const NIGHT_SKY = new THREE.Color(0x0c111c), NIGHT_FOG = new THREE.Color(0x121720);
+const NIGHT_FOG = new THREE.Color(0x121720);
 const DAY_HEMI = new THREE.Color(0xd8dccf), NIGHT_HEMI = new THREE.Color(0x6a7cae);
 const DAY_GROUND = new THREE.Color(0x4a4433), NIGHT_GROUND = new THREE.Color(0x15140f);
 const DAY_SUN = new THREE.Color(0xffe2b8), MOON = new THREE.Color(0x8a9ccc);
 const SNOW_GLOW = new THREE.Color(0x5c6066), FLASH = new THREE.Color(0xc8d0e0), BOOM_SKY = new THREE.Color(0x7a3a1a);
 const NIGHT_CLOUD = new THREE.Color(0x1b2029), RAIN_CLOUD = new THREE.Color(0x6a6f72), DAY_CLOUD = new THREE.Color(0xf2f2ee);
-const MUD_DARK = new THREE.Color(0x000000);
 const FLARE_SKY = new THREE.Color(0x4c4e4a);
 const SHELL_CLOUD = new THREE.Color(0xc8c6bc), SHELL_ZENITH = new THREE.Color(0x23262c);   // the haze under burning flares
 

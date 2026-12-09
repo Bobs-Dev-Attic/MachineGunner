@@ -85,6 +85,27 @@ device). Found on the way: tapping II on a touch screen didn't pause (the aiming
 cancelled the tap), now fixed. With this every P2 item is done except the parts of P2-P1 and
 P2-P6 listed above.
 
+Fixed in **v0.60.22**: P3-4 (`src/storage.js`: every `localStorage` call goes through a wrapper
+with an in-memory fallback; options carry a version, are converted once and saved, and are
+checked key by key against DEFAULTS; bad map, weather and time of day fall back; campaign
+progress is a set of won mission ids, converted from the old per-position counts once, so
+missions can be inserted or reordered), P3-5 (dropped weapons are hit-tested at their world
+position; the artillery bank is capped at 6: the reload still stops at 3, but supply drops and
+wave wins may bank above it, which was the intended reward; the per-frame clone was already
+gone with P2-P6), P3-6 (ESLint with the recommended rules, 18 findings fixed, all unused code;
+Vitest tests for storage, options and campaign progress; a check job on every push and pull
+request: lint, test, build; the Android build only for pull requests, manual runs, the default
+branch and `v*` tags, after the check; actions pinned to commit SHAs; `window.__game` only in
+dev or a `VITE_DEBUG=1` build), P3-7 in part (`ARCADE_DEFAULTS` kept once in options.js,
+`src/materials.js` in place of seven copies of the material factory, `SOUND_SPEED` for the
+35 sound delays; the per-sound falloff curves differ on purpose and stay), P3-8 (a red stars
+option, off by default for Lithuanian, Latvian and Ukrainian language or region settings;
+`dataExtractionRules` and `fullBackupContent` so backups keep the WebView's saved data and
+preferences). P3-2 and P3-3 were done in v0.60.15. Still open from P3-7: the `systems[]` list
+for update / reset / dispose and splitting enemy AI, waves and artillery out of game.js, which
+is large enough to want its own release. The difficulty and radio cue picking aren't pure
+functions yet, so they have no tests; they come with that split.
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)
@@ -143,13 +164,13 @@ P2-P6 listed above.
 | ID | Item | Angle | Size | Where |
 |---|---|---|---|---|
 | P3-1 ✔ | **The "won" screen can appear after you leave the battle**: a 2.5 s `setTimeout` with no state check shows it over the menu or the next battle. → Keep the timer id, clear it in `toMenu()`/`start()`, guard on `running && game.won`. | Software | S | src/main.js:130, 141 |
-| P3-2 | **One bad file silences a whole sound set** (`Promise.all` + one catch, no log). → `allSettled`, keep what loaded, warn. | Software | S | audio.js:79-85 |
-| P3-3 | **A radio clip carries over into a restarted battle.** → `audio.voStop()` in `radio.reset()`. | Software | S | radio.js:20-24 |
-| P3-4 | **Saved data isn't robust**: unguarded `localStorage` (can break start-up or game over), the options migration runs outside its `try` and isn't saved, no schema version, campaign progress stored by position (inserting a mission shifts unlocks). → A safe storage wrapper, versioned migrations, validation against DEFAULTS, completed mission ids. | Software | M | options.js:21-28; main.js:125,175; game.js:1704; campaign.js:716-749 |
-| P3-5 | Dropped weapons can't be hit (local positions tested as world positions); artillery can bank above the 3-strike cap at wave end (decide if intended); a Vector3 clone per frame per weapon link. | Game | S | game.js:1180-1185, 2626; soldier.js:759, 849 |
-| P3-6 | **Tooling**: no lint, no tests, CI runs the 10-minute Android build on every push to every branch and nothing else; actions pinned to tags, not SHAs; `window.__game` exposed in production. → ESLint, Vitest for the pure modules (campaign progress, options migration, difficulty, radio cue picking), a fast web-only check job, build Android only on the default branch / tags. | Software | M | .github/workflows; package.json |
+| P3-2 ✔ | **One bad file silences a whole sound set** (`Promise.all` + one catch, no log). → `allSettled`, keep what loaded, warn. | Software | S | audio.js:79-85 |
+| P3-3 ✔ | **A radio clip carries over into a restarted battle.** → `audio.voStop()` in `radio.reset()`. | Software | S | radio.js:20-24 |
+| P3-4 ✔ | **Saved data isn't robust**: unguarded `localStorage` (can break start-up or game over), the options migration runs outside its `try` and isn't saved, no schema version, campaign progress stored by position (inserting a mission shifts unlocks). → A safe storage wrapper, versioned migrations, validation against DEFAULTS, completed mission ids. | Software | M | options.js:21-28; main.js:125,175; game.js:1704; campaign.js:716-749 |
+| P3-5 ✔ | Dropped weapons can't be hit (local positions tested as world positions); artillery can bank above the 3-strike cap at wave end (decide if intended); a Vector3 clone per frame per weapon link. | Game | S | game.js:1180-1185, 2626; soldier.js:759, 849 |
+| P3-6 ✔ | **Tooling**: no lint, no tests, CI runs the 10-minute Android build on every push to every branch and nothing else; actions pinned to tags, not SHAs; `window.__game` exposed in production. → ESLint, Vitest for the pure modules (campaign progress, options migration, difficulty, radio cue picking), a fast web-only check job, build Android only on the default branch / tags. | Software | M | .github/workflows; package.json |
 | P3-7 | **Architecture**: game.js is 3,100 lines (`update` ~440, `updateEnemy` ~470); `reset()` hand-pokes every subsystem (the root of P2-P4 and P3-3). → A `systems[]` list with `update/reset/dispose`; split enemy AI, waves and artillery out. Duplicated `ARCADE_DEFAULTS`, the material factory copied into ~7 files, repeated audio distance constants. | Software | L | src/game.js |
-| P3-8 | Low legal items: Soviet red stars on helmets (restricted in Lithuania, Latvia, Ukraine; option to hide or region-gate); no restricted Nazi symbols found; historical names (Sherman, Tiger, Pegasus Bridge, Rommel) are low risk; `allowBackup` without `dataExtractionRules`. | ⚖ Legal / Android | S | soldier.js:127, 295, 311 |
+| P3-8 ✔ | Low legal items: Soviet red stars on helmets (restricted in Lithuania, Latvia, Ukraine; option to hide or region-gate); no restricted Nazi symbols found; historical names (Sherman, Tiger, Pegasus Bridge, Rommel) are low risk; `allowBackup` without `dataExtractionRules`. | ⚖ Legal / Android | S | soldier.js:127, 295, 311 |
 
 ---
 

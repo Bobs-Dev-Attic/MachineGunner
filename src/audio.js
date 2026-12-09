@@ -63,6 +63,8 @@ const CRISP = new Set(['mg', 'mgFoe', 'mgTail', 'rifle', 'whiz', 'ricochet', 'im
 const rateFor = (key) => (key.startsWith('vo:') ? 16000 : CRISP.has(key) ? 0 : 22050);
 
 // One-shot recordings playing at once before the faint ones are skipped (see _sample).
+// Speed of sound, m/s: every positional sound arrives dist / SOUND_SPEED seconds late.
+const SOUND_SPEED = 340;
 const VOICES = 40;
 
 export class Audio {
@@ -121,7 +123,7 @@ export class Audio {
    *  times `v`. Null if it isn't loaded. */
   fxPlay(ev, v = 1, pan = 0, dist = 0, rate = 1) {
     if (!this.samples['fx:' + ev]) return null;
-    return this._sample('fx:' + ev, { gain: (this.fx[ev]?.vol ?? 1) * v, pan, delay: dist / 340, rate, lowpass: dist ? Math.max(1000, 12000 - dist * 70) : 0 });
+    return this._sample('fx:' + ev, { gain: (this.fx[ev]?.vol ?? 1) * v, pan, delay: dist / SOUND_SPEED, rate, lowpass: dist ? Math.max(1000, 12000 - dist * 70) : 0 });
   }
   /** True once the recordings for effect `ev` have loaded. */
   hasFx(ev) { return !!this.samples['fx:' + ev]; }
@@ -403,7 +405,7 @@ export class Audio {
     if (this.cries.length >= 3 || now - (this.cryAt ?? -9) < 0.15) return false;
     const src = this.fxPlay(ev, Math.min(1, v * 1.25), pan, dist, Math.max(0.9, Math.min(1.1, p)));
     if (!src) return false;
-    this.cryAt = now; this.cries.push(now + dist / 340 + src.buffer.duration);
+    this.cryAt = now; this.cries.push(now + dist / SOUND_SPEED + src.buffer.duration);
     return true;
   }
   battleCry(v, pan, p = 1) {
@@ -489,16 +491,16 @@ export class Audio {
     const v = Math.max(0.03, 0.35 - dist / 400);
     if (this.samples.rifle) {
       // The recorded shot: duller and later with distance, each rifle pitched a little differently.
-      this._sample('rifle', { gain: v * 1.5, pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.16, lowpass: Math.max(1100, 9000 - dist * 45) });
+      this._sample('rifle', { gain: v * 1.5, pan, delay: dist / SOUND_SPEED, rate: 0.9 + Math.random() * 0.16, lowpass: Math.max(1100, 9000 - dist * 45) });
       return;
     }
-    this._noise(0.4, { freq: 900 - dist * 3, gain: v, decay: 0.35, pan, delay: dist / 340 });
+    this._noise(0.4, { freq: 900 - dist * 3, gain: v, decay: 0.35, pan, delay: dist / SOUND_SPEED });
   }
   /** A round striking the ground: a recorded impact (one of thirty-two), fainter and duller with
    *  distance; the synthesized tick if not loaded. */
   impact(dist, pan = 0) {
     if (dist > 160) return;
-    if (this._sample('impact', { gain: Math.max(0.04, 0.45 - dist / 300), pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.25, lowpass: Math.max(1200, 11000 - dist * 70) })) return;
+    if (this._sample('impact', { gain: Math.max(0.04, 0.45 - dist / 300), pan, delay: dist / SOUND_SPEED, rate: 0.9 + Math.random() * 0.25, lowpass: Math.max(1200, 11000 - dist * 70) })) return;
     if (dist > 60) return;
     this._noise(0.05, { freq: 3000, type: 'bandpass', gain: 0.05, decay: 0.04 });
   }
@@ -518,11 +520,11 @@ export class Audio {
   /** Gunfire elsewhere on the field: `n` shots from a rifle out of sight, `dist` m off. */
   distantShots(dist, pan, n = 1) {
     const v = Math.max(0.05, 0.5 - dist / 600);
-    for (let i = 0; i < n; i++) this._sample('shotBg', { gain: v, pan, delay: dist / 340 + i * (0.25 + Math.random() * 0.6), rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 6000 - dist * 12) });
+    for (let i = 0; i < n; i++) this._sample('shotBg', { gain: v, pan, delay: dist / SOUND_SPEED + i * (0.25 + Math.random() * 0.6), rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 6000 - dist * 12) });
   }
   /** A firefight breaking out somewhere along the line: a few seconds of rapid fire, far off. */
   firefight(dist, pan) {
-    this._sample('firefight', { gain: Math.max(0.05, 0.4 - dist / 800), pan, delay: dist / 340, rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 4500 - dist * 8) });
+    this._sample('firefight', { gain: Math.max(0.05, 0.4 - dist / 800), pan, delay: dist / SOUND_SPEED, rate: 0.9 + Math.random() * 0.15, lowpass: Math.max(700, 4500 - dist * 8) });
   }
   hitMarker() { this._tone(1400, 0.05, { type: 'triangle', gain: 0.08 }); }
   /** A blast `dist` m off. `radius` (m) picks the recording: small (under 5 m: grenades, small
@@ -531,7 +533,7 @@ export class Audio {
    *  synthesized one if nothing is loaded. */
   explosion(dist = 30, pan = 0, radius = 0) {
     const v = Math.max(0.15, 1.2 - dist / 120);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     const tier = !radius ? null : radius < 5 ? ['small_blast', 0.8] : radius < 8.5 ? ['medium_blast', 0.92] : ['large_blast', 1];
     const opts = (k) => ({ gain: Math.min(1.1, v * 0.85 * k), pan, delay, rate: 0.88 + Math.random() * 0.2, lowpass: Math.max(450, 9000 - dist * 40) });
     if (tier && this.samples['fx:' + tier[0]] && this._sample('fx:' + tier[0], opts(tier[1] * (this.fx[tier[0]]?.vol ?? 1)))) return;
@@ -589,7 +591,7 @@ export class Audio {
     let node = g;
     if (this.ctx.createStereoPanner) { const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); node = pn; }
     node.connect(this.voBus);
-    src.start(now + 0.02 + dist / 340);
+    src.start(now + 0.02 + dist / SOUND_SPEED);
     return true;
   }
   /** A recorded call (never the same take twice running), fainter, duller and later the
@@ -612,7 +614,7 @@ export class Audio {
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
     node.connect(this.voBus);
-    src.start(now + (urgent ? 0.05 : 0.15) + dist / 340);
+    src.start(now + (urgent ? 0.05 : 0.15) + dist / SOUND_SPEED);
     return true;
   }
   /** Changing belts on your gun: a recorded belt change (one of five) the length of the
@@ -620,7 +622,7 @@ export class Audio {
   reload(secs = 1.9, dist = 0, pan = 0) {
     const key = secs > 2.4 ? 'reloadSlow' : 'reloadFast';
     const rate = secs < 1.2 ? 1.5 : 1;   // a quick hand
-    if (this._sample(key, { gain: dist ? Math.max(0.03, 0.4 - dist / 120) : 0.8, pan, delay: dist / 340, rate, lowpass: dist ? Math.max(1200, 9000 - dist * 80) : 0 })) return;
+    if (this._sample(key, { gain: dist ? Math.max(0.03, 0.4 - dist / 120) : 0.8, pan, delay: dist / SOUND_SPEED, rate, lowpass: dist ? Math.max(1200, 9000 - dist * 80) : 0 })) return;
     if (dist) return;
     this._noise(0.08, { freq: 3500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06 });
     this._noise(0.08, { freq: 2500, type: 'bandpass', q: 3, gain: 0.3, decay: 0.06, delay: 0.35 });
@@ -734,7 +736,7 @@ export class Audio {
   /** A friendly gun firing from another nest: same gun, further off and to the side. */
   mgDistant(dist, pan) {
     const v = Math.max(0.05, 0.42 - dist / 120);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     if (this.samples.mg) {
       // The same gun further off: quieter, duller and later the further away.
       this._sample('mg', { gain: v * 1.3, pan, delay, lowpass: Math.max(900, 5000 - dist * 45) });
@@ -747,8 +749,8 @@ export class Audio {
     if (!this.ctx) return;
     const v = Math.max(0.04, 0.25 - dist / 300);
     // A recorded ricochet (one of eleven), each pitched a little differently.
-    if (this._sample('ricochet', { gain: Math.min(0.8, v * 2.6), pan, delay: dist / 340, rate: 0.88 + Math.random() * 0.24, lowpass: Math.max(2000, 12000 - dist * 50) })) return;
-    const t = this.ctx.currentTime + dist / 340;
+    if (this._sample('ricochet', { gain: Math.min(0.8, v * 2.6), pan, delay: dist / SOUND_SPEED, rate: 0.88 + Math.random() * 0.24, lowpass: Math.max(2000, 12000 - dist * 50) })) return;
+    const t = this.ctx.currentTime + dist / SOUND_SPEED;
     // Metallic ping with a falling whine.
     const o = this.ctx.createOscillator(); o.type = 'triangle';
     const f0 = 2600 + Math.random() * 1600;
@@ -757,11 +759,11 @@ export class Audio {
     let node = g;
     if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
     o.connect(g); node.connect(this.fxBus); o.start(t); o.stop(t + 0.4);
-    this._noise(0.04, { freq: 5000, type: 'highpass', gain: v * 0.8, decay: 0.03, pan, delay: dist / 340 });
+    this._noise(0.04, { freq: 5000, type: 'highpass', gain: v * 0.8, decay: 0.03, pan, delay: dist / SOUND_SPEED });
   }
   cannon(dist, pan) {
     const v = Math.max(0.25, 1.3 - dist / 150);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     if (this.samples.cannon) {
       // The recorded gun: a deep roll far off, a hard crack up close.
       this._sample('cannon', { gain: Math.min(1.1, v * 0.9), pan, delay, rate: 0.9 + Math.random() * 0.14, lowpass: Math.max(500, 7000 - dist * 30) });
@@ -776,16 +778,16 @@ export class Audio {
   /** One round of an enemy submachine gun: the machine-gun recording pitched up and lighter,
    *  sharp because it's fired at us. */
   smg(dist, pan) {
-    if (this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.1, 0.8 - dist / 200), pan, delay: dist / 340, rate: 1.3 + Math.random() * 0.1, lowpass: Math.max(1600, 10000 - dist * 40) })) return;
+    if (this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.1, 0.8 - dist / 200), pan, delay: dist / SOUND_SPEED, rate: 1.3 + Math.random() * 0.1, lowpass: Math.max(1600, 10000 - dist * 40) })) return;
     this.rifle(dist, pan);
   }
   planeGuns(dist, pan) {
     const v = Math.max(0.06, 0.5 - dist / 200);
     if (this.samples.mg) {
-      for (let i = 0; i < 3; i++) this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.15, 0.9 - dist / 300), pan, delay: i * 0.05 + dist / 340, rate: 0.95 + Math.random() * 0.08, lowpass: Math.max(1500, 9000 - dist * 20) });
+      for (let i = 0; i < 3; i++) this._sample(this.samples.mgFoe ? 'mgFoe' : 'mg', { gain: Math.max(0.15, 0.9 - dist / 300), pan, delay: i * 0.05 + dist / SOUND_SPEED, rate: 0.95 + Math.random() * 0.08, lowpass: Math.max(1500, 9000 - dist * 20) });
       return;
     }
-    for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / 340 });
+    for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1300, gain: v, decay: 0.06, pan, delay: i * 0.045 + dist / SOUND_SPEED });
   }
   /** A shell coming in: a tearing shriek that drops in pitch, louder the nearer it will land. */
   shellShriek(dist = 30) {
@@ -951,7 +953,7 @@ export class Audio {
   }
   /** A star shell bursting high overhead: a dull crack, then the flare hissing as it catches. */
   shellBurst(dist = 100) {
-    const v = Math.max(0.1, 0.5 - dist / 500), delay = dist / 340;
+    const v = Math.max(0.1, 0.5 - dist / 500), delay = dist / SOUND_SPEED;
     // The recorded burst (one of five), its crack and the flare catching.
     // High in open air, so only a little duller with distance.
     if (this._sample('fx:star_shell', { gain: (this.fx.star_shell?.vol ?? 1) * Math.min(1, v * 1.8), pan: (Math.random() - 0.5) * 0.6, delay, rate: 0.92 + Math.random() * 0.16, lowpass: Math.max(2500, 12000 - dist * 25) })) return;
@@ -968,12 +970,12 @@ export class Audio {
     const v = Math.max(0.05, Math.min(1, 1.1 - dist / 500));
     const src = this.fxPlay('aa_fire', v, pan, Math.min(dist, 700), 0.95 + Math.random() * 0.1);
     if (!src) return false;
-    this.aaEnd = now + Math.min(2.5, dist / 340) + src.buffer.duration - 0.2;
+    this.aaEnd = now + Math.min(2.5, dist / SOUND_SPEED) + src.buffer.duration - 0.2;
     return true;
   }
   /** Flak bursting high up and far off: a flat, dull cough, a beat after the flash. */
   flak(dist = 600, pan = 0) {
-    const v = Math.max(0.03, 0.16 - dist / 4000), delay = Math.min(2.5, dist / 340);
+    const v = Math.max(0.03, 0.16 - dist / 4000), delay = Math.min(2.5, dist / SOUND_SPEED);
     // The recorded bursts, dulled by the height and distance; else the cannon pitched up.
     if (this._sample('flak', { gain: v * 2.6, pan, delay, rate: 0.9 + Math.random() * 0.2, lowpass: Math.max(600, 2600 - dist * 1.5) })) return;
     if (this.samples.cannon) { this._sample('cannon', { gain: v * 1.6, pan, delay, rate: 1.15 + Math.random() * 0.2, lowpass: 700 }); return; }
@@ -983,7 +985,7 @@ export class Audio {
   /** Mortar firing: a hollow thump. */
   mortarThump(dist, pan) {
     const v = Math.max(0.08, 0.6 - dist / 220);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     // A recorded launch (one of seven): the hollow cough of the tube, duller the farther off.
     if (this._sample('mortar', { gain: Math.min(1, v * 1.4), pan, delay, rate: 0.9 + Math.random() * 0.2, lowpass: Math.max(700, 9000 - dist * 35) })) return;
     this._noise(0.35, { freq: 220, gain: v, decay: 0.3, pan, delay });
@@ -992,7 +994,7 @@ export class Audio {
   /** Sniper rifle: a sharp crack, then the report rolling back off the field. */
   sniperShot(dist, pan) {
     const v = Math.max(0.12, 0.6 - dist / 300);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     // The sniper's own recorded shot: a sharp crack and its echo, duller and later with distance.
     if (this.fxPlay('sniper_shot', v * 1.5, pan, dist, 0.97 + Math.random() * 0.06)) return;
     // Else a heavier rifle than the rest: the rifle recording pitched down.
@@ -1008,7 +1010,7 @@ export class Audio {
   /** Enemy machine gun: a fast, tearing rattle (one call per round). */
   mgEnemy(dist, pan) {
     const v = Math.max(0.05, 0.38 - dist / 160);
-    const delay = dist / 340;
+    const delay = dist / SOUND_SPEED;
     // Their own guns, pointed at you: louder and sharper than one of ours at the same range.
     // (Before those have loaded, ours a touch higher-pitched.)
     const foe = !!this.samples.mgFoe;
@@ -1032,7 +1034,7 @@ export class Audio {
       const src = this.fxPlay('shovel_dig', Math.min(1, v * 3), pan, dist, 0.92 + Math.random() * 0.16);
       if (src) { this.digEnd = this.ctx.currentTime + src.buffer.duration * 0.85; return; }
     }
-    this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / 340 });
+    this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / SOUND_SPEED });
   }
   /** A whole tree coming down, recorded: the trunk going, then the crash 0.85 s in, as the
    *  tree lands. True if it played (else crack now and crash on landing, synthesized). */
@@ -1047,7 +1049,7 @@ export class Audio {
   }
   /** Trunk splitting: sharp cracks then a long creak. */
   treeCrack(dist, pan) {
-    const v = Math.max(0.05, 0.5 - dist / 160), delay = dist / 340;
+    const v = Math.max(0.05, 0.5 - dist / 160), delay = dist / SOUND_SPEED;
     for (let i = 0; i < 3; i++) this._noise(0.07, { freq: 1800 + Math.random() * 800, type: 'bandpass', q: 2, gain: v, decay: 0.06, pan, delay: delay + i * 0.06 });
     if (!this.ctx) return;
     const t = this.ctx.currentTime + delay + 0.15;
@@ -1059,7 +1061,7 @@ export class Audio {
   }
   /** A tree hitting the ground. */
   treeCrash(dist, pan) {
-    const v = Math.max(0.06, 0.7 - dist / 150), delay = dist / 340;
+    const v = Math.max(0.06, 0.7 - dist / 150), delay = dist / SOUND_SPEED;
     this._noise(0.9, { freq: 260, gain: v, decay: 0.8, pan, delay });
     this._noise(0.6, { freq: 2200, type: 'bandpass', q: 0.7, gain: v * 0.35, decay: 0.5, pan, delay: delay + 0.03 }); // branches
   }
@@ -1079,8 +1081,8 @@ export class Audio {
     const v = Math.max(0.04, 0.28 - dist / 80);
     // A round thumping into the sandbags: the recordings, else the impact, heavier and duller.
     if (this.fxPlay('sandbag_hit', Math.min(1, v * 3.2), pan, dist, 0.92 + Math.random() * 0.16)) return;
-    if (this._sample('impact', { gain: v * 2.4, pan, delay: dist / 340, rate: 0.75 + Math.random() * 0.15, lowpass: 3500 })) return;
-    this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / 340 });
+    if (this._sample('impact', { gain: v * 2.4, pan, delay: dist / SOUND_SPEED, rate: 0.75 + Math.random() * 0.15, lowpass: 3500 })) return;
+    this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / SOUND_SPEED });
   }
   /** Shell fragment whining past. */
   zing(pan = Math.random() * 2 - 1) {
@@ -1117,7 +1119,7 @@ export class Audio {
     const n = Math.random() < 0.6 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       this._vocal({ f0: 330 * p, dur: 0.11 + Math.random() * 0.04, contour: [[0, 1.25], [0.3, 1.1], [1, 0.6]], formants: [[900, 1700]],
-        gain: v, pan, delay: dist / 340 + i * (0.16 + Math.random() * 0.06), vibrato: 0.01, breath: 0.5, rasp: 0.8 });
+        gain: v, pan, delay: dist / SOUND_SPEED + i * (0.16 + Math.random() * 0.06), vibrato: 0.01, breath: 0.5, rasp: 0.8 });
     }
   }
   /** A dog's recorded growl or snarl (`ev`), `dist` m off, pitched to the dog (`p`). Returns its
@@ -1140,18 +1142,18 @@ export class Audio {
     const v = Math.max(0.04, 0.4 - dist / 140);
     if (this.fxPlay('dog_yelp', Math.min(1, v * 2.4), pan, dist, Math.max(0.9, Math.min(1.12, p)))) return;
     this._vocal({ f0: 620 * p, dur: 0.28, contour: [[0, 1.3], [0.2, 1.5], [1, 0.7]], formants: [[1100, 2200]],
-      gain: v, pan, delay: dist / 340, vibrato: 0.04, breath: 0.3, rasp: 0.2 });
+      gain: v, pan, delay: dist / SOUND_SPEED, vibrato: 0.04, breath: 0.3, rasp: 0.2 });
   }
   /** Bullet or body hitting water. `big` for shells. */
   splash(dist, pan, big = false) {
     const v = Math.max(0.03, (big ? 0.5 : 0.2) - dist / (big ? 300 : 120));
     // The recorded bullet strike on water; a shell gets it slowed right down under the plume's hiss.
     if (this.fxPlay('water_hit', Math.min(1, v * (big ? 2 : 4)), pan, dist, big ? 0.5 + Math.random() * 0.1 : 0.9 + Math.random() * 0.2)) {
-      if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / 340 + 0.2 });
+      if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / SOUND_SPEED + 0.2 });
       return;
     }
-    this._noise(big ? 0.9 : 0.18, { freq: big ? 900 : 2400, q: 0.8, type: 'bandpass', gain: v, decay: big ? 0.85 : 0.16, pan, delay: dist / 340 });
-    if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / 340 + 0.2 });
+    this._noise(big ? 0.9 : 0.18, { freq: big ? 900 : 2400, q: 0.8, type: 'bandpass', gain: v, decay: big ? 0.85 : 0.16, pan, delay: dist / SOUND_SPEED });
+    if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / SOUND_SPEED + 0.2 });
   }
   /** Feet wading through a stream. */
   wade(dist, pan) {

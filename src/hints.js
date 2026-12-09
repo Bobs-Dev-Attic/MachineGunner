@@ -1,6 +1,8 @@
 // First-battle hints: each one shown once, the first time it's useful, with the button it's
 // about pulsing. Remembered on the device (mg_hints), so a returning player isn't told again.
 
+import { getJSON, setJSON } from './storage.js';
+
 const KEY = 'mg_hints';
 
 /** Hints in the order they can come up. `when(g, t)`: true when it applies; `t` is seconds in battle. */
@@ -17,14 +19,15 @@ const HINTS = [
 export class Hints {
   constructor(box, touch) {
     this.box = box; this.touch = touch;
-    try { this.seen = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { this.seen = new Set(); }
+    const seen = getJSON(KEY, []);
+    this.seen = new Set(Array.isArray(seen) ? seen : []);
     this.t = 0; this.showT = 0; this.gap = 0; this.pulsed = null;
   }
   /** A new battle: the clock starts again (hints already seen stay seen). */
   reset() { this.t = 0; this.hide(); this.gap = 0; }
   /** Forget them all (Options: show the hints again). */
   clear() { this.seen.clear(); this._save(); }
-  _save() { try { localStorage.setItem(KEY, JSON.stringify([...this.seen])); } catch { /* full */ } }
+  _save() { setJSON(KEY, [...this.seen]); }
   hide() {
     this.box.classList.remove('show'); this.showT = 0;
     if (this.pulsed) { this.pulsed.classList.remove('hint-pulse'); this.pulsed = null; }

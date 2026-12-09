@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MAP, heightAt, mulberry32, inStream, waterLevel, STATION_SITES } from './terrain.js';
 import { WIRE_LINES } from './environment.js';
 
-const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...o });
+import { lam } from './materials.js';
 const _o = new THREE.Object3D(), _c = new THREE.Color();
 
 // Bits of paper and cloth: colour, size (m), how easily the wind takes them (1 = newspaper).
@@ -44,7 +44,7 @@ export class Litter {
     const desert = MAP.id === 'desert', snow = MAP.id === 'forest';
 
     // ---- brass: field-gun cases (big) and the small change of a long fight.
-    const brass = lam(0xb08a3a), dull = lam(0x7d6a3e);
+    const brass = lam(0xb08a3a);
     const caseGeo = new THREE.CylinderGeometry(0.055, 0.06, 0.42, 7);
     const shellMesh = new THREE.InstancedMesh(caseGeo, brass, 220);
     let ns = 0;

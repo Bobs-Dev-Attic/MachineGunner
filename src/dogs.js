@@ -9,7 +9,7 @@ import { disposeTree } from './dispose.js';
 // go over the sandbags at whoever is behind them. Small, fast and low: hard to hit.
 // Local +Z is forward, like the soldiers.
 
-const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+import { lam } from './materials.js';
 const COATS = [
   { back: 0x1d1a16, body: 0x8a5a2c, muzzle: 0x2a221a }, // shepherd: black saddle, tan
   { back: 0x2b2620, body: 0x6e5a40, muzzle: 0x231d17 }, // sable

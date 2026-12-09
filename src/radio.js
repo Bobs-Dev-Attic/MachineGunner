@@ -248,7 +248,7 @@ export class Radio {
   }
 
   /** The lull after an attack: orders and news from higher up. */
-  lull(g) {
+  lull() {
     const N = this.net(), co = pick(N.cos);
     const orders = ['Hold this position at all costs. Nobody falls back', 'Good work, gun line. Dig in, they\'ll be back',
       'Conserve ammunition. Resupply is held up on the road', 'Ammunition and water coming up to you now',

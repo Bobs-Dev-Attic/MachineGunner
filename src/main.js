@@ -3,16 +3,18 @@ import { Game, ARCADE_LEVELS } from './game.js';
 import { Audio } from './audio.js';
 import { crewStars, TRAITS } from './stations.js';
 import { OBJECTIVES } from './objective.js';
-import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, unlockedIn, nextMission } from './campaign.js';
+import { MISSIONS, CAMPAIGNS, loadProgress, completeMission, missionsOf, isOpen, nextMission } from './campaign.js';
+import { getItem, setItem, getNumber } from './storage.js';
 import { MAPS } from './terrain.js';
 import { WEATHER_KINDS, WEATHER_NAMES } from './weather.js';
-import { loadOptions, saveOptions } from './options.js';
+import { loadOptions, saveOptions, DEFAULTS } from './options.js';
 import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, updatesOffered, appVersion, installedSigner } from './updater.js';
 import changelogText from '../CHANGELOG.md?raw';
 import { Minimap } from './minimap.js';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Hints } from './hints.js';
+import { INSIGNIA } from './soldier.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -143,8 +145,8 @@ const hud = {
   },
   missionComplete(g) {
     if (g.arcadeOn) {
-      const best = Math.max(g.score, +(localStorage.getItem(g.bestKey) || 0));
-      localStorage.setItem(g.bestKey, best);
+      const best = Math.max(g.score, getNumber(g.bestKey));
+      setItem(g.bestKey, best);
       $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place} &middot; arcade<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
         `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Arcade best: <b>${best.toLocaleString()}</b>`;
       $('next-btn').classList.add('hidden');
@@ -221,8 +223,12 @@ resize();
 // ---------------------------------------------------------------- state
 let running = false, paused = false;
 const settings = loadOptions();
+// Choices that name something (a map, a weather) must still exist in this version.
+if (!MAPS[settings.map]) settings.map = DEFAULTS.map;
+if (settings.weather !== 'random' && !WEATHER_KINDS.includes(settings.weather)) settings.weather = 'random';
+if (!['random', 'day', 'dawn', 'dusk', 'night'].includes(settings.tod)) settings.tod = 'random';
 function bestText() {
-  const b = +(localStorage.getItem('mg_best') || 0), a = +(localStorage.getItem('mg_best_arcade') || 0);
+  const b = getNumber('mg_best'), a = getNumber('mg_best_arcade');
   return [b ? `Best score: ${b.toLocaleString()}` : '', a ? `Arcade: ${a.toLocaleString()}` : ''].filter(Boolean).join(' · ');
 }
 $('best').textContent = bestText();
@@ -302,7 +308,7 @@ for (const [id, key] of [['a-map', 'map'], ['a-weather', 'weather'], ['a-tod', '
 $('arcade-go').addEventListener('click', () => start(null, true));
 function levelNote() {
   const L = ARCADE_LEVELS[settings.arcadeLevel] || ARCADE_LEVELS.normal;
-  const best = +(localStorage.getItem('mg_best_arcade' + (settings.arcadeLevel && settings.arcadeLevel !== 'normal' ? '_' + settings.arcadeLevel : '')) || 0);
+  const best = getNumber('mg_best_arcade' + (settings.arcadeLevel && settings.arcadeLevel !== 'normal' ? '_' + settings.arcadeLevel : ''));
   $('a-level-note').textContent = L.note + (best ? ` · Best: ${best.toLocaleString()}` : '');
 }
 $('a-level').addEventListener('input', (e) => { setOpt('arcadeLevel', e.target.value); levelNote(); });
@@ -325,6 +331,7 @@ function applyOptions() {
   audio.setVolume(settings.volume);
   audio.setMix(settings.vfx ?? 1, settings.vvo ?? 1, settings.vamb ?? 1);
   // Comfort and access (Options).
+  INSIGNIA.stars = settings.stars !== false; // new soldiers only
   game.opts.shake = settings.shake ? 1 : 0; game.opts.calm = !!settings.calm; game.opts.gore = settings.gore !== false;
   game.particles.noGore = settings.gore === false;
   document.body.classList.toggle('lefty', !!settings.lefty);
@@ -365,7 +372,7 @@ function syncOptionsForm() {
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
   $('o-vfx').value = settings.vfx; $('o-vvo').value = settings.vvo; $('o-vamb').value = settings.vamb; $('o-haptics').checked = settings.haptics;
   $('o-lefty').checked = settings.lefty; $('o-btnsize').value = String(settings.btnSize); $('o-btnalpha').value = settings.btnAlpha;
-  $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-caption').value = String(settings.caption);
+  $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-stars').checked = settings.stars; $('o-caption').value = String(settings.caption);
 }
 /** Show the chosen battlefield and conditions behind the menu. */
 function previewBattle() {
@@ -384,7 +391,7 @@ bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('
 bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked'); bind('o-saver', 'batterySaver', 'checked'); bind('o-autoq', 'autoQuality', 'checked');
 bind('o-vfx', 'vfx', 'value', Number); bind('o-vvo', 'vvo', 'value', Number); bind('o-vamb', 'vamb', 'value', Number); bind('o-haptics', 'haptics', 'checked');
 bind('o-lefty', 'lefty', 'checked'); bind('o-btnsize', 'btnSize', 'value', Number); bind('o-btnalpha', 'btnAlpha', 'value', Number);
-bind('o-shake', 'shake', 'checked'); bind('o-calm', 'calm', 'checked'); bind('o-gore', 'gore', 'checked'); bind('o-cb', 'cb', 'checked'); bind('o-caption', 'caption', 'value', Number);
+bind('o-shake', 'shake', 'checked'); bind('o-calm', 'calm', 'checked'); bind('o-gore', 'gore', 'checked'); bind('o-cb', 'cb', 'checked'); bind('o-stars', 'stars', 'checked'); bind('o-caption', 'caption', 'value', Number);
 bind('o-arty', 'artyReload', 'value', Number); bind('o-air', 'airReload', 'value', Number); bind('o-flare', 'flareReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => {
@@ -427,8 +434,8 @@ $('licenses-btn').addEventListener('click', async () => {
   if (!box.textContent) box.textContent = await fetch('licenses.txt').then((r) => r.text()).catch(() => 'Could not load the licences.');
 });
 // Shown once, at the first launch (and listed in How to play).
-if (!localStorage.getItem('mg_warned')) $('warning').classList.remove('hidden');
-$('warning-ok').addEventListener('click', () => { localStorage.setItem('mg_warned', '1'); $('warning').classList.add('hidden'); });
+if (!getItem('mg_warned')) $('warning').classList.remove('hidden');
+$('warning-ok').addEventListener('click', () => { setItem('mg_warned', '1'); $('warning').classList.add('hidden'); });
 $('licenses-back').addEventListener('click', () => { $('licenses').classList.add('hidden'); $('options').classList.remove('hidden'); });
 $('help-btn').addEventListener('click', () => $('help').classList.toggle('hidden'));
 applyOptions();
@@ -438,7 +445,7 @@ let shownCamp = 'main';
 function showMissions(camp = shownCamp) {
   endCine();
   shownCamp = camp;
-  const prog = loadProgress(), open = unlockedIn(prog, camp), C = CAMPAIGNS[camp];
+  const prog = loadProgress(), C = CAMPAIGNS[camp];
   $('campaign-title').textContent = C.title;
   $('campaign-intro').textContent = C.intro ? `${C.place}. ${C.intro}` : '';
   $('campaign-intro').classList.toggle('hidden', !C.intro);
@@ -446,8 +453,8 @@ function showMissions(camp = shownCamp) {
   box.innerHTML = '';
   missionsOf(camp).forEach(({ m, idx }, i) => {
     const b = document.createElement('button');
-    const locked = i >= open, best = prog.best[m.id];
-    b.className = 'mission' + (locked ? ' locked' : '') + (best ? ' done' : '');
+    const locked = !isOpen(prog, idx), best = prog.best[m.id];
+    b.className = 'mission' + (locked ? ' locked' : '') + (prog.won.has(m.id) ? ' done' : '');
     b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief + (m.objective && OBJECTIVES[m.objective] ? `<br><i>${OBJECTIVES[m.objective].brief}</i>` : '')}</p>` +
       `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
     if (!locked) b.addEventListener('click', () => start(idx, false));
@@ -463,7 +470,7 @@ function showBattles() {
   box.innerHTML = '';
   for (const [id, C] of Object.entries(CAMPAIGNS)) {
     if (id === 'main') continue;
-    const list = missionsOf(id), done = list.filter(({ m }) => prog.best[m.id]).length;
+    const list = missionsOf(id), done = list.filter(({ m }) => prog.won.has(m.id)).length;
     const b = document.createElement('button');
     b.className = 'mission' + (done === list.length ? ' done' : '');
     b.innerHTML = `<b>${C.title}</b><small>${C.place}</small><span class="meta">${list.length} missions${done ? ` &middot; ${done} won` : ''}</span>`;
@@ -786,8 +793,8 @@ function frame(now) {
 let cineOn = false;
 requestAnimationFrame(frame);
 
-// Exposed for automated smoke tests.
-window.__game = game;
+// Exposed for automated smoke tests: dev server, or a build made with VITE_DEBUG=1. Not in releases.
+if (import.meta.env.DEV || import.meta.env.VITE_DEBUG) window.__game = game;
 // The page is ready: the loading cover goes (after the first frame, so the menu is behind it).
 requestAnimationFrame(() => requestAnimationFrame(() => $('loading')?.remove()));
 import { heightAt } from './terrain.js';

@@ -9,7 +9,7 @@ import { disposeTree } from './dispose.js';
 //   Tank:  slow, MG bullets glance off; the driver's visor is the weak spot. Artillery wrecks it.
 //   Plane: strafing runs along a nest, sometimes with a bomb. Can be shot down.
 
-const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+import { lam } from './materials.js';
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const clamp = THREE.MathUtils.clamp;
 
@@ -394,7 +394,7 @@ export class Jeep extends GroundVehicle {
   }
 
   /** Fuel hits: the tank leaks, may catch fire, and with enough holes goes up. */
-  damageFuel(n, point) {
+  damageFuel(n, _point) {
     if (!this.alive || n <= 0) return;
     this.fuelHp -= n;
     const g = this.game;

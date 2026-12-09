@@ -429,8 +429,9 @@ a few are synthesized.
   Also: separate effects, voices and radio, and ambience volumes; vibration; a left-handed
   layout (FIRE and the buttons on the left); button size and see-through; and, under
   COMFORT, screen shake, reduce flashing (dimmer blasts, muzzle flashes and lightning),
-  blood and wounds, colour-blind friendly colours (blue and orange for green and red) and
-  radio caption size. DONE stays on screen. The pause screen has volume and an OPTIONS
+  blood and wounds, colour-blind friendly colours (blue and orange for green and red),
+  red stars on Soviet caps and helmets (off by default for Lithuanian, Latvian and Ukrainian
+  language or region settings) and radio caption size. DONE stays on screen. The pause screen has volume and an OPTIONS
   button too; in a campaign mission RESTART and QUIT ask for a second tap.
 - **Controls**: the buttons sit in an arc round FIRE in the bottom corner, below the horizon.
   FLARE keeps its place by day, greyed out.
@@ -583,6 +584,17 @@ npm install
 ```bash
 npm run dev        # http://localhost:5173, also reachable from a phone on your LAN
 ```
+```bash
+npm run lint       # ESLint
+```
+```bash
+npm test           # Vitest unit tests (test/): storage, options, campaign progress
+```
+Saved data goes through `src/storage.js` (falls back to memory if storage is blocked). Options
+and campaign progress carry a version and are converted once when the format changes. The game
+object is exposed as `window.__game` for automated browser tests only in `npm run dev` or a
+build made with `VITE_DEBUG=1 npx vite build`. Android backups and device transfers include the
+WebView's storage (`android/app/src/main/res/xml/data_extraction_rules.xml`).
 
 ## Android build
 Requirements: JDK 21 and the Android SDK (API 36), or just Android Studio.
@@ -605,7 +617,9 @@ npm run android:apk    # or build android/app/build/outputs/apk/sideload/debug/a
   [docs/STORE.md](docs/STORE.md) for the Play checklist and form answers, and
   [docs/PRIVACY.md](docs/PRIVACY.md) for the privacy policy.
 
-**CI:** every push runs `.github/workflows/android.yml`, which builds the sideload **release**
+**CI:** every push and pull request runs a quick `check` job (lint, unit tests, web build). After
+it passes, pull requests, manual runs, pushes to the default branch and `v*` tags run the
+Android job in `.github/workflows/android.yml` (actions are pinned to commit SHAs), which builds the sideload **release**
 APK (not debuggable; the WebView can't be inspected) and uploads it as the `machine-gunner-apk`
 artifact, and builds the Play bundle to check that it builds. A pushed `v*` tag also attaches
 the APK to a GitHub release and, if the upload-key secrets are set, signs the Play bundle and

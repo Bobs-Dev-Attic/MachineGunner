@@ -3,7 +3,7 @@ import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { heightAt, mulberry32, STATION_SITES, MAP, shipBeam, terraceEdge, craters, inStream } from './terrain.js';
 
-const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+import { lam } from './materials.js';
 
 export const WIRE_LINES = [-28, -55];
 
@@ -123,7 +123,7 @@ export function growTree(sp, h, rng, { leaves = true, snow = false, season = 'su
     } else if (leaves && tip) tip(b);
   };
 
-  let th = h * 0.45, rf = 1;       // the hittable trunk: height and girth
+  let th, rf;                       // the hittable trunk: height and girth
   switch (sp) {
     case 'oak': {
       th = h * 0.42; rf = 1.6;

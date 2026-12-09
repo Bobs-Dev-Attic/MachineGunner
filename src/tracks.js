@@ -134,7 +134,7 @@ export class Tracks {
   /** Follow something that moves; lay a mark each time it has gone `stride` metres. */
   follow(obj, pos, stride, laid) {
     let w = this.walkers.get(obj);
-    if (!w) { this.walkers.set(obj, (w = { x: pos.x, z: pos.z, acc: 0, side: 1, h: 0 })); return; }
+    if (!w) { this.walkers.set(obj, { x: pos.x, z: pos.z, acc: 0, side: 1, h: 0 }); return; }
     const dx = pos.x - w.x, dz = pos.z - w.z, d = Math.hypot(dx, dz);
     w.x = pos.x; w.z = pos.z;
     if (d > 4) { w.acc = 0; return; }      // teleported or respawned

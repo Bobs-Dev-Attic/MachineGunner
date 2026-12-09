@@ -237,7 +237,7 @@ export class Particles {
       { x: vx * 0.1, y: 1.2, z: vz * 0.1 }, 0.16, Math.random() < 0.5 ? 0x4a4540 : 0x5d5750, 1.4);
   }
   /** Ground fire: flickering flames plus a column of dark smoke. */
-  burn(pos, scale = 1, smokeColor = 0x2b2826) {
+  burn(pos, scale = 1) {
     this.fire.spawn({ x: pos.x + rnd(0.6 * scale), y: pos.y + 0.1, z: pos.z + rnd(0.6 * scale) },
       { x: rnd(0.5), y: 1 + Math.random() * 1.5, z: rnd(0.5) }, (0.12 + Math.random() * 0.15) * scale,
       Math.random() < 0.5 ? 0xff9a30 : 0xff5a1a, 0.4 + Math.random() * 0.3);

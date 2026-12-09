@@ -4,6 +4,21 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.22
+Code health (docs/REVIEW.md, P3).
+- **Saved data is sturdier:** a full or blocked storage no longer stops the game starting or
+  ending; options are checked when loaded, so a damaged save falls back to the defaults key by
+  key. Campaign progress is now kept as the missions you've won, so new missions can be added
+  without shifting what's unlocked. Old saves are converted once.
+- **Dropped weapons can be shot** (they were tested in the wrong place).
+- **Artillery** can bank up to 6 strikes from supply drops and won waves; the reload still
+  stops at 3.
+- **Red stars on Soviet caps and helmets** can be turned off in Options (COMFORT). They start
+  off where the symbol is restricted (Lithuanian, Latvian or Ukrainian language or region).
+- **Android backup** keeps your progress and options when moving to a new phone.
+- For developers: `npm run lint` and `npm test`; CI checks lint, tests and the web build on
+  every push and builds Android only for the default branch, tags and pull requests.
+
 ## 0.60.21
 Settings, controls and help for new players (docs/REVIEW.md, P2 usability).
 - **More settings:** separate volumes for effects, voices and radio, and ambience; vibration

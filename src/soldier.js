@@ -38,6 +38,10 @@ const canisterGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.24, 7);
 
 /** Kit for the season: in a winter battle many attackers wear white snow smocks and helmet
  *  covers, and our men bundle up in greatcoats, scarves and knitted caps. */
+/** The red star on Soviet caps and helmets: shown unless turned off in Options (off by default
+ *  where it's a restricted symbol, see options.js). */
+export const INSIGNIA = { stars: true };
+
 export const LOOK = { winter: false, airborne: false, soviet: false, smocks: true, kit: 'us', foe: 'german', desert: false };
 const SMOCKS = [0xd8dad4, 0xcfd1c9, 0xe2e2dc, 0xc9cbc2];
 
@@ -299,20 +303,20 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     // Soviet side cap: a narrow wedge on top of the head, a small red star at the front.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);
     hAdd(box(0.15, 0.065, 0.25), tunic, 0.01, 0.14, 0);
-    hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0.01, 0.135, 0.126);
+    if (INSIGNIA.stars) hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0.01, 0.135, 0.126);
   } else if (ally && hg === 'ushanka') {
     // Fur hat with the flaps down over the ears.
     const fur = MC(pick([0x5a4d3e, 0x4b4236, 0x66594a])), cloth = MC(0x4f4b3c);
     hAdd(box(0.235, 0.1, 0.25), cloth, 0, 0.12, 0);
     hAdd(box(0.245, 0.05, 0.03), fur, 0, 0.1, 0.125);                           // turned-up front
     for (const sx of [-1, 1]) hAdd(box(0.03, 0.12, 0.13), fur, sx * 0.118, 0.02, -0.01); // ear flaps
-    hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0, 0.105, 0.142);
+    if (INSIGNIA.stars) hAdd(box(0.025, 0.025, 0.01), MC(0xa8231d), 0, 0.105, 0.142);
   } else if (ally && hg === 'ssh') {
     // SSh-40: a deep bowl with a slight flare, sometimes a painted star.
     const hm = MC(look.helmetColor);
     const helmet = hAdd(helmetGeo, hm, 0, 0.035, 0); helmet.scale.set(1.16, 1.05, 1.16);
     hAdd(rimGeo, hm, 0, 0.035, 0).scale.set(1.05, 1, 1.05);
-    if (look.star) hAdd(box(0.04, 0.04, 0.01), MC(0xa8231d), 0, 0.1, 0.175);
+    if (look.star && INSIGNIA.stars) hAdd(box(0.04, 0.04, 0.01), MC(0xa8231d), 0, 0.1, 0.175);
   } else if (ally && hg === 'beret') {
     // The maroon beret, pulled down over the right ear.
     hAdd(box(0.21, 0.07, 0.16), MC(look.hair), 0, 0.06, -0.035);

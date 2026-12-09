@@ -21,7 +21,7 @@ const SLOPE = 0.2;         // glide path: metres down for every metre on
 const MEN = 9;             // a section aboard
 const HP = 150;
 const _v = new THREE.Vector3(), _q = new THREE.Vector3();
-const lam = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+import { lam } from './materials.js';
 
 export class Gliders {
   constructor(game) {
