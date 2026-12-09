@@ -415,6 +415,13 @@ export class Audio {
     if (dist > 60) return;
     this._noise(0.05, { freq: 3000, type: 'bandpass', gain: 0.05, decay: 0.04 });
   }
+  /** A round striking brick or stone: the recordings, fainter and duller with distance; else the
+   *  plain ground impact. */
+  brick(dist, pan = 0) {
+    if (dist > 160) return;
+    if (this.fxPlay('brick_hit', Math.max(0.06, 0.9 - dist / 160), pan, dist, 0.9 + Math.random() * 0.2)) return;
+    this.impact(dist, pan);
+  }
   /** A round whizzing past close: a recorded whizz (one of ten), else the synthesized one. */
   whiz() {
     const pan = Math.random() * 2 - 1;
@@ -908,13 +915,19 @@ export class Audio {
   /** Bullet or fragment slapping into a sandbag. */
   /** Brass bouncing on the ground at the gun (each hop quieter). */
   casing(hop = 1) {
+    // The recorded brass landing (it already holds its own bounces), no more than a few a second.
+    if (hop === 1 && this.ctx && this.ctx.currentTime > (this.brassAt || 0) && this.fxPlay('casing_drop', 0.8 + Math.random() * 0.2, Math.random() * 0.6 - 0.3, 0, 0.92 + Math.random() * 0.16)) {
+      this.brassAt = this.ctx.currentTime + 0.22 + Math.random() * 0.2; return;
+    }
+    if (this.ctx && this.ctx.currentTime < (this.brassAt || 0)) return;
     const f = 3200 + Math.random() * 2200;
     this._tone(f, 0.05, { type: 'triangle', gain: 0.022 / hop });
     this._tone(f * 1.48, 0.035, { type: 'sine', gain: 0.012 / hop });
   }
   sandbag(dist, pan) {
     const v = Math.max(0.04, 0.28 - dist / 80);
-    // A round slapping into the sandbags: the recorded impact, heavier and duller.
+    // A round thumping into the sandbags: the recordings, else the impact, heavier and duller.
+    if (this.fxPlay('sandbag_hit', Math.min(1, v * 3.2), pan, dist, 0.92 + Math.random() * 0.16)) return;
     if (this._sample('impact', { gain: v * 2.4, pan, delay: dist / 340, rate: 0.75 + Math.random() * 0.15, lowpass: 3500 })) return;
     this._noise(0.12, { freq: 500, gain: v, decay: 0.1, pan, delay: dist / 340 });
   }
@@ -969,12 +982,18 @@ export class Audio {
   /** Yelp when hit. */
   yelp(dist, pan, p = 1) {
     const v = Math.max(0.04, 0.4 - dist / 140);
+    if (this.fxPlay('dog_yelp', Math.min(1, v * 2.4), pan, dist, Math.max(0.9, Math.min(1.12, p)))) return;
     this._vocal({ f0: 620 * p, dur: 0.28, contour: [[0, 1.3], [0.2, 1.5], [1, 0.7]], formants: [[1100, 2200]],
       gain: v, pan, delay: dist / 340, vibrato: 0.04, breath: 0.3, rasp: 0.2 });
   }
   /** Bullet or body hitting water. `big` for shells. */
   splash(dist, pan, big = false) {
     const v = Math.max(0.03, (big ? 0.5 : 0.2) - dist / (big ? 300 : 120));
+    // The recorded bullet strike on water; a shell gets it slowed right down under the plume's hiss.
+    if (this.fxPlay('water_hit', Math.min(1, v * (big ? 2 : 4)), pan, dist, big ? 0.5 + Math.random() * 0.1 : 0.9 + Math.random() * 0.2)) {
+      if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / 340 + 0.2 });
+      return;
+    }
     this._noise(big ? 0.9 : 0.18, { freq: big ? 900 : 2400, q: 0.8, type: 'bandpass', gain: v, decay: big ? 0.85 : 0.16, pan, delay: dist / 340 });
     if (big) this._noise(1.6, { freq: 3000, type: 'highpass', gain: v * 0.35, attack: 0.3, decay: 1.5, pan, delay: dist / 340 + 0.2 });
   }

@@ -26,7 +26,7 @@ the sounds are made with WebAudio.
   you stop, and so are the rifles (enemy, ours and snipers, muffled and delayed with
   distance) and the big guns (tanks, our battery, the enemy's guns, every explosion, flak overhead). Under it all the rest of the battle rumbles on along the front, louder
   while an attack is on, with flare-ups, distant rifle shots and firefights off to either side, and
-  rounds passing close whizz by. Impacts, ricochets, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires and the rain are recorded, your gun and the
+  rounds passing close whizz by. Impacts (on the ground, brick and stone, water and your sandbags), ricochets, brass dropping from your gun, guard dogs growling, snarling and yelping, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires and the rain are recorded, your gun and the
   other nests fire one recorded machine gun, and the enemy's machine guns, SMGs and fighters' guns
   four others. Rifles use the sniper-rifle recording cut short, and anti-aircraft guns open up
   while enemy aircraft are overhead. The rest of the game's sounds are

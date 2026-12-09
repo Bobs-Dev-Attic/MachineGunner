@@ -1389,6 +1389,861 @@
    "loop": false,
    "repeat": "once per tree",
    "note": "Cut from TreeFalling takes so the crash lands 0.85 s after the start"
+  },
+  {
+   "file": "water_hit_1.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_2.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_3.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_4.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_5.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_6.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_7.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_8.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_9.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_10.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_11.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_12.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_13.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_14.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_15.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_16.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_17.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_18.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_19.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "water_hit_20.mp3",
+   "event": "water_hit",
+   "play_when": "A bullet strikes water near the player (streams, rivers, the sea)",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each round that lands in water close by",
+   "note": "Cut from BulletsWater takes"
+  },
+  {
+   "file": "sandbag_hit_1.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_2.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_3.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_4.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_5.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_6.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_7.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_8.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_9.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_10.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_11.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_12.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_13.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_14.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_15.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_16.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_17.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_18.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "sandbag_hit_19.mp3",
+   "event": "sandbag_hit",
+   "play_when": "A bullet thumps into the sandbags of the player's nest",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes the nest",
+   "note": "Cut from BulletsSandbags takes"
+  },
+  {
+   "file": "brick_hit_1.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_2.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_3.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_4.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_5.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_6.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_7.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_8.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_9.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_10.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_11.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_12.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_13.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_14.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_15.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_16.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_17.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_18.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_19.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "brick_hit_20.mp3",
+   "event": "brick_hit",
+   "play_when": "A bullet strikes brick or stone (walls, buildings, rocks)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each round that strikes masonry",
+   "note": "Cut from BulletsBrickWall takes"
+  },
+  {
+   "file": "casing_drop_1.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_2.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_3.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_4.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_5.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_6.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_7.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_8.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_9.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_10.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_11.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_12.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_13.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_14.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_15.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_16.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_17.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "casing_drop_18.mp3",
+   "event": "casing_drop",
+   "play_when": "Spent brass from the player's gun lands on the ground",
+   "volume": 0.35,
+   "loop": false,
+   "repeat": "now and then as the gun fires",
+   "note": "Cut from BulletCasingsGround takes"
+  },
+  {
+   "file": "dog_yelp_1.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_2.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_3.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_4.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_5.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_6.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_7.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_8.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_9.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_10.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_11.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_12.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_13.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_14.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_15.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_16.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_17.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "dog_yelp_18.mp3",
+   "event": "dog_yelp",
+   "play_when": "A guard dog is hit",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per hit",
+   "note": "Cut from GermanSherherdYelp takes"
   }
  ]
 }

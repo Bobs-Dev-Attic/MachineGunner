@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.6
+- **Bullet strikes are recorded on more surfaces:** rounds hitting water (20 takes; a shell's
+  plume gets one slowed right down), the sandbags of your nest (19), and brick and stone walls,
+  buildings and rocks (20, also heard for near misses from the enemy within 25 m).
+- **Spent brass is recorded** (18 takes) landing at your gun as you fire, a few a second.
+- **A dog that's hit yelps**, recorded (18 takes), in place of the synthesized yelp.
+
 ## 0.60.5
 - **Dogs growl and snarl, recorded.** A guard dog growls as it closes on a nest (11 takes), and
   snarls as it lunges over the sandbags and at its bites, with growls between (9 takes), in place
