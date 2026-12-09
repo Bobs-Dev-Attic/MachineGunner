@@ -1,0 +1,278 @@
+{
+ "rules": [
+  "Pick one file at random from the same event.",
+  "Sound effects may overlap each other and the radio."
+ ],
+ "cues": [
+  {
+   "file": "pain_scream_burning_01.mp3",
+   "event": "soldier_burning",
+   "play_when": "A soldier is set on fire, such as by a flamethrower",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": ""
+  },
+  {
+   "file": "pain_scream_burning_02.mp3",
+   "event": "soldier_burning",
+   "play_when": "A soldier is set on fire, such as by a flamethrower",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": ""
+  },
+  {
+   "file": "pain_scream_burning_03.mp3",
+   "event": "soldier_burning",
+   "play_when": "A soldier is set on fire, such as by a flamethrower",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": ""
+  },
+  {
+   "file": "pain_scream_burning_04.mp3",
+   "event": "soldier_burning",
+   "play_when": "A soldier is set on fire, such as by a flamethrower",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": ""
+  },
+  {
+   "file": "pain_scream_burning_05.mp3",
+   "event": "soldier_burning",
+   "play_when": "A soldier is set on fire, such as by a flamethrower",
+   "volume": 1.0,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": ""
+  },
+  {
+   "file": "pain_gasp_01.mp3",
+   "event": "soldier_hit",
+   "play_when": "A soldier is hit but still standing",
+   "volume": 0.5,
+   "loop": false,
+   "repeat": "at most every 2 seconds",
+   "note": "Boosted 11 dB"
+  },
+  {
+   "file": "pain_gasp_02.mp3",
+   "event": "soldier_hit",
+   "play_when": "A soldier is hit but still standing",
+   "volume": 0.5,
+   "loop": false,
+   "repeat": "at most every 2 seconds",
+   "note": "Boosted 13 dB"
+  },
+  {
+   "file": "pain_gasp_03.mp3",
+   "event": "soldier_hit",
+   "play_when": "A soldier is hit but still standing",
+   "volume": 0.5,
+   "loop": false,
+   "repeat": "at most every 2 seconds",
+   "note": ""
+  },
+  {
+   "file": "pain_gasp_04.mp3",
+   "event": "soldier_hit",
+   "play_when": "A soldier is hit but still standing",
+   "volume": 0.5,
+   "loop": false,
+   "repeat": "at most every 2 seconds",
+   "note": "Boosted 9 dB"
+  },
+  {
+   "file": "pain_gasp_05.mp3",
+   "event": "soldier_hit",
+   "play_when": "A soldier is hit but still standing",
+   "volume": 0.5,
+   "loop": false,
+   "repeat": "at most every 2 seconds",
+   "note": ""
+  },
+  {
+   "file": "pain_groan_01.mp3",
+   "event": "soldier_wounded",
+   "play_when": "A wounded soldier is down",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": ""
+  },
+  {
+   "file": "pain_groan_02.mp3",
+   "event": "soldier_wounded",
+   "play_when": "A wounded soldier is down",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": ""
+  },
+  {
+   "file": "pain_groan_03.mp3",
+   "event": "soldier_wounded",
+   "play_when": "A wounded soldier is down",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Boosted 14 dB"
+  },
+  {
+   "file": "pain_groan_04.mp3",
+   "event": "soldier_wounded",
+   "play_when": "A wounded soldier is down",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Boosted 12 dB"
+  },
+  {
+   "file": "pain_groan_05.mp3",
+   "event": "soldier_wounded",
+   "play_when": "A wounded soldier is down",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "every 5 to 10 seconds",
+   "note": "Boosted 8 dB"
+  },
+  {
+   "file": "jeep_engine_01.mp3",
+   "event": "jeep_moving",
+   "play_when": "A jeep is on screen and moving",
+   "volume": 0.6,
+   "loop": true,
+   "repeat": "while moving",
+   "note": ""
+  },
+  {
+   "file": "jeep_engine_02.mp3",
+   "event": "jeep_moving",
+   "play_when": "A jeep is on screen and moving",
+   "volume": 0.6,
+   "loop": true,
+   "repeat": "while moving",
+   "note": ""
+  },
+  {
+   "file": "jeep_engine_03.mp3",
+   "event": "jeep_moving",
+   "play_when": "A jeep is on screen and moving",
+   "volume": 0.6,
+   "loop": true,
+   "repeat": "while moving",
+   "note": ""
+  },
+  {
+   "file": "jeep_engine_04.mp3",
+   "event": "jeep_moving",
+   "play_when": "A jeep is on screen and moving",
+   "volume": 0.6,
+   "loop": true,
+   "repeat": "while moving",
+   "note": ""
+  },
+  {
+   "file": "jeep_engine_05.mp3",
+   "event": "jeep_moving",
+   "play_when": "A jeep is on screen and moving",
+   "volume": 0.6,
+   "loop": true,
+   "repeat": "while moving",
+   "note": ""
+  },
+  {
+   "file": "officer_whistle_01.mp3",
+   "event": "charge_signal",
+   "play_when": "An officer signals a charge",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per charge",
+   "note": ""
+  },
+  {
+   "file": "officer_whistle_02.mp3",
+   "event": "charge_signal",
+   "play_when": "An officer signals a charge",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per charge",
+   "note": ""
+  },
+  {
+   "file": "officer_whistle_03.mp3",
+   "event": "charge_signal",
+   "play_when": "An officer signals a charge",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per charge",
+   "note": ""
+  },
+  {
+   "file": "officer_whistle_04.mp3",
+   "event": "charge_signal",
+   "play_when": "An officer signals a charge",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per charge",
+   "note": ""
+  },
+  {
+   "file": "officer_whistle_05.mp3",
+   "event": "charge_signal",
+   "play_when": "An officer signals a charge",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per charge",
+   "note": "Boosted 9 dB"
+  },
+  {
+   "file": "dog_bark_01.mp3",
+   "event": "dog_alert",
+   "play_when": "A guard dog notices an approaching enemy",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 15 seconds",
+   "note": ""
+  },
+  {
+   "file": "dog_bark_02.mp3",
+   "event": "dog_alert",
+   "play_when": "A guard dog notices an approaching enemy",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 15 seconds",
+   "note": ""
+  },
+  {
+   "file": "dog_bark_03.mp3",
+   "event": "dog_alert",
+   "play_when": "A guard dog notices an approaching enemy",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 15 seconds",
+   "note": ""
+  },
+  {
+   "file": "dog_bark_04.mp3",
+   "event": "dog_alert",
+   "play_when": "A guard dog notices an approaching enemy",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 15 seconds",
+   "note": ""
+  },
+  {
+   "file": "dog_bark_05.mp3",
+   "event": "dog_alert",
+   "play_when": "A guard dog notices an approaching enemy",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most every 15 seconds",
+   "note": ""
+  }
+ ]
+}

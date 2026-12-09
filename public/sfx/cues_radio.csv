@@ -1,0 +1,35 @@
+file,event,yards,play_when,priority,repeat,transcript,note
+vo_enemy_1000yd.mp3,enemy_distance,1000,Nearest enemy first comes within 1000 yards,1,once per wave,"Command, Able One, enemy troops spotted 1,000 yards. / Able One, hold your fire until they're close.",
+vo_enemy_0800yd.mp3,enemy_distance,800,Nearest enemy first comes within 800 yards,2,once per wave,"Command, Able One, enemy troops spotted 800 yards. / Able One, hold your fire until they're close!","Check by ear: ""fire"" may sound like ""flyer"""
+vo_enemy_0500yd.mp3,enemy_distance,500,Nearest enemy first comes within 500 yards,3,once per wave,"Command, Able One, enemy troops spotted 500 yards. / Able One, get ready, they're close.",
+vo_enemy_0300yd.mp3,enemy_distance,300,Nearest enemy first comes within 300 yards,4,once per wave,"Command, Able One. Enemy troops spotted 300 yards. / Able One, open fire!",Garbled words cut from the start of the reply
+vo_enemy_0200yd.mp3,enemy_distance,200,Nearest enemy first comes within 200 yards,5,once per wave,"Command, Able One. Enemy troops spotted 200 yards. / Able One, hold the line! Control your burst!",
+vo_enemy_0100yd.mp3,enemy_distance,100,Nearest enemy first comes within 100 yards,6,once per wave,"Command, Able One. Enemy troops spotted 100 yards. / Able One. Fire at will.",
+vo_enemy_eliminated.mp3,wave_cleared,,Last enemy of the wave is killed,7,once per wave,"Command, Able One. Enemy troops eliminated. / Able One. Good job.",
+vo_enemy_armor.mp3,armor_spotted,,Enemy tanks first appear,5,once per wave,Command. Able One. Enemy armor spotted. / Able One. Use artillery. Copy.,"Check by ear: ""spotted"" is unclear"
+vo_enemy_smoke.mp3,smoke_screen,,Enemy lays smoke,3,once per wave,Command. Able One. Enemy smoke. Low visibility. / Able One. Stay sharp. Watch the line. Over.,
+vo_artillery_1_charlie.mp3,artillery_called,,Player calls artillery on sector 1 Charlie,6,every strike,"Bravo Two, artillery sector one Charlie. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_2_charlie.mp3,artillery_called,,Player calls artillery on sector 2 Charlie,6,every strike,"Bravo Two, artillery sector two Charlie. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_3_charlie.mp3,artillery_called,,Player calls artillery on sector 3 Charlie,6,every strike,"Bravo Two, artillery sector three Charlie. / Command, Bravo Two, artillery on the way, over.","Check by ear: ""Command"" may sound like ""Come on"""
+vo_artillery_1_delta.mp3,artillery_called,,Player calls artillery on sector 1 Delta,6,every strike,"Bravo Two, artillery sector one Delta. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_2_delta.mp3,artillery_called,,Player calls artillery on sector 2 Delta,6,every strike,"Bravo Two, artillery sector two Delta. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_3_delta.mp3,artillery_called,,Player calls artillery on sector 3 Delta,6,every strike,"Bravo Two, artillery sector three Delta. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_1_echo.mp3,artillery_called,,Player calls artillery on sector 1 Echo,6,every strike,"Bravo Two, artillery sector one Echo. / Command, Bravo Two, artillery on the way, over.","Check by ear: ""Echo"" is unclear"
+vo_artillery_2_echo.mp3,artillery_called,,Player calls artillery on sector 2 Echo,6,every strike,"Bravo Two, artillery sector two Echo. / Command, Bravo Two, artillery on the way, over.",
+vo_artillery_3_echo.mp3,artillery_called,,Player calls artillery on sector 3 Echo,6,every strike,"Bravo Two, artillery sector three Echo. / Command, Bravo Two, artillery on the way, over.",
+vo_breakthrough_able1.mp3,breakthrough,,Enemy gets through Able One's wire,8,once per wave,"Command! Able One! Enemy has broken through the wire! / Able One, fix bayonets and push them back.","Check by ear: ""Able"" is unclear in the call and may be missing from the reply"
+vo_breakthrough_bravo2.mp3,breakthrough,,Enemy gets through Bravo Two's wire,8,once per wave,"Command! Bravo Two! Enemy has broken through the wire! / Thanks, Bravo. Able One, fix bayonets and push them back.",
+vo_breakthrough_charlie3.mp3,breakthrough,,Enemy gets through Charlie Three's wire,8,once per wave,"Command! Charlie Three! Enemy has broken through the wire! / Able One, fix bayonets and push them back.","Garbled words cut from the start of the reply. Reply says Able One, but the caller is Charlie Three"
+vo_danger_close_charlie3.mp3,enemy_danger_close,,Enemy is about to reach Charlie Three's position,7,once per wave,"Command! Charlie Three! Enemy danger close! / Able One, fix bayonets and push them back.","Check by ear: may sound like ""enemies danger closed"". Reply says Able One, but the caller is Charlie Three"
+vo_danger_close_able1.mp3,enemy_danger_close,,Enemy is about to reach Able One's position,7,once per wave,"Command! Able One! Enemy danger close! / Able One, fix bayonets and push them back.",
+vo_danger_close_bravo2.mp3,enemy_danger_close,,Enemy is about to reach Bravo Two's position,7,once per wave,"Command! Bravo Two! Enemy danger close. / Able One, fix bayonets and push them back.","Check by ear: ""Able"" may sound like ""Cable"". Reply says Able One, but the caller is Bravo Two"
+vo_gliders_inbound.mp3,gliders_inbound,,Enemy gliders first appear,5,once per wave,Command. Able One. Gliders inbound. / Able One. Be advised. Gliders incoming. Copy.,
+vo_ammo_out.mp3,ammo_empty,,The squad runs out of ammo,7,once per wave,"Command, Able One, out of ammo. / Able One, copy. Ammo out.",
+vo_man_hit.mp3,man_hit,,A squad member is wounded,6,at most every 30 seconds,Command! Able One! Medic needed! Medic needed! / Able One. Copy. Medic on the way.,
+vo_retreating_able1.mp3,enemy_retreating,,Enemy falls back from Able One's position,4,once per wave,"Command, Able One. Enemy retreating. Copy. / Able One, copy.",Garbled words cut from the start of the reply
+vo_retreating_bravo2_a.mp3,enemy_retreating,,Enemy falls back from Bravo Two's position,4,once per wave,"Command, Bravo Two. Enemy retreating, over. / Bravo Two, copy.",
+vo_retreating_bravo2_b.mp3,enemy_retreating,,Enemy falls back from Bravo Two's position,4,once per wave,"Command, Bravo Two. Enemy retreating, over. / Bravo Two, copy.",Garbled words cut from the start of the reply
+vo_retreating_charlie3.mp3,enemy_retreating,,Enemy falls back from Charlie Three's position,4,once per wave,"Command, Charlie Three. Enemy retreating, over. / Charlie Three, copy.",Garbled words cut from the start of the reply
+vo_reloading_charlie3.mp3,reloading,,Charlie Three reloads during combat (about 1 reload in 3),2,at most every 20 seconds,Command! Charlie Three! Reloading!,Skip if any other radio line is playing
+vo_reloading_bravo2.mp3,reloading,,Bravo Two reloads during combat (about 1 reload in 3),2,at most every 20 seconds,Command! Bravo Two! Reloading!,Skip if any other radio line is playing
+vo_reloading_able1.mp3,reloading,,Able One reloads during combat (about 1 reload in 3),2,at most every 20 seconds,Command! Able One! Reloading!,Skip if any other radio line is playing

@@ -1,0 +1,350 @@
+{
+ "rules": [
+  "Follow each cue's repeat value.",
+  "If enemies cross several distances at once, play only the closest one.",
+  "A higher priority cue cuts off a lower one; never play two at the same time.",
+  "Reset when a new wave starts."
+ ],
+ "cues": [
+  {
+   "file": "vo_enemy_1000yd.mp3",
+   "event": "enemy_distance",
+   "yards": 1000,
+   "play_when": "Nearest enemy first comes within 1000 yards",
+   "priority": 1,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One, enemy troops spotted 1,000 yards. / Able One, hold your fire until they're close.",
+   "note": ""
+  },
+  {
+   "file": "vo_enemy_0800yd.mp3",
+   "event": "enemy_distance",
+   "yards": 800,
+   "play_when": "Nearest enemy first comes within 800 yards",
+   "priority": 2,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One, enemy troops spotted 800 yards. / Able One, hold your fire until they're close!",
+   "note": "Check by ear: \"fire\" may sound like \"flyer\""
+  },
+  {
+   "file": "vo_enemy_0500yd.mp3",
+   "event": "enemy_distance",
+   "yards": 500,
+   "play_when": "Nearest enemy first comes within 500 yards",
+   "priority": 3,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One, enemy troops spotted 500 yards. / Able One, get ready, they're close.",
+   "note": ""
+  },
+  {
+   "file": "vo_enemy_0300yd.mp3",
+   "event": "enemy_distance",
+   "yards": 300,
+   "play_when": "Nearest enemy first comes within 300 yards",
+   "priority": 4,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One. Enemy troops spotted 300 yards. / Able One, open fire!",
+   "note": "Garbled words cut from the start of the reply"
+  },
+  {
+   "file": "vo_enemy_0200yd.mp3",
+   "event": "enemy_distance",
+   "yards": 200,
+   "play_when": "Nearest enemy first comes within 200 yards",
+   "priority": 5,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One. Enemy troops spotted 200 yards. / Able One, hold the line! Control your burst!",
+   "note": ""
+  },
+  {
+   "file": "vo_enemy_0100yd.mp3",
+   "event": "enemy_distance",
+   "yards": 100,
+   "play_when": "Nearest enemy first comes within 100 yards",
+   "priority": 6,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One. Enemy troops spotted 100 yards. / Able One. Fire at will.",
+   "note": ""
+  },
+  {
+   "file": "vo_enemy_eliminated.mp3",
+   "event": "wave_cleared",
+   "yards": null,
+   "play_when": "Last enemy of the wave is killed",
+   "priority": 7,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One. Enemy troops eliminated. / Able One. Good job.",
+   "note": ""
+  },
+  {
+   "file": "vo_enemy_armor.mp3",
+   "event": "armor_spotted",
+   "yards": null,
+   "play_when": "Enemy tanks first appear",
+   "priority": 5,
+   "repeat": "once per wave",
+   "transcript": "Command. Able One. Enemy armor spotted. / Able One. Use artillery. Copy.",
+   "note": "Check by ear: \"spotted\" is unclear"
+  },
+  {
+   "file": "vo_enemy_smoke.mp3",
+   "event": "smoke_screen",
+   "yards": null,
+   "play_when": "Enemy lays smoke",
+   "priority": 3,
+   "repeat": "once per wave",
+   "transcript": "Command. Able One. Enemy smoke. Low visibility. / Able One. Stay sharp. Watch the line. Over.",
+   "note": ""
+  },
+  {
+   "file": "vo_artillery_1_charlie.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 1 Charlie",
+   "priority": 6,
+   "repeat": "every strike",
+   "transcript": "Bravo Two, artillery sector one Charlie. / Command, Bravo Two, artillery on the way, over.",
+   "note": ""
+  },
+  {
+   "file": "vo_artillery_2_charlie.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 2 Charlie",
+   "priority": 6,
+   "repeat": "every strike",
+   "transcript": "Bravo Two, artillery sector two Charlie. / Command, Bravo Two, artillery on the way, over.",
+   "note": ""
+  },
+  {
+   "file": "vo_artillery_3_charlie.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 3 Charlie",
+   "priority": 6,
+   "repeat": "every strike",
+   "transcript": "Bravo Two, artillery sector three Charlie. / Command, Bravo Two, artillery on the way, over.",
+   "note": "Check by ear: \"Command\" may sound like \"Come on\""
+  },
+  {
+   "file": "vo_artillery_1_delta.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 1 Delta",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "",
+   "transcript": "Bravo Two, artillery sector one Delta. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_artillery_2_delta.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 2 Delta",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "",
+   "transcript": "Bravo Two, artillery sector two Delta. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_artillery_3_delta.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 3 Delta",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "",
+   "transcript": "Bravo Two, artillery sector three Delta. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_artillery_1_echo.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 1 Echo",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "Check by ear: \"Echo\" is unclear",
+   "transcript": "Bravo Two, artillery sector one Echo. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_artillery_2_echo.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 2 Echo",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "",
+   "transcript": "Bravo Two, artillery sector two Echo. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_artillery_3_echo.mp3",
+   "event": "artillery_called",
+   "yards": null,
+   "play_when": "Player calls artillery on sector 3 Echo",
+   "priority": 6,
+   "repeat": "every strike",
+   "note": "",
+   "transcript": "Bravo Two, artillery sector three Echo. / Command, Bravo Two, artillery on the way, over."
+  },
+  {
+   "file": "vo_breakthrough_able1.mp3",
+   "event": "breakthrough",
+   "yards": null,
+   "play_when": "Enemy gets through Able One's wire",
+   "priority": 8,
+   "repeat": "once per wave",
+   "transcript": "Command! Able One! Enemy has broken through the wire! / Able One, fix bayonets and push them back.",
+   "note": "Check by ear: \"Able\" is unclear in the call and may be missing from the reply"
+  },
+  {
+   "file": "vo_breakthrough_bravo2.mp3",
+   "event": "breakthrough",
+   "yards": null,
+   "play_when": "Enemy gets through Bravo Two's wire",
+   "priority": 8,
+   "repeat": "once per wave",
+   "transcript": "Command! Bravo Two! Enemy has broken through the wire! / Thanks, Bravo. Able One, fix bayonets and push them back.",
+   "note": ""
+  },
+  {
+   "file": "vo_breakthrough_charlie3.mp3",
+   "event": "breakthrough",
+   "yards": null,
+   "play_when": "Enemy gets through Charlie Three's wire",
+   "priority": 8,
+   "repeat": "once per wave",
+   "transcript": "Command! Charlie Three! Enemy has broken through the wire! / Able One, fix bayonets and push them back.",
+   "note": "Garbled words cut from the start of the reply. Reply says Able One, but the caller is Charlie Three"
+  },
+  {
+   "file": "vo_danger_close_charlie3.mp3",
+   "event": "enemy_danger_close",
+   "yards": null,
+   "play_when": "Enemy is about to reach Charlie Three's position",
+   "priority": 7,
+   "repeat": "once per wave",
+   "transcript": "Command! Charlie Three! Enemy danger close! / Able One, fix bayonets and push them back.",
+   "note": "Check by ear: may sound like \"enemies danger closed\". Reply says Able One, but the caller is Charlie Three"
+  },
+  {
+   "file": "vo_danger_close_able1.mp3",
+   "event": "enemy_danger_close",
+   "yards": null,
+   "play_when": "Enemy is about to reach Able One's position",
+   "priority": 7,
+   "repeat": "once per wave",
+   "transcript": "Command! Able One! Enemy danger close! / Able One, fix bayonets and push them back.",
+   "note": ""
+  },
+  {
+   "file": "vo_danger_close_bravo2.mp3",
+   "event": "enemy_danger_close",
+   "yards": null,
+   "play_when": "Enemy is about to reach Bravo Two's position",
+   "priority": 7,
+   "repeat": "once per wave",
+   "transcript": "Command! Bravo Two! Enemy danger close. / Able One, fix bayonets and push them back.",
+   "note": "Check by ear: \"Able\" may sound like \"Cable\". Reply says Able One, but the caller is Bravo Two"
+  },
+  {
+   "file": "vo_gliders_inbound.mp3",
+   "event": "gliders_inbound",
+   "yards": null,
+   "play_when": "Enemy gliders first appear",
+   "priority": 5,
+   "repeat": "once per wave",
+   "transcript": "Command. Able One. Gliders inbound. / Able One. Be advised. Gliders incoming. Copy.",
+   "note": ""
+  },
+  {
+   "file": "vo_ammo_out.mp3",
+   "event": "ammo_empty",
+   "yards": null,
+   "play_when": "The squad runs out of ammo",
+   "priority": 7,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One, out of ammo. / Able One, copy. Ammo out.",
+   "note": ""
+  },
+  {
+   "file": "vo_man_hit.mp3",
+   "event": "man_hit",
+   "yards": null,
+   "play_when": "A squad member is wounded",
+   "priority": 6,
+   "repeat": "at most every 30 seconds",
+   "transcript": "Command! Able One! Medic needed! Medic needed! / Able One. Copy. Medic on the way.",
+   "note": ""
+  },
+  {
+   "file": "vo_retreating_able1.mp3",
+   "event": "enemy_retreating",
+   "yards": null,
+   "play_when": "Enemy falls back from Able One's position",
+   "priority": 4,
+   "repeat": "once per wave",
+   "transcript": "Command, Able One. Enemy retreating. Copy. / Able One, copy.",
+   "note": "Garbled words cut from the start of the reply"
+  },
+  {
+   "file": "vo_retreating_bravo2_a.mp3",
+   "event": "enemy_retreating",
+   "yards": null,
+   "play_when": "Enemy falls back from Bravo Two's position",
+   "priority": 4,
+   "repeat": "once per wave",
+   "transcript": "Command, Bravo Two. Enemy retreating, over. / Bravo Two, copy.",
+   "note": ""
+  },
+  {
+   "file": "vo_retreating_bravo2_b.mp3",
+   "event": "enemy_retreating",
+   "yards": null,
+   "play_when": "Enemy falls back from Bravo Two's position",
+   "priority": 4,
+   "repeat": "once per wave",
+   "transcript": "Command, Bravo Two. Enemy retreating, over. / Bravo Two, copy.",
+   "note": "Garbled words cut from the start of the reply"
+  },
+  {
+   "file": "vo_retreating_charlie3.mp3",
+   "event": "enemy_retreating",
+   "yards": null,
+   "play_when": "Enemy falls back from Charlie Three's position",
+   "priority": 4,
+   "repeat": "once per wave",
+   "transcript": "Command, Charlie Three. Enemy retreating, over. / Charlie Three, copy.",
+   "note": "Garbled words cut from the start of the reply"
+  },
+  {
+   "file": "vo_reloading_charlie3.mp3",
+   "event": "reloading",
+   "yards": null,
+   "play_when": "Charlie Three reloads during combat (about 1 reload in 3)",
+   "priority": 2,
+   "repeat": "at most every 20 seconds",
+   "transcript": "Command! Charlie Three! Reloading!",
+   "note": "Skip if any other radio line is playing"
+  },
+  {
+   "file": "vo_reloading_bravo2.mp3",
+   "event": "reloading",
+   "yards": null,
+   "play_when": "Bravo Two reloads during combat (about 1 reload in 3)",
+   "priority": 2,
+   "repeat": "at most every 20 seconds",
+   "transcript": "Command! Bravo Two! Reloading!",
+   "note": "Skip if any other radio line is playing"
+  },
+  {
+   "file": "vo_reloading_able1.mp3",
+   "event": "reloading",
+   "yards": null,
+   "play_when": "Able One reloads during combat (about 1 reload in 3)",
+   "priority": 2,
+   "repeat": "at most every 20 seconds",
+   "transcript": "Command! Able One! Reloading!",
+   "note": "Skip if any other radio line is playing"
+  }
+ ]
+}
