@@ -3144,6 +3144,474 @@
    "loop": false,
    "repeat": "once per explosion",
    "note": "Cut from LargeExplosion takes"
+  },
+  {
+   "file": "wade_step_1.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_2.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_3.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_4.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_5.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_6.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_7.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_8.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_9.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_10.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_11.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_12.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_13.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_14.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_15.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "wade_step_16.mp3",
+   "event": "wade_step",
+   "play_when": "A soldier or a dog wading through a stream or river within 70 m of the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "each stride, no more than one every 0.12 s",
+   "note": "Cut from WadingWater takes"
+  },
+  {
+   "file": "crawl_drag_1.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_2.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_3.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_4.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_5.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_6.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_7.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_8.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_9.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_10.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_11.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_12.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_13.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_14.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_15.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_16.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_17.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "crawl_drag_18.mp3",
+   "event": "crawl_drag",
+   "play_when": "An attacker crawling within 45 m of the player: an elbow pull and drag",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each pull, no more than one every 0.15 s",
+   "note": "Cut from SoldierCrawling takes"
+  },
+  {
+   "file": "shell_frag_1.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_2.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_3.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_4.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_5.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_6.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_7.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_8.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_9.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_10.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_11.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_12.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_13.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_14.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_15.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_16.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_17.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "shell_frag_18.mp3",
+   "event": "shell_frag",
+   "play_when": "Shell fragments whining past after a blast near the player",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per close blast",
+   "note": "Cut from ShellFragments takes"
   }
  ]
 }

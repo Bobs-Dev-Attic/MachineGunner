@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.12
+- **Wading is recorded** (16 takes): soldiers and dogs crossing a stream or river, a stride at a
+  time, no more than one every 0.12 s however many are in the water.
+- **Crawling is recorded** (18 takes): an elbow pull and drag, no more than one every 0.15 s,
+  and a wounded man crawling groans now and then (the recorded groans).
+- **Streams babble, recorded:** five takes joined into a seamless 20-second loop, layered like
+  the wind and rain, at the loudness of the synthesized stream it replaces.
+- **Shell fragments whine past, recorded** (18 takes): one take, which holds several fragments,
+  after each blast close to you.
+
 ## 0.60.11
 - **Explosions sound their size:** recorded small blasts (8 takes) for grenades, small charges
   and a jeep going up; medium (8) for shells, satchels, bombs and most vehicles; and large (5) for

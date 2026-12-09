@@ -26,7 +26,7 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
   tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`),
   rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`),
-  windLoop: ['wind_loop'], barrelLoop: ['barrel_hiss_loop'],
+  windLoop: ['wind_loop'], streamLoop: ['stream_loop'], barrelLoop: ['barrel_hiss_loop'],
   // Falling whistles, each cut to end the instant the bomb or shell lands.
   fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
   mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`),
@@ -383,6 +383,16 @@ export class Audio {
     if (!this.grunt(v * 0.8, pan, 0.05)) this._voice(105, 0.22, { gain: 0.12 * v, pan, slide: -35, formant: 480, delay: 0.05 }); // winded "oof"
   }
   crawl(v, pan, wounded) {
+    // A recorded elbow pull and drag (no more than one every 0.15 s), a wounded man groaning now
+    // and then; the synthesized one if not loaded.
+    if (this.hasFx('crawl_drag')) {
+      if (!this.ctx || this.ctx.currentTime < (this.crawlAt || 0)) return;
+      if (this.fxPlay('crawl_drag', Math.min(1, v * 1.1), pan, 0, 0.9 + Math.random() * 0.2)) {
+        this.crawlAt = this.ctx.currentTime + 0.15;
+        if (wounded && Math.random() < 0.3) this.manCry('enemy_wounded', v * 0.8, pan, 1, 45 * (1 - Math.sqrt(v)));
+        return;
+      }
+    }
     // Elbow pull: a soft thump and a dragging scrape of cloth on earth.
     this._noise(0.08, { freq: 260, gain: 0.3 * v, decay: 0.07, pan });
     this._noise(0.38, { freq: 1300 + Math.random() * 500, type: 'bandpass', q: 1.8, gain: 0.22 * v, attack: 0.07, decay: 0.34, pan });
@@ -996,6 +1006,11 @@ export class Audio {
   /** Shell fragment whining past. */
   zing(pan = Math.random() * 2 - 1) {
     if (!this.ctx) return;
+    // Recorded fragments whining past: one take (each holds several) per blast.
+    if (this.hasFx('shell_frag')) {
+      if (this.ctx.currentTime < (this.fragAt || 0)) return;
+      if (this._sample('fx:shell_frag', { gain: (this.fx.shell_frag?.vol ?? 1) * 0.8, pan, delay: Math.random() * 0.1, rate: 0.9 + Math.random() * 0.2 })) { this.fragAt = this.ctx.currentTime + 0.3; return; }
+    }
     const t = this.ctx.currentTime + Math.random() * 0.15;
     const o = this.ctx.createOscillator(); o.type = 'triangle';
     const f0 = 1500 + Math.random() * 1800;
@@ -1062,6 +1077,11 @@ export class Audio {
   /** Feet wading through a stream. */
   wade(dist, pan) {
     const v = Math.max(0.02, 0.16 - dist / 90);
+    // A recorded stride through the water, no more than one every 0.12 s however many are wading.
+    if (this.hasFx('wade_step')) {
+      if (!this.ctx || this.ctx.currentTime < (this.wadeAt || 0)) return;
+      if (this.fxPlay('wade_step', Math.min(1, v * 5), pan, dist, 0.9 + Math.random() * 0.2)) { this.wadeAt = this.ctx.currentTime + 0.12; return; }
+    }
     this._noise(0.22, { freq: 1300, q: 1.2, type: 'bandpass', gain: v, attack: 0.04, decay: 0.2, pan });
   }
 
@@ -1138,13 +1158,13 @@ export class Audio {
     }
     n.start();
     const base = kind === 'rain' ? 0.22 : kind === 'stream' ? 0.12 : 0.3;
-    const loop = { rain: 'rainLoop', wind: 'windLoop' }[kind];
+    const loop = { rain: 'rainLoop', wind: 'windLoop', stream: 'streamLoop' }[kind];
     if (!loop) return { set(v) { g.gain.setTargetAtTime(Math.max(0, v) * base, ctx.currentTime, 0.4); } };
     // Rain and wind: the recording once it has loaded, two takes (or one loop twice, from
     // different points) layered at slightly different speeds so the pattern never repeats; the
     // synthesized bed until then.
     const au = this, rg = ctx.createGain(); rg.gain.value = 0; rg.connect(this.master);
-    const recGain = kind === 'rain' ? 0.42 : 0.24;
+    const recGain = { rain: 0.42, wind: 0.24, stream: 0.2 }[kind];
     let rec = false;
     return {
       set(v) {
