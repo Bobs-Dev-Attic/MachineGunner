@@ -357,8 +357,15 @@ export class Audio {
     }
   }
   // ---- enemy movement. `v` is 0..1 loudness from distance, `pan` -1..1 relative to the view.
+  /** A man's effort grunt (recorded, no more than one every quarter second). True if it played. */
+  grunt(v, pan, delay = 0) {
+    if (!this.ctx || this.ctx.currentTime < (this.gruntAt || 0)) return false;
+    const src = this._sample('fx:man_grunt', { gain: (this.fx.man_grunt?.vol ?? 1) * Math.min(1, v * 1.4), pan, delay, rate: 0.92 + Math.random() * 0.16 });
+    if (src) this.gruntAt = this.ctx.currentTime + 0.25;
+    return !!src;
+  }
   jump(v, pan) {
-    this._voice(120 + Math.random() * 50, 0.2, { gain: 0.22 * v, pan, slide: -40, formant: 550 + Math.random() * 250 });
+    if (!this.grunt(v, pan)) this._voice(120 + Math.random() * 50, 0.2, { gain: 0.22 * v, pan, slide: -40, formant: 550 + Math.random() * 250 });
     this._noise(0.25, { freq: 900, type: 'bandpass', q: 0.7, gain: 0.25 * v, attack: 0.05, decay: 0.22, pan });   // cloth/air whoosh
     this._noise(0.06, { freq: 3800, type: 'bandpass', q: 4, gain: 0.18 * v, decay: 0.05, pan, delay: 0.02 });     // gear rattle
     this._noise(0.06, { freq: 3100, type: 'bandpass', q: 4, gain: 0.14 * v, decay: 0.05, pan, delay: 0.09 });
@@ -372,7 +379,7 @@ export class Audio {
   bodyDrop(v, pan) {
     this._noise(0.4, { freq: 140, gain: 0.85 * v, decay: 0.35, pan });
     this._noise(0.35, { freq: 1100, type: 'bandpass', q: 0.8, gain: 0.2 * v, attack: 0.02, decay: 0.3, pan });   // sliding in the dirt
-    this._voice(105, 0.22, { gain: 0.12 * v, pan, slide: -35, formant: 480, delay: 0.05 });                       // winded "oof"
+    if (!this.grunt(v * 0.8, pan, 0.05)) this._voice(105, 0.22, { gain: 0.12 * v, pan, slide: -35, formant: 480, delay: 0.05 }); // winded "oof"
   }
   crawl(v, pan, wounded) {
     // Elbow pull: a soft thump and a dragging scrape of cloth on earth.
@@ -817,6 +824,7 @@ export class Audio {
     this._tone(42, 2.5, { gain: 0.35, slide: -10, delay });
   }
   flarePop() {
+    if (this.fxPlay('flare_pop', 1, 0, 0, 0.95 + Math.random() * 0.1)) return;
     this._noise(0.3, { freq: 900, type: 'bandpass', q: 1, gain: 0.25, decay: 0.25 });
     this._noise(1.4, { freq: 3000, type: 'bandpass', q: 2, gain: 0.08, attack: 0.1, decay: 1.3, delay: 0.1 });
   }
@@ -893,6 +901,12 @@ export class Audio {
    *  tree lands. True if it played (else crack now and crash on landing, synthesized). */
   treeFall(dist, pan) {
     return !!this.fxPlay('tree_fall', Math.max(0.06, Math.min(1, 1.1 - dist / 180)), pan, dist, 0.95 + Math.random() * 0.1);
+  }
+  /** A branch snapping off a tree: the recordings, fainter and duller with distance; else the
+   *  synthesized crack. */
+  branchSnap(dist, pan) {
+    if (this.fxPlay('branch_snap', Math.max(0.08, 1 - dist / 200), pan, dist, 0.9 + Math.random() * 0.2)) return;
+    this.treeCrack(dist, pan);
   }
   /** Trunk splitting: sharp cracks then a long creak. */
   treeCrack(dist, pan) {

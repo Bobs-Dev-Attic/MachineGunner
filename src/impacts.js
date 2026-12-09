@@ -104,7 +104,7 @@ export class Impacts {
     g.scene.add(G);
     this.branches.push({ g: G, v: new THREE.Vector3(dir.x * 1.5 + (Math.random() - 0.5), 0.5, dir.z * 1.5 + (Math.random() - 0.5)),
       spin: new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 4), life: 70, down: false });
-    g.audio.treeCrack(p.distanceTo(g.playerPos) + 40, g.panOf(p));
+    g.audio.branchSnap(p.distanceTo(g.playerPos) + 20, g.panOf(p));
     // A last few leaves shaken loose.
     if (t.leaf != null) for (let i = 0; i < 8; i++) g.particles.leaves.spawn(p, { x: (Math.random() - 0.5) * 2, y: Math.random(), z: (Math.random() - 0.5) * 2 }, 0.08, t.leaf, 5, 8);
     while (this.branches.length > 40) g.scene.remove(this.branches.shift().g);

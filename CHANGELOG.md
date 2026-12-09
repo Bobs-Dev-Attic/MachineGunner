@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.7
+- **Branches snap, recorded** (18 takes): shot off a tree, or broken by a glider coming down
+  into one, in place of the synthesized crack.
+- **Your flare pops, recorded** (14 takes).
+- **Attackers grunt** (13 takes) as they vault an obstacle or throw themselves down, no more than
+  one every quarter second, in place of the synthesized grunt.
+
 ## 0.60.6
 - **Bullet strikes are recorded on more surfaces:** rounds hitting water (20 takes; a shell's
   plume gets one slowed right down), the sandbags of your nest (19), and brick and stone walls,

@@ -2244,6 +2244,411 @@
    "loop": false,
    "repeat": "once per hit",
    "note": "Cut from GermanSherherdYelp takes"
+  },
+  {
+   "file": "branch_snap_1.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_2.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_3.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_4.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_5.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_6.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_7.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_8.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_9.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_10.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_11.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_12.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_13.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_14.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_15.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_16.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_17.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "branch_snap_18.mp3",
+   "event": "branch_snap",
+   "play_when": "A branch breaks off a tree, shot through or struck by a glider",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per branch",
+   "note": "Cut from TreeBranches takes"
+  },
+  {
+   "file": "man_grunt_1.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_2.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_3.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_4.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_5.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_6.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_7.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_8.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_9.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_10.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_11.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_12.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "man_grunt_13.mp3",
+   "event": "man_grunt",
+   "play_when": "An attacker grunts as he vaults an obstacle or throws himself down",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one every quarter second",
+   "note": "Cut from ManGrunting takes"
+  },
+  {
+   "file": "flare_pop_1.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_2.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_3.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_4.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_5.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_6.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_7.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_8.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_9.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_10.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_11.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_12.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_13.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "flare_pop_14.mp3",
+   "event": "flare_pop",
+   "play_when": "The player fires a flare",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "once per flare",
+   "note": "Cut from FlarePops takes"
   }
  ]
 }

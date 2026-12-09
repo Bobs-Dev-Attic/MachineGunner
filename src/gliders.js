@@ -259,7 +259,7 @@ export class Glider {
     this.vel.y = 0;
     g.particles.dirt(p.clone().setY(heightAt(p.x, p.z)), 2);
     g.audio.land(Math.max(0.1, 1 - p.distanceTo(g.playerPos) / 120) * 1.4, g.panOf(p));
-    g.audio.treeCrack(p.distanceTo(g.playerPos), g.panOf(p));
+    g.audio.branchSnap(p.distanceTo(g.playerPos), g.panOf(p));
   }
 
   /** It hits the ground hard: the undercarriage goes, a wing snaps, and men inside are killed.
