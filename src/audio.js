@@ -147,7 +147,11 @@ export class Audio {
     if (!this.ctx || !set) return null;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
-    src.buffer = set[(Math.random() * set.length) | 0];
+    // Never the same take twice running.
+    let i = (Math.random() * set.length) | 0;
+    if (set.length > 1 && i === this.lastShout[key]) i = (i + 1) % set.length;
+    this.lastShout[key] = i;
+    src.buffer = set[i];
     src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
     const g = this.ctx.createGain(); g.gain.value = gain * (0.9 + Math.random() * 0.2);
     let node = src;
@@ -303,6 +307,19 @@ export class Audio {
     if (this.fxPlay('soldier_wounded', Math.min(1, v * 1.2), pan, dist, Math.max(0.9, Math.min(1.1, p)))) return;
     this._vocal({ f0: 105 * p, dur: 1.1, contour: [[0, 1.1], [0.3, 1.2], [1, 0.75]], formants: [[450, 800]], gain: 0.2 * v, pan,
       vibrato: 0.05, vibRate: 4, breath: 0.4, rasp: 0.2 });
+  }
+  /** A man's recorded cry from the effects sheet: 'enemy_pain' (hit, or lying wounded),
+   *  'enemy_death' (shot dead), 'enemy_headshot'. No more than three at once and none within
+   *  0.15 s of the last, so a burst into a squad doesn't become a choir. True if it played. */
+  manCry(ev, v, pan, p = 1, dist = 30) {
+    if (!this.ctx || !this.hasFx(ev) || v < 0.03) return false;
+    const now = this.ctx.currentTime;
+    this.cries = (this.cries || []).filter((t) => t > now);
+    if (this.cries.length >= 3 || now - (this.cryAt ?? -9) < 0.15) return false;
+    const src = this.fxPlay(ev, Math.min(1, v * 1.25), pan, dist, Math.max(0.9, Math.min(1.1, p)));
+    if (!src) return false;
+    this.cryAt = now; this.cries.push(now + dist / 340 + src.buffer.duration);
+    return true;
   }
   battleCry(v, pan, p = 1) {
     // "Hurraaa": vowel glides from u to a.
@@ -535,7 +552,22 @@ export class Audio {
   /** Quiet the loops that are fed (pause / menu). */
   hushLoops() { this.flameSnd?.off(); this.fireSnd?.off(); }
   overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
-  hurt() { this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 }); }
+  /** You're hit: the recorded grunt (no more than one every 0.35 s), else a synthesized thud. */
+  hurt() {
+    if (this.hasFx('player_hit')) {
+      const now = this.ctx.currentTime;
+      if (now - (this.hurtAt ?? -9) < 0.35) return;
+      this.hurtAt = now;
+      this.fxPlay('player_hit', 1, (Math.random() - 0.5) * 0.15, 0, 0.97 + Math.random() * 0.06);
+      return;
+    }
+    this._tone(180, 0.25, { type: 'sawtooth', gain: 0.12, slide: -80 }); this._noise(0.15, { freq: 600, gain: 0.3, decay: 0.12 });
+  }
+  /** You groan, badly hurt (recorded only). Returns true if it played. */
+  playerGroan(delay = 0) {
+    if (!this.hasFx('player_wounded')) return false;
+    return !!this._sample('fx:player_wounded', { gain: this.fx.player_wounded.vol, pan: (Math.random() - 0.5) * 0.1, delay });
+  }
   whistleBlow() { if (this.fxPlay('charge_signal', 0.7, (Math.random() - 0.5) * 0.6, 60)) return; this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
   /** General quarters: the ship's alarm, a harsh rising-and-falling klaxon, three times. */
   siren() {

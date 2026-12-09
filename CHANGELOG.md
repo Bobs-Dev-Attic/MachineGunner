@@ -4,6 +4,19 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.1
+- **Recorded cries for the wounded and the dying.** Enemy soldiers who are hit cry out (19
+  takes), the dead give a death cry (5) and a headshot its own short sound (5), in place of the
+  synthesized voices; the older yells still turn up now and then. No more than three cries
+  sound at once, and a man doesn't cry over himself.
+- **You get hit and hurt.** Your gunner grunts when hit (5 takes, in place of the synthesized
+  thud) and groans after a hard hit or when badly hurt, and now and then between hits while
+  his health is below 30.
+- **Strike markings fade.** The smoke and the outline on the ground and minimap for a fire
+  mission or air strike fade as the guns get ready or the fighters get near, and are gone when
+  the shells are fired or the fighters roll in.
+- A recorded effect never plays the same take twice running.
+
 ## 0.59.0
 - **Missions with an objective to hold.** Six new missions at the end of the campaign:
   - **The Bridge** (canal, Holland 1944): engineers try to drop the bridge in the water.

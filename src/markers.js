@@ -1,5 +1,5 @@
 // Target markers: where a fire mission or an air strike was called, from the moment it's
-// requested until it has come down. A coloured smoke canister burns on the spot (red for the
+// requested until the guns fire or the fighters arrive, fading away as that moment comes. A coloured smoke canister burns on the spot (red for the
 // guns, yellow for the fighters) and the ground is outlined: the barrage's circle, or the strip
 // the fighters will strafe with an arrow along their run. The minimap draws them too.
 import * as THREE from 'three';
@@ -82,23 +82,35 @@ export class Markers {
     return m;
   }
 
-  /** Leave the marker up for another `t` seconds (until the strike is over). */
+  /** Fade marker `m` out as `job` (a fire mission or a sortie, whose `t` counts down the
+   *  seconds to the guns firing or the fighters coming in) gets near: full at the request,
+   *  gone when it goes. */
+  follow(m, job) { if (m) { m.job = job; m.t0 = Math.max(0.5, job.t); } }
+
+  /** Take the marker down `t` seconds from now. */
   expire(m, t) { if (m) m.until = m.t + t; }
 
   update(dt) {
     const g = this.game;
     for (const m of this.list) {
       m.t += dt;
-      m.mat.opacity = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(m.t * 5));
-      // The smoke canister: a thick coloured plume rising off the spot, drifting with the wind.
+      // How much is left of it: full at the request, nothing by the time the strike goes in.
+      const left = m.job ? THREE.MathUtils.clamp(m.job.t / m.t0, 0, 1) : 1;
+      m.fade = Math.min(m.fade ?? 1, left < 1 ? Math.pow(left, 0.7) : 1);
+      if (m.t >= m.until) m.fade = Math.max(0, m.fade - dt * 2);
+      m.mat.opacity = (0.35 + 0.3 * (0.5 + 0.5 * Math.sin(m.t * 5))) * m.fade;
+      m.group.visible = m.fade > 0.01;
+      // The smoke canister: a thick coloured plume rising off the spot, drifting with the wind,
+      // thinning as it burns down.
       if ((m.smokeT -= dt) <= 0) {
         m.smokeT = 0.08;
+        if (Math.random() > m.fade) continue;
         const c = m.kind === 'arty' ? (Math.random() < 0.7 ? 0xd8402e : 0xb83226) : (Math.random() < 0.7 ? 0xe8c440 : 0xc9a630);
         g.particles.smoke.spawn({ x: m.pos.x + (Math.random() - 0.5) * 0.4, y: m.pos.y + 0.3, z: m.pos.z + (Math.random() - 0.5) * 0.4 },
           { x: (Math.random() - 0.5) * 0.6, y: 4.5 + Math.random() * 2, z: (Math.random() - 0.5) * 0.6 }, 0.5 + Math.random() * 0.35, c, 6 + Math.random() * 3);
       }
     }
-    for (const m of this.list) if (m.t >= m.until) this.drop(m);
+    for (const m of this.list) if (m.t >= m.until && m.fade <= 0) this.drop(m);
     this.list = this.list.filter((m) => !m.gone);
   }
 

@@ -234,9 +234,12 @@ export class Minimap {
         c.beginPath(); c.arc(Math.max(4, Math.min(this.canvas.width - 4, this.px(ch.pos.x))), Math.min(this.canvas.height - 4, this.pz(ch.pos.z)), 3 + blink * 2, 0, Math.PI * 2); c.fill();
       }
     }
-    // Called strikes, from the request until they're down: red for the guns, yellow for the fighters.
+    // Called strikes, from the request until they go in, fading as they get near: red for the
+    // guns, yellow for the fighters.
     for (const m of g.markers ? g.markers.list : []) {
-      c.strokeStyle = m.kind === 'arty' ? `rgba(255,90,70,${(0.5 + blink * 0.4).toFixed(2)})` : `rgba(255,205,70,${(0.5 + blink * 0.4).toFixed(2)})`;
+      const al = ((0.5 + blink * 0.4) * (m.fade ?? 1)).toFixed(2);
+      if (al <= 0.01) continue;
+      c.strokeStyle = m.kind === 'arty' ? `rgba(255,90,70,${al})` : `rgba(255,205,70,${al})`;
       c.lineWidth = 1.5; c.setLineDash([3, 2]);
       c.beginPath();
       if (m.kind === 'arty') c.arc(this.px(m.pos.x), this.pz(m.pos.z), Math.max(3, m.r * s), 0, Math.PI * 2);

@@ -465,7 +465,7 @@ export class Game {
     // Tyres smouldering out in the field: a small flame and a column of black smoke.
     for (const p of this.litter.tyreFires) this.fires.push({ pos: p.clone(), life: Infinity, scale: 0.5, plume: true, acc: 0, pacc: 0 });
     // What this battle's line is protecting (objective.js), if anything.
-    this.lossReason = null;
+    this.lossReason = null; this.groanT = 0;
     this.objective.build(this.mode === 'campaign' ? this.mission.objective : null);
     this.hud.update(this);
   }
@@ -628,9 +628,12 @@ export class Game {
     // then much longer while it finishes another mission. Arcade batteries are quicker.
     const wait = this.cheat('infArty') ? 2.5 + Math.random() * 3
       : 5 + Math.random() * 8 + (Math.random() < 0.2 ? 5 + Math.random() * 6 : 0);
-    // The spot is marked from now until the shells are down, and that's where they'll land.
+    // The spot is marked from now until the guns fire (fading as they get ready), and that's
+    // where the shells will land.
     const mark = this.markers.arty(c, this.artySpread(c));
-    this.fireMissions.push({ c, t: wait, mark });
+    const job = { c, t: wait, mark };
+    this.markers.follow(mark, job);
+    this.fireMissions.push(job);
     this.hud.banner('FIRE MISSION REQUESTED', 1.5);
   }
 
@@ -655,7 +658,7 @@ export class Game {
       const t = lead + flight + i * gap + Math.random() * 0.2; last = Math.max(last, t);
       this.shells.push({ pos: p, t, friendly: true, mission: true, fall: i === 0 });
     }
-    this.markers.expire(mark, last + 0.6);
+    this.markers.expire(mark, 0);
     this.hud.banner('ARTILLERY ON THE WAY', 1.5);
   }
 
@@ -1346,7 +1349,7 @@ export class Game {
     // Last sound he makes.
     const dist = e.pos.distanceTo(this.playerPos);
     if (burning || e.weapon === 'flamer') this.enemyVoice(e, 'burnScream');
-    else if (cause === 'head') { if (Math.random() < 0.5) this.enemyVoice(e, 'gasp'); }
+    else if (cause === 'head') this.enemyVoice(e, 'headshot');
     else if (cause === 'bleed') this.enemyVoice(e, 'dyingGroan');
     else if (!explosion || Math.random() < 0.55) this.enemyVoice(e, Math.random() < 0.8 ? 'deathScream' : 'pain', dist);
     // Comrades who see him fall get shaken.
@@ -1508,8 +1511,9 @@ export class Game {
       return true;
     }
     this.woundEnemy(e, part.startsWith('thigh') ? (part === 'thighL' ? 'shinL' : 'shinR') : part, dir);
-    // Hit but still on his feet: a gasp (recorded only; at most one every two seconds).
-    if (this.audio.hasFx('soldier_hit')) this.enemyVoice(e, 'gasp');
+    // Hit but still on his feet: he cries out, or gasps (recorded; a gasp at most every two seconds).
+    if (this.audio.hasFx('enemy_pain') && Math.random() < 0.6) this.enemyVoice(e, 'pain');
+    else if (this.audio.hasFx('soldier_hit')) this.enemyVoice(e, 'gasp');
     return false;
   }
 
@@ -1653,13 +1657,20 @@ export class Game {
     tr.len = tr.from.distanceTo(tr.to); tr.t = 0; tr.active = true; tr.whizzed = false; tr.mesh.visible = true;
   }
 
+  /** A groan from you, `delay` seconds on (after the grunt of the hit), then none for 7-12 s. */
+  playerGroan(delay = 0) {
+    this.groanT = this.time + 7 + Math.random() * 5;
+    this.audio.playerGroan(delay);
+  }
+
   damage(n, burn = false) {
     if (this.over) return;
     this.calmT = 0;
     this.health = Math.max(0, this.health - n);
     if (!burn || Math.random() < 0.3) this.audio.hurt();
-    // Hit hard: you yell it (now and then, not at every graze).
+    // Hit hard: you yell it (now and then, not at every graze), or, badly hurt, groan.
     if (!burn && n >= 8 && this.health > 0 && this.time >= (this.hitCallT || 0)) { this.hitCallT = this.time + 7; this.audio.shoutHit(0.4, 0); }
+    else if (this.health > 0 && (n >= 12 || this.health < 45) && this.time >= (this.groanT || 0)) this.playerGroan(1.2);
     this.hud.hurt(n, burn);
     this.shake = Math.min(1, this.shake + 0.2);
     if (this.health <= 0) this.gameOver();
@@ -2283,6 +2294,15 @@ export class Game {
     if (v < 0.03) return;
     // Pain and death: always a recorded yell once they've loaded (if another man is already
     // yelling, this one goes unheard rather than falling back to the synthesized cry).
+    // The cries cut for it come first (pain, death, a head shot); now and then one of the
+    // yells instead, for variety. A man doesn't cry over himself.
+    const cry = { pain: 'enemy_pain', deathScream: 'enemy_death', headshot: 'enemy_headshot' }[kind];
+    if (cry && this.audio.hasFx(cry) && (kind === 'headshot' || !this.audio.samples.yell || Math.random() < 0.75)) {
+      if (kind === 'pain' && this.time < (e.cryEnd || 0)) return;
+      if (this.audio.manCry(cry, v, this.enemyPan(e), e.pers.voice, dist)) { e.cryEnd = this.time + 1.4; return; }
+      if (kind === 'headshot') return;
+    }
+    if (kind === 'headshot') { if (Math.random() < 0.5) this.audio.gasp(v, this.enemyPan(e), e.pers.voice, dist); return; }
     if ((kind === 'pain' || kind === 'deathScream') && this.audio.samples.yell) { this.audio.yell(v, this.enemyPan(e), e.pers.voice, dist); return; }
     // The attackers' recorded cry in their own language, where there is one; else synthesized.
     if (kind === 'battleCry' && this.audio.hasCry(LOOK.foe, 'charge')) { this.audio.cry(LOOK.foe, 'charge', v, this.enemyPan(e), e.pers.voice, dist); return; }
@@ -2721,6 +2741,8 @@ export class Game {
         if (this.flareT >= T) { this.flareT = 0; this.weather.flareStock++; this.notify('A flare brought up (FLARE)', 'good'); }
       } else this.flareT = 0;
     }
+    // Badly hurt, you groan now and then between hits.
+    if (!this.over && this.health > 0 && this.health < 30 && this.time >= (this.groanT || 0) && Math.random() < dt * 0.12) this.playerGroan();
     if (this.cheat('regen') && !this.over) { this.calmT += dt; if (this.calmT > 3) this.health = Math.min(100, this.health + dt * 4); }
     if (!this.over && !this.mudWarned && this.weather.mud > 0.45 && !this.inBreak) { this.mudWarned = true; this.notify('The ground is turning to mud: they will slip and bog down', 'info'); }
 

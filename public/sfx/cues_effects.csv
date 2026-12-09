@@ -29,3 +29,42 @@ dog_bark_02.mp3,dog_alert,A guard dog notices an approaching enemy,0.8,False,at 
 dog_bark_03.mp3,dog_alert,A guard dog notices an approaching enemy,0.8,False,at most every 15 seconds,
 dog_bark_04.mp3,dog_alert,A guard dog notices an approaching enemy,0.8,False,at most every 15 seconds,
 dog_bark_05.mp3,dog_alert,A guard dog notices an approaching enemy,0.8,False,at most every 15 seconds,
+pain_cry_01.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_02.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_03.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_04.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_05.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_06.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_07.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_08.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_09.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_10.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_11.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_12.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_13.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_14.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_15.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_16.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_17.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_18.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+pain_cry_19.mp3,enemy_pain,"An enemy soldier is hit but keeps going, or cries out lying wounded",0.8,False,at most one at a time per soldier,Cut from EnemyCriesOut takes
+death_cry_01.mp3,enemy_death,An enemy soldier is shot dead,0.85,False,once per soldier,Cut from EnemyDying takes
+death_cry_02.mp3,enemy_death,An enemy soldier is shot dead,0.85,False,once per soldier,Cut from EnemyDying takes
+death_cry_03.mp3,enemy_death,An enemy soldier is shot dead,0.85,False,once per soldier,Cut from EnemyDying takes
+death_cry_04.mp3,enemy_death,An enemy soldier is shot dead,0.85,False,once per soldier,Cut from EnemyDying takes
+death_cry_05.mp3,enemy_death,An enemy soldier is shot dead,0.85,False,once per soldier,Cut from EnemyDying takes
+headshot_01.mp3,enemy_headshot,An enemy soldier is killed by a shot to the head,0.8,False,once per soldier,Cut from EnemyHeadshot takes
+headshot_02.mp3,enemy_headshot,An enemy soldier is killed by a shot to the head,0.8,False,once per soldier,Cut from EnemyHeadshot takes
+headshot_03.mp3,enemy_headshot,An enemy soldier is killed by a shot to the head,0.8,False,once per soldier,Cut from EnemyHeadshot takes
+headshot_04.mp3,enemy_headshot,An enemy soldier is killed by a shot to the head,0.8,False,once per soldier,Cut from EnemyHeadshot takes
+headshot_05.mp3,enemy_headshot,An enemy soldier is killed by a shot to the head,0.8,False,once per soldier,Cut from EnemyHeadshot takes
+player_hit_01.mp3,player_hit,The player (the gunner) is hit by a bullet or splinter,0.9,False,at most every 0.35 seconds,Cut from PlayerHit takes
+player_hit_02.mp3,player_hit,The player (the gunner) is hit by a bullet or splinter,0.9,False,at most every 0.35 seconds,Cut from PlayerHit takes
+player_hit_03.mp3,player_hit,The player (the gunner) is hit by a bullet or splinter,0.9,False,at most every 0.35 seconds,Cut from PlayerHit takes
+player_hit_04.mp3,player_hit,The player (the gunner) is hit by a bullet or splinter,0.9,False,at most every 0.35 seconds,Cut from PlayerHit takes
+player_hit_05.mp3,player_hit,The player (the gunner) is hit by a bullet or splinter,0.9,False,at most every 0.35 seconds,Cut from PlayerHit takes
+player_wounded_01.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
+player_wounded_02.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
+player_wounded_03.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
+player_wounded_04.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes
+player_wounded_05.mp3,player_wounded,The player is badly hurt: a groan after a hard hit or while health is low,0.75,False,every 7 to 12 seconds,Cut from PlayerWounded takes

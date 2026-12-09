@@ -273,6 +273,357 @@
    "loop": false,
    "repeat": "at most every 15 seconds",
    "note": ""
+  },
+  {
+   "file": "pain_cry_01.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_02.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_03.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_04.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_05.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_06.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_07.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_08.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_09.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_10.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_11.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_12.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_13.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_14.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_15.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_16.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_17.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_18.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "pain_cry_19.mp3",
+   "event": "enemy_pain",
+   "play_when": "An enemy soldier is hit but keeps going, or cries out lying wounded",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "at most one at a time per soldier",
+   "note": "Cut from EnemyCriesOut takes"
+  },
+  {
+   "file": "death_cry_01.mp3",
+   "event": "enemy_death",
+   "play_when": "An enemy soldier is shot dead",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyDying takes"
+  },
+  {
+   "file": "death_cry_02.mp3",
+   "event": "enemy_death",
+   "play_when": "An enemy soldier is shot dead",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyDying takes"
+  },
+  {
+   "file": "death_cry_03.mp3",
+   "event": "enemy_death",
+   "play_when": "An enemy soldier is shot dead",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyDying takes"
+  },
+  {
+   "file": "death_cry_04.mp3",
+   "event": "enemy_death",
+   "play_when": "An enemy soldier is shot dead",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyDying takes"
+  },
+  {
+   "file": "death_cry_05.mp3",
+   "event": "enemy_death",
+   "play_when": "An enemy soldier is shot dead",
+   "volume": 0.85,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyDying takes"
+  },
+  {
+   "file": "headshot_01.mp3",
+   "event": "enemy_headshot",
+   "play_when": "An enemy soldier is killed by a shot to the head",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyHeadshot takes"
+  },
+  {
+   "file": "headshot_02.mp3",
+   "event": "enemy_headshot",
+   "play_when": "An enemy soldier is killed by a shot to the head",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyHeadshot takes"
+  },
+  {
+   "file": "headshot_03.mp3",
+   "event": "enemy_headshot",
+   "play_when": "An enemy soldier is killed by a shot to the head",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyHeadshot takes"
+  },
+  {
+   "file": "headshot_04.mp3",
+   "event": "enemy_headshot",
+   "play_when": "An enemy soldier is killed by a shot to the head",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyHeadshot takes"
+  },
+  {
+   "file": "headshot_05.mp3",
+   "event": "enemy_headshot",
+   "play_when": "An enemy soldier is killed by a shot to the head",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per soldier",
+   "note": "Cut from EnemyHeadshot takes"
+  },
+  {
+   "file": "player_hit_01.mp3",
+   "event": "player_hit",
+   "play_when": "The player (the gunner) is hit by a bullet or splinter",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "at most every 0.35 seconds",
+   "note": "Cut from PlayerHit takes"
+  },
+  {
+   "file": "player_hit_02.mp3",
+   "event": "player_hit",
+   "play_when": "The player (the gunner) is hit by a bullet or splinter",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "at most every 0.35 seconds",
+   "note": "Cut from PlayerHit takes"
+  },
+  {
+   "file": "player_hit_03.mp3",
+   "event": "player_hit",
+   "play_when": "The player (the gunner) is hit by a bullet or splinter",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "at most every 0.35 seconds",
+   "note": "Cut from PlayerHit takes"
+  },
+  {
+   "file": "player_hit_04.mp3",
+   "event": "player_hit",
+   "play_when": "The player (the gunner) is hit by a bullet or splinter",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "at most every 0.35 seconds",
+   "note": "Cut from PlayerHit takes"
+  },
+  {
+   "file": "player_hit_05.mp3",
+   "event": "player_hit",
+   "play_when": "The player (the gunner) is hit by a bullet or splinter",
+   "volume": 0.9,
+   "loop": false,
+   "repeat": "at most every 0.35 seconds",
+   "note": "Cut from PlayerHit takes"
+  },
+  {
+   "file": "player_wounded_01.mp3",
+   "event": "player_wounded",
+   "play_when": "The player is badly hurt: a groan after a hard hit or while health is low",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "every 7 to 12 seconds",
+   "note": "Cut from PlayerWounded takes"
+  },
+  {
+   "file": "player_wounded_02.mp3",
+   "event": "player_wounded",
+   "play_when": "The player is badly hurt: a groan after a hard hit or while health is low",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "every 7 to 12 seconds",
+   "note": "Cut from PlayerWounded takes"
+  },
+  {
+   "file": "player_wounded_03.mp3",
+   "event": "player_wounded",
+   "play_when": "The player is badly hurt: a groan after a hard hit or while health is low",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "every 7 to 12 seconds",
+   "note": "Cut from PlayerWounded takes"
+  },
+  {
+   "file": "player_wounded_04.mp3",
+   "event": "player_wounded",
+   "play_when": "The player is badly hurt: a groan after a hard hit or while health is low",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "every 7 to 12 seconds",
+   "note": "Cut from PlayerWounded takes"
+  },
+  {
+   "file": "player_wounded_05.mp3",
+   "event": "player_wounded",
+   "play_when": "The player is badly hurt: a groan after a hard hit or while health is low",
+   "volume": 0.75,
+   "loop": false,
+   "repeat": "every 7 to 12 seconds",
+   "note": "Cut from PlayerWounded takes"
   }
  ]
 }

@@ -110,8 +110,8 @@ the sounds are made with WebAudio.
   jerkins, greatcoats, scarves, rolled sleeves and respirator bags; corporals and sergeants
   wear chevrons on their sleeves. A replacement who reaches a gun is the same man you see
   manning it.
-- **Voices**: pain cries on hits, death screams (cut short by a headshot, drawn out when
-  burning), groans from the wounded, panicked yells from those who run, and berserker
+- **Voices**: recorded pain cries on hits, death cries, a choked-off sound on a headshot,
+  screams when burning, groans from the wounded, panicked yells from those who run, and berserker
   battle cries. Each soldier's voice pitch suits his size.
 - **The battlefield** has burning tank wrecks, drifting smoke and haze carried by the
   wind, fires left in fresh craters, scorched ground, flashes on the horizon, and enemy
@@ -507,12 +507,14 @@ the sounds are made with WebAudio.
   another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the
   shells land a few seconds after that. Aim ahead of a moving target.
   The spot is marked as soon as you call it: red smoke and a red circle the size of the
-  barrage, on the ground and the minimap, until the last shell is down.
+  barrage, on the ground and the minimap. The marking fades as the guns get ready and is gone
+  when they fire.
 - **Air strikes take time too**: the request goes up to battalion, which answers a few seconds
   later, and the fighters arrive 8 to 18 seconds after the call (now and then up to 32; 3 to 6
   in arcade). Their leader calls as they roll in, and they strafe the strip you called.
-  The strip is marked from the call until they've been over it: yellow smoke, its outline
-  and arrows showing their direction of flight, on the ground and the minimap.
+  The strip is marked from the call: yellow smoke, its outline and arrows showing their
+  direction of flight, on the ground and the minimap. The marking fades as the fighters get
+  near and is gone when they roll in.
 - **Artillery reloads**: after you use a strike the battery reloads and has another ready a set
   time later (30 s to 2 min, set on the Options page; 60 s by default), up to 3 held. The ARTY
   and AIR buttons show a reload timer: a clock under the count and a fill rising up the button. Battles where shells are rationed reload at half speed.
