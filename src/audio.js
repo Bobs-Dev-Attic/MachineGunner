@@ -62,8 +62,11 @@ const CRISP = new Set(['mg', 'mgFoe', 'mgTail', 'rifle', 'whiz', 'ricochet', 'im
   'fx:barrel_hiss', 'fx:shell_frag', 'fx:aa_fire']);
 const rateFor = (key) => (key.startsWith('vo:') ? 16000 : CRISP.has(key) ? 0 : 22050);
 
+// One-shot recordings playing at once before the faint ones are skipped (see _sample).
+const VOICES = 40;
+
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; this.oneShots = 0; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names);
@@ -193,14 +196,29 @@ export class Audio {
     this.lastShout[key] = i;
     src.buffer = set[i];
     src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+    // In heavy fire hundreds of these start a second. Past VOICES at once, the faint ones (far
+    // off, under the din anyway) are skipped, and past twice that, all but the loud ones close
+    // by (your own gun is always heard).
+    if ((this.oneShots >= VOICES * 2 && gain < 0.6) || (this.oneShots >= VOICES && gain < 0.3)) return null;
     const g = this.ctx.createGain(); g.gain.value = gain * (0.9 + Math.random() * 0.2);
-    let node = src;
-    if (lowpass) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; node.connect(f); node = f; }
-    node.connect(g); node = g;
-    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    node.connect(this.master);
+    src.connect(g);
+    let node = g;
+    // Centred sounds skip the panner; the distance filter is one of a few shared buses.
+    if (Math.abs(pan) > 0.04 && this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    node.connect(this._bus(lowpass));
+    this.oneShots++;
+    src.onended = () => { this.oneShots--; };
     src.start(t);
     return src;
+  }
+  /** The shared distance filter nearest `hz` (0: none): ~11, 6, 3.2 and 1.8 kHz. Its corner
+   *  is within ~25% of the one asked for, which the ear doesn't tell apart on a distant shot. */
+  _bus(hz) {
+    if (!hz || hz >= 14000) return this.master;
+    const i = hz > 8500 ? 0 : hz > 4500 ? 1 : hz > 2400 ? 2 : 3;
+    const b = (this._buses ||= []);
+    if (!b[i]) { b[i] = this.ctx.createBiquadFilter(); b[i].type = 'lowpass'; b[i].frequency.value = [11000, 6000, 3200, 1800][i]; b[i].connect(this.master); }
+    return b[i];
   }
   /** Master volume 0..1 (options page). */
   setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume * this.duck; }
@@ -796,7 +814,16 @@ export class Audio {
    * Continuous engine voice. kind: 'jeep' | 'tank' | 'plane'. Returns a handle:
    * set(volume 0..1, pan, rate multiplier), stop().
    */
+  /** An engine loop (see _engine). Its level, pan and pitch follow the vehicle at most 10 times
+   *  a second: every frame was ~60 automation events a second per engine for no audible gain. */
   engine(kind, recorded = true) {
+    const e = this._engine(kind, recorded);
+    if (!this.ctx) return e;
+    const ctx = this.ctx;
+    let last = -1;
+    return { set(...a) { const now = ctx.currentTime; if (now - last < 0.1) return; last = now; e.set(...a); }, stop() { e.stop(); } };
+  }
+  _engine(kind, recorded = true) {
     if (!this.ctx) return { set() {}, stop() {} };
     const ctx = this.ctx;
     // Aircraft, tanks and jeeps: a recorded engine (one of five) looped; the caller still moves its

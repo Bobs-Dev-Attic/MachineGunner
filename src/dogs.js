@@ -3,6 +3,7 @@ import * as CANNON from 'cannon-es';
 import { heightAt, waterLevel } from './terrain.js';
 import { WIRE_LINES } from './environment.js';
 import { GROUP } from './soldier.js';
+import { disposeTree } from './dispose.js';
 
 // Attack dogs: released in packs, they sprint at a nest in a weaving line, leap the wire and
 // go over the sandbags at whoever is behind them. Small, fast and low: hard to hit.
@@ -258,7 +259,7 @@ export class Dog {
 
   dispose() {
     if (this.body) this.game.world.removeBody(this.body);
-    this.game.scene.remove(this.rig.root);
+    disposeTree(this.rig.root);
     this.done = true;
   }
 }

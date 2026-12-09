@@ -13,6 +13,7 @@
 // stays on the field as cover.
 import * as THREE from 'three';
 import { heightAt, waterLevel } from './terrain.js';
+import { disposeTree } from './dispose.js';
 
 const ALT = 95;            // where they cast off
 const SPEED = 31;          // gliding (m/s)
@@ -31,9 +32,9 @@ export class Gliders {
   }
 
   reset() {
-    for (const gl of this.list) this.game.scene.remove(gl.group);
+    for (const gl of this.list) disposeTree(gl.group);
     for (const gl of this.list) gl.rush && gl.rush.stop();
-    for (const q of this.pieces) this.game.scene.remove(q.m);
+    for (const q of this.pieces) disposeTree(q.m);
     this.list = []; this.pieces = [];
     this.t = Infinity;
   }
@@ -83,7 +84,7 @@ export class Gliders {
     while (this.list.filter((gl) => gl.state === 'wreck' || gl.state === 'empty').length > 4) {
       const i = this.list.findIndex((gl) => gl.state === 'wreck' || gl.state === 'empty');
       const old = this.list.splice(i, 1)[0];
-      g.scene.remove(old.group);
+      disposeTree(old.group);
       g.wreckProps = g.wreckProps.filter((m) => !old.hitMeshes.includes(m));
     }
     // Wing tips shot away: tumbling down, then lying where they fell.
@@ -94,7 +95,7 @@ export class Gliders {
         q.m.position.addScaledVector(q.v, dt);
         q.m.rotation.x += q.spin * dt; q.m.rotation.z += q.spin * 0.7 * dt;
         if (q.m.position.y <= gy) { q.m.position.y = gy; q.m.rotation.x = 0; q.m.rotation.z = (Math.random() - 0.5) * 0.3; }
-      } else if ((q.life -= dt) <= 0) { q.done = true; g.scene.remove(q.m); }
+      } else if ((q.life -= dt) <= 0) { q.done = true; disposeTree(q.m); }
     }
     this.pieces = this.pieces.filter((q) => !q.done);
   }

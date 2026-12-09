@@ -46,6 +46,14 @@ saver, auto quality; the half-float targets stay, since they hold the scene befo
 mapping), P2-P7 (tested with `WEBGL_lose_context`), P2-P8 (vendor chunk, a static loading
 screen).
 
+Fixed in **v0.60.18**: P2-P4 (`src/dispose.js`: models freed on removal; the real leak was the
+soldier box cache keyed on random sizes, now rounded: GPU geometries over 4 restarted battles
+366→700 before, 371→411 and levelling off after), P2-P5 (voice cap 40/80, shared filter
+buses, no panner when centred, engines at 10 Hz), P2-P6 in part (particle upload ranges, the
+O(n²) officer check, ragdoll allocation, 6 solver iterations on touch). Still open from P2-P6:
+the per-update `.filter()` calls, animateSoldier's allocations, prop raycast culling, staggered
+far-soldier updates, the active-ragdoll cap.
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)

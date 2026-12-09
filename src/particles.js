@@ -53,12 +53,14 @@ class Pool {
     }
     arr.length = n;
     this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    // Upload only the live part of the buffers, and nothing while the pool is empty.
+    if (n) { upload(this.mesh.instanceMatrix, n * 16); if (this.mesh.instanceColor) upload(this.mesh.instanceColor, n * 3); }
   }
 }
 
 const rnd = (a) => (Math.random() - 0.5) * a;
+/** Mark the first `count` values of a dynamic attribute for upload. */
+function upload(attr, count) { attr.clearUpdateRanges(); attr.addUpdateRange(0, count); attr.needsUpdate = true; }
 
 /** Shell fragments: white-hot streaks flying out of a blast (additive lines, fade to black). */
 class Shrapnel {
@@ -95,7 +97,7 @@ class Shrapnel {
     }
     this.p.length = n;
     this.geo.setDrawRange(0, n * 2);
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
+    if (n) { upload(this.geo.attributes.position, n * 6); upload(this.geo.attributes.color, n * 6); }
   }
 }
 

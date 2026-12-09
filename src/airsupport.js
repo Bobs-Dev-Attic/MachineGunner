@@ -9,6 +9,7 @@
 // rule keeps them coming every 45 s.
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
+import { disposeTree } from './dispose.js';
 
 const SPEED = 78;          // m/s on the run
 const RUN = 80;            // length of the strafed strip (m)
@@ -146,7 +147,7 @@ export class AirSupport {
 
   drop(p) {
     p.engine.stop();
-    this.game.scene.remove(p.group);
+    disposeTree(p.group);
   }
 
   update(dt) {

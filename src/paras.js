@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { heightAt, waterLevel } from './terrain.js';
 import { animateSoldier } from './soldier.js';
+import { disposeTree, keepShared } from './dispose.js';
 
 const ALT = 85;            // height the transports fly at
 const SPEED = 42;          // slowed right down for the drop (m/s)
@@ -33,12 +34,13 @@ export class Paradrops {
     this.lineGeo = new THREE.BufferGeometry();
     this.lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     this.lineMat = new THREE.LineBasicMaterial({ color: 0x3a3830, transparent: true, opacity: 0.8 });
+    keepShared(this.domeGeo, this.domeMat, this.lineGeo, this.lineMat);
   }
 
   /** A new battle: nothing in the air. */
   reset() {
     for (const p of this.planes) this.dropPlane(p);
-    for (const c of this.chutes) this.game.scene.remove(c.group);
+    for (const c of this.chutes) disposeTree(c.group);
     this.planes = []; this.chutes = [];
     this.t = Infinity;
   }
@@ -90,7 +92,7 @@ export class Paradrops {
 
   dropPlane(p) {
     p.engine.stop();
-    this.game.scene.remove(p.group);
+    disposeTree(p.group);
   }
 
   update(dt) {
@@ -217,7 +219,7 @@ export class Paradrops {
         p.x += g.wind.x * dt * 0.3; p.z += g.wind.z * dt * 0.3;
         c.group.rotation.z += (1.35 - c.group.rotation.z) * Math.min(1, dt * 2);
         c.dome.scale.y = 0.75 - 0.6 * k;
-        if (c.t > 40) { c.done = true; g.scene.remove(c.group); }
+        if (c.t > 40) { c.done = true; disposeTree(c.group); }
       }
     }
     this.chutes = this.chutes.filter((c) => !c.done);

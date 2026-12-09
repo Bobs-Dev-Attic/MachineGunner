@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { heightAt, waterLevel, craters } from './terrain.js';
 import { GROUP, LOOK } from './soldier.js';
+import { disposeTree } from './dispose.js';
 
 // Enemy vehicles. Local +Z is forward for every model (the same as soldiers).
 //   Jeep:  fast, carries a driver, a gunner on a pintle MG and passengers who dismount.
@@ -103,9 +104,9 @@ class GroundVehicle {
   dispose() {
     this.engine.stop();
     if (this.wreck && this.wreck.body) this.game.world.removeBody(this.wreck.body);
-    this.game.scene.remove(this.group);
+    disposeTree(this.group);
     if (this.turretBody) this.game.world.removeBody(this.turretBody);
-    if (this.turretLoose) this.game.scene.remove(this.turretLoose);
+    if (this.turretLoose) disposeTree(this.turretLoose);
   }
 }
 
@@ -1139,5 +1140,5 @@ export class Plane {
 
   onBlast() {}
 
-  dispose() { this.engine.stop(); this.game.scene.remove(this.group); }
+  dispose() { this.engine.stop(); disposeTree(this.group); }
 }

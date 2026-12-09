@@ -92,7 +92,9 @@ export class Game {
     this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
     this.world.broadphase = new CANNON.SAPBroadphase(this.world);
     this.world.allowSleep = true;
-    this.world.solver.iterations = 10;
+    // Fewer solver passes on phones: ragdolls and wrecks settle a touch softer, at about half the
+    // physics cost.
+    this.world.solver.iterations = matchMedia('(pointer: coarse)').matches ? 6 : 10;
     this.groundMat = new CANNON.Material('ground');
     this.bodyMat = new CANNON.Material('body');
     this.world.addContactMaterial(new CANNON.ContactMaterial(this.groundMat, this.bodyMat, { friction: 0.7, restitution: 0.05 }));
@@ -1724,7 +1726,7 @@ export class Game {
     if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun) this.overrunStation(e.target);
     e.suppress = Math.max(0, e.suppress - dt * (0.5 + pe.courage * 0.6));
     // Fear fades, much faster with an officer close by to rally the men.
-    const rally = this.enemies.some((o) => o.alive && o.officer && o !== e && o.pos.distanceToSquared(e.pos) < 625);
+    const rally = this._officers.some((o) => o !== e && o.pos.distanceToSquared(e.pos) < 625);
     e.fear = Math.max(0, e.fear - dt * (0.08 + (rally ? 0.3 : 0)));
     e.stateT -= dt;
     e.voiceT -= dt;
@@ -2957,6 +2959,9 @@ export class Game {
     }
 
     // Enemies
+    // The officers on the field, once a frame (each man looks for one near him to rally to).
+    const offs = (this._officers ||= []); offs.length = 0;
+    for (const o of this.enemies) if (o.alive && o.officer) offs.push(o);
     for (const e of this.enemies) if (e.alive) this.updateEnemy(e, dt);
     this.enemies = this.enemies.filter((e) => e.alive);
     this.updateMedics(dt);

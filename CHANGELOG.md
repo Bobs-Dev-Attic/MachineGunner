@@ -4,6 +4,20 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.18
+Steadier over a long session (docs/REVIEW.md, P2).
+- **No more graphics memory creeping up battle after battle:** scout cars, tanks, aircraft,
+  paratroop planes and their chutes, gliders, dogs and the objectives' set pieces now free their
+  models when they're gone, and soldiers' faces and camouflage no longer add new shapes for
+  good with every man (their sizes are rounded to 2 mm).
+- **Lighter sound in heavy fire:** past 40 recordings at once the faint, distant ones are
+  skipped (your own gun is always heard), sounds from straight ahead skip the stereo panner,
+  the distance muffling goes through four shared filters instead of one per sound, and engine
+  sounds follow their vehicle 10 times a second instead of every frame.
+- **Less work every frame:** particles upload only what's live (nothing when there are none),
+  the rally-to-an-officer check is done once a frame, a ragdoll's limbs no longer allocate as
+  they fall, and physics runs 6 solver passes on phones (10 on a computer).
+
 ## 0.60.17
 Performance on phones (docs/REVIEW.md, P2).
 - **Battery saver** (Options): 30 frames a second in battle, a lower resolution and no blur

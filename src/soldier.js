@@ -20,7 +20,10 @@ const matCache = new Map();
 const MC = (hex) => { let m = matCache.get(hex); if (!m) { m = M(hex); matCache.set(hex, m); } return m; };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const BOX = new Map();
-const box = (w, h, d) => { const k = w + ',' + h + ',' + d; let g = BOX.get(k); if (!g) { g = new THREE.BoxGeometry(w, h, d); BOX.set(k, g); } return g; };
+// Sizes are rounded to 2 mm so the cache stays small: some parts (noses, mouths, camouflage
+// patches) are sized at random, and every new size was a new geometry kept for good.
+const q2 = (v) => Math.max(0.002, Math.round(v * 500) / 500);
+const box = (w, h, d) => { w = q2(w); h = q2(h); d = q2(d); const k = w + ',' + h + ',' + d; let g = BOX.get(k); if (!g) { g = new THREE.BoxGeometry(w, h, d); BOX.set(k, g); } return g; };
 const SKIN = [0xe6c3a4, 0xe0b896, 0xd4a57f, 0xc99a74, 0xbf8f68, 0xb8865f, 0xa8774f, 0x93653f];
 const HAIR = [0x1c1712, 0x2a1d14, 0x3e2b1b, 0x5a4026, 0x7a5a32, 0xa8844a, 0xc4a466, 0x8a4a28, 0x6e6a64];
 const TUNICS = [0x535a5e, 0x5a5f55, 0x4f565c, 0x60645e, 0x575249, 0x4b5257, 0x5d5c50];
@@ -846,7 +849,7 @@ export class Ragdoll {
     for (const [mesh, b, off] of this.links) {
       mesh.position.set(b.position.x, b.position.y, b.position.z);
       mesh.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
-      if (off) mesh.position.add(off.clone().applyQuaternion(mesh.quaternion));
+      if (off) mesh.position.add(_p.copy(off).applyQuaternion(mesh.quaternion));
     }
     let moving = false;
     for (const b of this.bodies) if (b.sleepState !== CANNON.Body.SLEEPING && b.velocity.lengthSquared() > 0.04) { moving = true; break; }

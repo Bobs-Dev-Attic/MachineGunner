@@ -14,6 +14,7 @@
 //   depot    - a supply dump behind the line: stacks of ammunition and fuel (all four to lose it)
 import * as THREE from 'three';
 import { MAP, heightAt, STATION_SITES, mulberry32, inStream } from './terrain.js';
+import { disposeTree } from './dispose.js';
 
 const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...o });
 const _v = new THREE.Vector3();
@@ -39,8 +40,8 @@ export class Objective {
   clear() {
     const g = this.game;
     if (!this.later) this.later = [];
-    if (this.root) { g.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-    for (const c of this.charges) g.scene.remove(c.mesh);
+    if (this.root) disposeTree(this.root);
+    for (const c of this.charges) disposeTree(c.mesh);
     // Put back what was wrecked in the last attempt (our guns are kept between battles), unless
     // the map has been rebuilt since.
     if (this.envRef !== g.env) { this.spoilt = []; this.tilted = []; this.lostGuns = []; this.felled = []; }
@@ -320,7 +321,7 @@ export class Objective {
 
   blow(c) {
     const g = this.game, p = c.point;
-    g.scene.remove(c.mesh);
+    disposeTree(c.mesh);
     g.explode(c.pos.clone(), 5.5, 11);
     if (!p.alive) return;
     p.alive = false; this.hits++;
