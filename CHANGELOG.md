@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.14
+- **Documentation:** the README's sound section is rewritten by kind (guns, explosions, bullets,
+  the field, men, weather, the radio) with the short list of what's still synthesized; its intro
+  no longer says the game has no audio files. The sound credits (`public/sfx/CREDITS.txt`) are
+  regrouped the same way, every file in the folder listed once.
+
 ## 0.60.13
 - **"Where's that artillery?"** Call for artillery while the battery is still reloading and you
   ask Command over the radio, recorded: "Able One, artillery is reloading. Stand by." The other

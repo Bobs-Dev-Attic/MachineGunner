@@ -5,8 +5,9 @@ machine-gun nests and hold the line against waves of infantry, jeeps, tanks and 
 physics ragdolls that tumble, slide into craters and get thrown by explosions.
 
 Built with **Three.js** (rendering), **cannon-es** (ragdoll physics) and **Vite**, packaged
-for Android with **Capacitor**. No image or audio files: the models are built from code and
-the sounds are made with WebAudio.
+for Android with **Capacitor**. No image files: the models are built from code. The sounds
+are almost all recordings made for the game (in `public/sfx/`), played and mixed with WebAudio;
+a few are synthesized.
 
 ## Gameplay
 - **Drag** anywhere to aim. Dragging the FIRE button aims while you shoot.
@@ -22,17 +23,40 @@ the sounds are made with WebAudio.
   the screen has a small heat bar for its gun, blinking red when it has overheated. The
   weather matters: barrels cool off faster in rain and faster still in snow, while in the
   desert they heat up faster and cool more slowly.
-- **Sound**: your gun is a real recording, round by round, with the report rolling away when
-  you stop, and so are the rifles (enemy, ours and snipers, muffled and delayed with
-  distance) and the big guns (tanks, our battery, the enemy's guns, every explosion (recorded small, medium and large by the size of the blast), flak overhead). Under it all the rest of the battle rumbles on along the front, louder
-  while an attack is on, with flare-ups, distant rifle shots and firefights off to either side, and
-  rounds passing close whizz by. Impacts (on the ground, brick and stone, water and your sandbags), ricochets, brass dropping from your gun, the barrel hissing when it overheats, branches snapping, your flare popping, star shells bursting overhead, attackers grunting as they vault and dive, crawling, wading and their footfalls closing in, shell fragments whining past, spades digging in, guard dogs growling, snarling and yelping, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires, the rain, the wind, thunder and streams are recorded, your gun and the
-  other nests fire one recorded machine gun, and the enemy's machine guns, SMGs and fighters' guns
-  four others. Rifles use the sniper-rifle recording cut short, and anti-aircraft guns open up
-  while enemy aircraft are overhead. The rest of the game's sounds are
-  synthesized. The men shout too: "Reloading!", "Incoming!", "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the wounded yell, and German attackers shout "Angriff!", "Angreifen!" and "Rückzug!" and Japanese ones "Kougekida!", "Banzai!" and "Tettai!", Italian ones "Attacca!", "Avanti!" and "Ritirata!", and Vichy French ones "Attaque!", "Charge!" and "Retraite!", from wherever
-  they are on the line, fainter and more muffled with distance. All the recordings, sounds and
-  voices, were made for the game.
+- **Sound**: almost everything you hear is a recording made for the game, placed where it
+  happens, delayed and muffled with distance, and pitched a little differently each time.
+  - **Guns**: your gun round by round, with the report rolling away when you stop (the other
+    nests fire the same gun); the enemy's machine guns, SMGs and fighters' guns (four others);
+    rifles and snipers; tank guns, our battery and the enemy's guns; anti-aircraft guns while
+    enemy aircraft are overhead, and flak bursting over the enemy side.
+  - **Explosions** sound their size: small (grenades, small charges), medium (shells, satchels,
+    bombs, most vehicles) and large (heavy shells, fuel-laden wrecks, a glider crashing);
+    mortar launches, falling whistles, mortar rounds landing close, shell fragments whining past,
+    star shells bursting overhead.
+  - **Bullets**: rounds whizzing past, impacts on the ground, brick and stone, water and your
+    sandbags, ricochets, brass dropping from your gun, the belt change, the barrel hissing until
+    it cools after it overheats, your flare popping.
+  - **The field**: the battle rumbling on along the rest of the front (louder while an attack is
+    on, with flare-ups, distant rifle shots and firefights off to either side), aircraft and
+    tank engines, jeeps, flamethrowers and fires, trees falling and branches snapping, spades
+    digging in, and guard dogs barking, growling, snarling and yelping.
+  - **Men**: attackers' footfalls closing in, grunting as they vault and dive, crawling and
+    wading; their cries and yours (see **Voices**); and the shouts: "Reloading!", "Incoming!",
+    "I'm hit!", "Fire!", "Fire at will!", "Enemy armor!", "Enemy tank!" and "Enemy jeep!", and the
+    attackers' in their own languages: German "Angriff!", "Angreifen!" and "Rückzug!", Japanese
+    "Kougekida!", "Banzai!" and "Tettai!", Italian "Attacca!", "Avanti!" and "Ritirata!", Vichy
+    French "Attaque!", "Charge!" and "Retraite!", from wherever they are on the line.
+  - **Weather**: rain, wind, thunder and streams, each a seamless loop (thunder a roll after
+    each lightning flash).
+  - **The radio**: spoken exchanges with the static and key clicks in them (see **Field radio**).
+  - **Still synthesized**: the crack of a round passing close overhead, a man landing after a
+    vault and a glider touching down, a glider crashing through trees, the ship's alarm, the
+    ringing in your ears after a close blast, and the hit-marker tick. Every recorded sound has
+    a synthesized fallback in case its file doesn't load.
+
+  Which recording plays when is listed in the cue sheets `public/sfx/cues_effects.csv` / `.json`
+  and `cues_radio.csv` / `.json`; where each came from, in `public/sfx/CREDITS.txt`. All the
+  recordings, sounds and voices, were made for the game.
 - **250-round belts** feed visibly from the ammo box; RELOAD swaps in a fresh belt (3.2 s,
   or 1.9 s while the nest's crewman is alive to load for you). The feed cover on top of the
   gun pops up while the new belt is laid in and slams shut before it fires again.
@@ -123,9 +147,10 @@ the sounds are made with WebAudio.
 - **When the battle is over** the distant battle along the rest of the front stops, and what's
   left on the field fades over a few seconds to a murmur. The home page and the other menus are
   silent.
-- **Positional movement sounds**: nearby enemies grunt and rattle their gear when they
-  jump, thud when they land or dive flat, and scrape through the dirt as they crawl
-  (wounded crawlers groan).
+- **Positional movement sounds**: nearby attackers' footfalls as they run or creep in, a
+  recorded grunt and a rattle of gear when they vault or throw themselves down, a thud as they
+  land, and the drag of a man crawling (a wounded crawler groans now and then), wading through
+  streams a stride at a time.
 
 - **Three nests**: left, centre and right. Tap a nest at the top of the screen to run to
   it (about a second, the gun can't fire meanwhile). Each gun keeps its own belt and barrel heat.
@@ -631,7 +656,7 @@ also deletes saved progress.
 | `src/minimap.js` | HUD mini map: terrain drawn once per map, nests, view arc and attackers on top |
 | `src/vehicles.js` | Jeep, tank and plane: models, driving and flight, weapons, damage, wrecks |
 | `src/soldier.js` | Low-poly soldier rig, procedural animation, `Ragdoll` (cone-twist joints) |
-| `public/sfx/` | Recorded sounds (the machine gun's rounds and its report rolling away, the rifle shot, the cannon, the distant battle loop, the men's shouts), loaded by `src/audio.js`; sources in `CREDITS.txt` |
+| `public/sfx/` | The recorded sounds (guns, explosions, impacts, voices, the radio, weather and other loops), loaded by `src/audio.js`; when each plays in the cue sheets `cues_effects` and `cues_radio` (`.csv` / `.json`); sources in `CREDITS.txt` |
 | `src/litter.js` | Battlefield litter: brass, kit, tyres (and which of them burn), paper and rags blowing in the wind |
 | `src/objective.js` | Objectives (bridge, pass, airfield, battery, railway, depot): their set pieces, the sappers' route and charges, fuses you can shoot, and losing the mission |
 | `src/markers.js` | Target markers for called strikes: coloured smoke and the outline of the barrage or the strafing strip, until the strike is over |
@@ -641,7 +666,7 @@ also deletes saved progress.
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
-| `src/audio.js` | Synthesised sound effects and looping engine voices |
+| `src/audio.js` | Sound: loads the recordings and the cue sheets, plays and mixes them (distance, pan, pitch, limits on how many at once), the looping beds (battle, rain, wind, streams, engines, fires), the fade when a battle ends, and synthesized fallbacks |
 | `src/main.js` | Renderer, HUD, touch, mouse and keyboard input, menus |
 
 Performance notes: settled ragdolls are frozen (their physics bodies are removed and the
