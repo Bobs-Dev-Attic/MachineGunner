@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.4
+- **The distant battle is our own recording**: five takes joined into one seamless loop, in
+  place of the clip from a YouTube Short. Every recording in the game is now made for it; none is
+  left from the BBC or YouTube.
+
 ## 0.60.3
 - **Flak bursts are recorded** (13 takes): the shells bursting over the enemy side and around
   the bomber formations, dulled by height and distance, in place of the tank-gun recording.
