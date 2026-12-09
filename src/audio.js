@@ -595,7 +595,8 @@ export class Audio {
     return !!this._sample('fx:player_wounded', { gain: this.fx.player_wounded.vol, pan: (Math.random() - 0.5) * 0.1, delay });
   }
   whistleBlow() { if (this.fxPlay('charge_signal', 0.7, (Math.random() - 0.5) * 0.6, 60)) return; this._tone(2300, 0.5, { type: 'square', gain: 0.05 }); this._tone(2300, 0.6, { type: 'square', gain: 0.05, delay: 0.6 }); }
-  /** General quarters: the ship's alarm, a harsh rising-and-falling klaxon, three times. */
+  /** General quarters: the ship's alarm, a harsh rising-and-falling klaxon, three times. Sounded
+   *  instead of the officer's whistle when a wave is aircraft only. */
   siren() {
     for (let i = 0; i < 3; i++) {
       this._tone(420, 0.5, { type: 'sawtooth', gain: 0.045, slide: 260, delay: i * 0.75 });

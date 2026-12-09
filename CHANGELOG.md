@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.6
+- **The distant battle stops when yours is over.** Won or lost, the recording of the fighting
+  along the rest of the front fades out instead of carrying on as a murmur; the rest of the sound
+  still fades low.
+
 ## 0.59.5
 - **Barrages sound like barrages.** When enemy mortar bombs or shells come down around you (more
   than a single ranging round), the roar of a recorded barrage landing close plays under the

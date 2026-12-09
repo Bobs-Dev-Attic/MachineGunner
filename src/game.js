@@ -1689,9 +1689,9 @@ export class Game {
     this.hud.missionComplete(this);
   }
 
-  /** The battle is over: everything fades over a few seconds to a low murmur, the rest of the
-   *  front still going on far off. */
-  battleOverSound() { this.audio.hushLoops(); this.audio.fadeTo(0.3, 6, this.health <= 0 ? 1.5 : 0); }
+  /** The battle is over: the distant battle along the rest of the front stops, and what's left
+   *  on the field fades over a few seconds to a murmur. */
+  battleOverSound() { this.farBattle.silence(); this.audio.fadeTo(0.3, 6, this.health <= 0 ? 1.5 : 0); }
 
   gameOver() {
     this.over = true; this.skyWar.silence(); this.battleOverSound();
