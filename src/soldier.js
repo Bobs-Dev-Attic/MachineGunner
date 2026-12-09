@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---------- shared low-poly assets ----------
 const M = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -479,7 +480,89 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   };
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
+  bake(root, parts, rifle, pilot, satchel);
   return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none', look };
+}
+
+// ---------- baking: one draw per body part instead of one per button ----------
+// A soldier is built from 35-40 little boxes (face, helmet, webbing, kit). Drawn one by one
+// that was 1,700-3,100 draw calls a frame in a big attack. Once built, each body part's kit
+// is merged into the part itself, coloured per vertex, so a man is about a dozen draws. The
+// part keeps its plain box for bullets to hit (`raycast` below), so the kit isn't a target.
+const bakedMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const _m4 = new THREE.Matrix4();
+const _inv = new THREE.Matrix4();
+function hitRaycast(raycaster, out) {
+  const g = this.geometry;
+  this.geometry = this.userData.hitGeo;
+  THREE.Mesh.prototype.raycast.call(this, raycaster, out);
+  this.geometry = g;
+}
+/** A copy of `geo` moved by `matrix`, with flat colour `color` and only position + normal. */
+function piece(geo, matrix, color) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', geo.attributes.position.clone());
+  g.setAttribute('normal', geo.attributes.normal.clone());
+  const n = g.attributes.position.count;
+  // mergeGeometries wants all indexed or none: give an unindexed shape a plain index.
+  g.setIndex(geo.index ? geo.index.clone() : [...Array(n).keys()]);
+  g.applyMatrix4(matrix);
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+/** Merge every plain mesh under `owner` (and `owner` itself if it is a mesh) into one geometry. */
+function gather(owner, skip) {
+  owner.updateMatrixWorld(true);
+  _inv.copy(owner.matrixWorld).invert();
+  const geos = [];
+  if (owner.isMesh) geos.push(piece(owner.geometry, _m4.identity(), owner.material.color));
+  const dead = [];
+  owner.traverse((o) => {
+    if (o === owner || !o.isMesh || skip.has(o)) return;
+    // Only meshes hanging straight off the owner through plain meshes: never another part.
+    for (let p = o.parent; p !== owner; p = p.parent) if (skip.has(p) || !p.isMesh) return;
+    geos.push(piece(o.geometry, _m4.multiplyMatrices(_inv, o.matrixWorld), o.material.color));
+    dead.push(o);
+  });
+  for (const o of dead) o.removeFromParent();
+  if (!geos.length) return null;
+  const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos);
+  if (geos.length > 1) for (const g of geos) g.dispose();
+  return merged;
+}
+/** Free the baked geometry of `meshes` once they have left the scene. Checked after the
+ *  current task, so a part moved from the rig into the scene (a ragdoll) keeps its geometry.
+ *  Drawing a disposed geometry again just uploads it again, so an early call is harmless. */
+const inScene = (o) => { while (o.parent) o = o.parent; return o.isScene; };
+function releaseWhenGone(obj, meshes) {
+  obj.addEventListener('removed', () => queueMicrotask(() => {
+    for (const m of meshes) if (!inScene(m)) m.userData.baked.dispose();
+  }));
+}
+function bake(root, parts, rifle, pilot, satchel) {
+  const skip = new Set([...Object.values(parts), pilot, satchel].filter(Boolean));
+  const all = [];
+  for (const name in parts) {
+    const m = parts[name];
+    const g = gather(m, skip);
+    m.userData.hitGeo = m.geometry;
+    m.userData.baked = g;
+    m.geometry = g; m.material = bakedMat;
+    m.raycast = hitRaycast;
+    all.push(m);
+    releaseWhenGone(m, [m]); // ragdoll parts leave the rig one by one
+  }
+  const g = gather(rifle, skip);
+  if (g) {
+    const w = new THREE.Mesh(g, bakedMat);
+    w.userData.baked = g;
+    rifle.add(w);
+    all.push(w);
+    releaseWhenGone(rifle, [w]);
+  }
+  releaseWhenGone(root, all);
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -831,6 +914,7 @@ export class Ragdoll {
     if (!this.frozen) return;
     this.frozen = false; this.age = 0; this.stillTime = 0;
     for (const [mesh, b, off] of this.links) {
+      mesh.matrixAutoUpdate = true;
       _p.copy(mesh.position);
       if (off) _p.sub(_a.copy(off).applyQuaternion(mesh.quaternion));
       b.position.set(_p.x, _p.y, _p.z);
@@ -861,6 +945,8 @@ export class Ragdoll {
   freeze() {
     if (this.frozen) return;
     this.frozen = true;
+    // A settled body stops moving: work its matrices out once and stop recomputing them.
+    for (const [mesh] of this.links) { mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.updateMatrixWorld(true); }
     for (const [name, c] of Object.entries(this.joint)) if (!this.severed.has(name)) this.world.removeConstraint(c);
     for (const b of this.bodies) this.world.removeBody(b);
     for (const m of this.meshes) if (m.userData) m.userData.body = null;

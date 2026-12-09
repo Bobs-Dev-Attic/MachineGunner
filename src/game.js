@@ -39,6 +39,7 @@ import { SniperTeam, MGNest } from './teams.js';
 import { MISSIONS } from './campaign.js';
 import { ReliefRunner } from './relief.js';
 import { Rifleman, squadSize } from './squad.js';
+import { LightPool } from './lightpool.js';
 
 /** Arcade toggles (options page); they only apply in arcade mode. */
 /** Arcade: strikes ready at the start (and the most the battery holds); one more every 4 s. */
@@ -388,6 +389,7 @@ export class Game {
   }
 
   reset() {
+    if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
     this.deathCam.stop(); this.audio.fadeTo(1, 0.4);
     this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {}; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
     this.radio.reset();
@@ -3113,7 +3115,12 @@ export class Game {
     this.dof.focus = 60 + z * 150; this.dof.range = 150 - z * 30; this.dof.amount = 0.9 - z * 0.2;
     if (this.deathCam.active) { this.dof.focus = this.deathCam.focus || 40; this.dof.range = 90; this.dof.amount = 0.6; }
     this.heatShimmer();
+    if (!this.lightPool) this.lightPool = new LightPool(this.scene);
+    if (this.lightPool.virtual.length === 0 || this.lightPool.dirty) { this.lightPool.collect(); this.lightPool.dirty = false; }
+    this.lightPool.active = this.lightBudget ?? 4;
+    this.lightPool.before(this.camera);
     this.dof.render(this.scene, this.camera);
+    this.lightPool.after();
   }
   resize(w, h) { this.camera.aspect = w / h; this.baseFov = w / h < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
 }

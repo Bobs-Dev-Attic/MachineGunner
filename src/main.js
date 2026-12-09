@@ -305,6 +305,8 @@ function applyOptions() {
   game.dof.motionEnabled = settings.motionBlur && settings.quality !== 'low' && !saver && perfStep < 1;
   playMs = 1000 / (saver ? 30 : 60);
   game.dof.shimmerEnabled = settings.quality !== 'low';
+  // Point lights drawn at once (src/lightpool.js): 4, or 2 on Low quality and in battery saver.
+  game.lightBudget = settings.quality === 'low' || saver ? 2 : 4;
   // The other nests' flash lights cost a little on every surface: High quality only.
   for (const l of game.nestLights) l.visible = settings.quality !== 'low';
   // So do the extra blast and fire lights: on Low a single blast light is left.

@@ -4,6 +4,19 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.19
+Faster drawing in big attacks (docs/REVIEW.md, P2).
+- **Each soldier is about a dozen draws instead of nearly forty:** once a man is built, his
+  face, headgear, webbing and kit are merged into the body part they sit on. With 30 attackers
+  on the field the frame went from about 1,550 draw calls to 735, and from about 1,830 to 870
+  with 21 dead on the ground as well. Bullets still hit only the body itself, as before.
+- **Settled bodies cost less:** once a body comes to rest its position is worked out once and
+  no longer every frame (until a blast throws it again).
+- **Four lights instead of twenty:** muzzle flashes, blasts, burning houses, flares and
+  flamethrowers share four real lights, handed each frame to the brightest and nearest. The
+  scene looks the same, and the graphics card no longer lights every pixel twenty times over.
+  On Low quality or in battery saver it's two.
+
 ## 0.60.18
 Steadier over a long session (docs/REVIEW.md, P2).
 - **No more graphics memory creeping up battle after battle:** scout cars, tanks, aircraft,

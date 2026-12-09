@@ -54,6 +54,14 @@ O(n²) officer check, ragdoll allocation, 6 solver iterations on touch). Still o
 the per-update `.filter()` calls, animateSoldier's allocations, prop raycast culling, staggered
 far-soldier updates, the active-ragdoll cap.
 
+Fixed in **v0.60.19**: P2-P2 (`src/lightpool.js`: 4 pooled point lights, 2 on Low quality or
+battery saver, handed each frame to the strongest emitters by intensity × reach / distance; the
+draw sees 4 lights instead of 20, a night screenshot before and after looks the same), P2-P1
+in part (each soldier's kit is merged into its body parts with vertex colours, the parts keep
+their boxes for raycasts: about 11 meshes a soldier instead of 38; 30 attackers 1,546 → 735
+draw calls, plus 21 corpses 1,830 → 871; settled corpses stop updating their matrices). Still
+open from P2-P1: one mesh or a skinned mesh per soldier, batching the corpses, a far LOD.
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)
