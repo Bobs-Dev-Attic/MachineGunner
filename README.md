@@ -26,7 +26,7 @@ the sounds are made with WebAudio.
   you stop, and so are the rifles (enemy, ours and snipers, muffled and delayed with
   distance) and the big guns (tanks, our battery, the enemy's guns, every explosion (recorded small, medium and large by the size of the blast), flak overhead). Under it all the rest of the battle rumbles on along the front, louder
   while an attack is on, with flare-ups, distant rifle shots and firefights off to either side, and
-  rounds passing close whizz by. Impacts (on the ground, brick and stone, water and your sandbags), ricochets, brass dropping from your gun, the barrel hissing when it overheats, branches snapping, your flare popping, attackers grunting as they vault and dive, crawling, wading and their footfalls closing in, shell fragments whining past, spades digging in, guard dogs growling, snarling and yelping, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires, the rain, the wind, thunder and streams are recorded, your gun and the
+  rounds passing close whizz by. Impacts (on the ground, brick and stone, water and your sandbags), ricochets, brass dropping from your gun, the barrel hissing when it overheats, branches snapping, your flare popping, star shells bursting overhead, attackers grunting as they vault and dive, crawling, wading and their footfalls closing in, shell fragments whining past, spades digging in, guard dogs growling, snarling and yelping, the belt change, aircraft and tank engines, falling whistles, mortar launches, flamethrowers, fires, the rain, the wind, thunder and streams are recorded, your gun and the
   other nests fire one recorded machine gun, and the enemy's machine guns, SMGs and fighters' guns
   four others. Rifles use the sniper-rifle recording cut short, and anti-aircraft guns open up
   while enemy aircraft are overhead. The rest of the game's sounds are
@@ -358,7 +358,8 @@ the sounds are made with WebAudio.
   them burning, with black smoke), and newspaper, letters, cartons and rags that lie still in a
   light wind, skitter along in a fresh one and are lifted by the gusts (not when it's wet).
 - **Field radio**: spoken exchanges, recorded, for the main calls (the enemy's range as it
-  closes, armor, smoke, artillery by sector, danger close, breakthrough, retreat, a man hit,
+  closes, armor, smoke, artillery by sector, asking where the artillery is while the battery
+  reloads (you, when you call it too soon, and the other nests when they're pressed), danger close, breakthrough, retreat, a man hit,
   out of ammunition, reloading, gliders, the attack wiped out), played by the cue sheet
   `public/sfx/cues_radio.json` with the words shown on the set; the rest by text over static.
   The observation post also calls out enemy groups, tanks, mortars, machine

@@ -618,7 +618,9 @@ export class Game {
   get artyPeriod() { return this.cheat('infArty') ? 4 : this.artyReloadTime; }
 
   callArtillery() {
-    if (this.arty <= 0 || this.over) return;
+    if (this.over) return;
+    // Nothing to fire yet: you ask Command where it is, and hear it's still reloading.
+    if (this.arty <= 0) { if (this.artyNext != null) this.radio.voCue('artillery_wait', { sign: 'able1' }); return; }
     this.arty--;
     // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
     const c = this.aimPoint(new THREE.Vector3());

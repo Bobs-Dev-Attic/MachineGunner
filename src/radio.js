@@ -354,7 +354,14 @@ export class Radio {
       const spoke = onTop >= 2 ? this.voCue('breakthrough', { sign: this.callsign(st) })
         : near >= 2 ? this.voCue('enemy_danger_close', { sign: this.callsign(st) }) : false;
       if (st.isPlayer) continue;
-      if (near >= 2 && !spoke) this.nest(st, 'close');
+      // A pressed nest asks where the artillery is while the battery reloads: Bravo Two while
+      // there's a while to go, Charlie Three when it's nearly ready (that's what their clips say).
+      let asked = false;
+      if (near >= 2 && !spoke && Math.random() < 0.3) {
+        const an = g.artyNext, sign = this.callsign(st);
+        if (an != null && an > 0 && (sign === 'charlie3') === (an < 15)) asked = this.voCue('artillery_wait_other', { sign });
+      }
+      if (near >= 2 && !spoke && !asked) this.nest(st, 'close');
       if (st.crew.hp < st.crew.maxHp * 0.45) this.nest(st, 'hit');
     }
     // Men slipping round the end of the line.

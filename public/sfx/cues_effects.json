@@ -3612,6 +3612,51 @@
    "loop": false,
    "repeat": "once per close blast",
    "note": "Cut from ShellFragments takes"
+  },
+  {
+   "file": "star_shell_1.mp3",
+   "event": "star_shell",
+   "play_when": "A star shell (illumination round) bursting high over the field at night",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per star shell",
+   "note": "Cut from StarShellBursting takes"
+  },
+  {
+   "file": "star_shell_2.mp3",
+   "event": "star_shell",
+   "play_when": "A star shell (illumination round) bursting high over the field at night",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per star shell",
+   "note": "Cut from StarShellBursting takes"
+  },
+  {
+   "file": "star_shell_3.mp3",
+   "event": "star_shell",
+   "play_when": "A star shell (illumination round) bursting high over the field at night",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per star shell",
+   "note": "Cut from StarShellBursting takes"
+  },
+  {
+   "file": "star_shell_4.mp3",
+   "event": "star_shell",
+   "play_when": "A star shell (illumination round) bursting high over the field at night",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per star shell",
+   "note": "Cut from StarShellBursting takes"
+  },
+  {
+   "file": "star_shell_5.mp3",
+   "event": "star_shell",
+   "play_when": "A star shell (illumination round) bursting high over the field at night",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per star shell",
+   "note": "Cut from StarShellBursting takes"
   }
  ]
 }

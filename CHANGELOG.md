@@ -4,6 +4,15 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.13
+- **"Where's that artillery?"** Call for artillery while the battery is still reloading and you
+  ask Command over the radio, recorded: "Able One, artillery is reloading. Stand by." The other
+  nests ask too when they're pressed: Bravo Two while there's a while to go ("artillery isn't
+  ready"), Charlie Three when it's nearly ready ("almost ready"), each no more than once every
+  45 s.
+- **Star shells burst, recorded** (5 takes): the crack high overhead and the flare catching, only
+  a little duller with distance as it's up in open air.
+
 ## 0.60.12
 - **Wading is recorded** (16 takes): soldiers and dogs crossing a stream or river, a stride at a
   time, no more than one every 0.12 s however many are in the water.

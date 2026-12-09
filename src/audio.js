@@ -876,6 +876,9 @@ export class Audio {
   /** A star shell bursting high overhead: a dull crack, then the flare hissing as it catches. */
   shellBurst(dist = 100) {
     const v = Math.max(0.1, 0.5 - dist / 500), delay = dist / 340;
+    // The recorded burst (one of five), its crack and the flare catching.
+    // High in open air, so only a little duller with distance.
+    if (this._sample('fx:star_shell', { gain: (this.fx.star_shell?.vol ?? 1) * Math.min(1, v * 1.8), pan: (Math.random() - 0.5) * 0.6, delay, rate: 0.92 + Math.random() * 0.16, lowpass: Math.max(2500, 12000 - dist * 25) })) return;
     this._noise(0.5, { freq: 420, gain: v, decay: 0.45, delay });
     this._tone(70, 0.4, { gain: v * 0.4, slide: -25, delay });
     this._noise(2.2, { freq: 2600, type: 'bandpass', q: 1.5, gain: v * 0.18, attack: 0.3, decay: 2, delay: delay + 0.2 });
