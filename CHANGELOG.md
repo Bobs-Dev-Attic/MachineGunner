@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.59.4
+- **Menus after a battle are no longer cut off.** The black letterbox bars of the last look at
+  the battle stayed on screen over the menu and covered its bottom row; they now go when you
+  leave the end screen.
+- **The battle fades out when it's over.** Won or lost, the whole mix fades over a few seconds to
+  a low murmur of the front going on far off (after your last sound, if you were killed), and
+  comes back up when the next battle starts.
+
 ## 0.59.3
 - **Recorded grunts for men pushing a stuck vehicle** (11 takes), one at each heave, in place of
   the synthesized grunt. No more than three voices are heard at once.

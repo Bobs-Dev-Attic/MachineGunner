@@ -386,7 +386,7 @@ export class Game {
   }
 
   reset() {
-    this.deathCam.stop();
+    this.deathCam.stop(); this.audio.fadeTo(1, 0.4);
     this.cover.t = 0; this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {}; this.paras.reset(); this.gliders.reset(); this.impacts.reset(); this.skyWar.reset(); this.farBattle.reset(); this.air.reset();
     this.radio.reset();
     this.tracks.clear(); this.blood.clear(); this.marks.clear(); this.casings.clear(); this.booms.clear(); this.searchlights.place(); this.houseFires.reset(); this.enemyArty.reset();
@@ -1683,14 +1683,18 @@ export class Game {
   }
 
   missionComplete() {
-    this.won = true; this.over = true; this.firing = false; this.skyWar.silence(); this.farBattle.silence();
+    this.won = true; this.over = true; this.firing = false; this.skyWar.silence(); this.battleOverSound();
     this.score += 1000 * this.missionWave;
     this.hud.banner('MISSION COMPLETE', 4);
     this.hud.missionComplete(this);
   }
 
+  /** The battle is over: everything fades over a few seconds to a low murmur, the rest of the
+   *  front still going on far off. */
+  battleOverSound() { this.audio.hushLoops(); this.audio.fadeTo(0.3, 6, this.health <= 0 ? 1.5 : 0); }
+
   gameOver() {
-    this.over = true; this.skyWar.silence(); this.farBattle.silence();
+    this.over = true; this.skyWar.silence(); this.battleOverSound();
     this.firing = false;
     const key = this.bestKey;
     const best = Math.max(this.score, +(localStorage.getItem(key) || 0));

@@ -225,6 +225,7 @@ $('arcade-btn').addEventListener('click', () => showArcade());
 // ---------------------------------------------------------------- arcade setup
 /** Arcade: an open battlefield of your choosing, or any historical battle, all unlocked. */
 function showArcade() {
+  endCine();
   $('a-map').value = settings.map; $('a-weather').value = settings.weather; $('a-tod').value = settings.tod;
   $('a-level').value = settings.arcadeLevel || 'normal'; levelNote();
   for (const el of document.querySelectorAll('#arcade [data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
@@ -331,6 +332,7 @@ previewBattle();
 
 let shownCamp = 'main';
 function showMissions(camp = shownCamp) {
+  endCine();
   shownCamp = camp;
   const prog = loadProgress(), open = unlockedIn(prog, camp), C = CAMPAIGNS[camp];
   $('campaign-title').textContent = C.title;
@@ -352,6 +354,7 @@ function showMissions(camp = shownCamp) {
 }
 /** The historical campaigns, in the order they were fought, with progress through each. */
 function showBattles() {
+  endCine();
   const prog = loadProgress(), box = $('battle-list');
   box.innerHTML = '';
   for (const [id, C] of Object.entries(CAMPAIGNS)) {
@@ -366,12 +369,16 @@ function showBattles() {
   for (const s of ['menu', 'over', 'won', 'campaign']) $(s).classList.add('hidden');
   $('battles').classList.remove('hidden');
 }
+/** Leaving the end of a battle for a menu: the last look at the battle (and its letterbox bars,
+ *  which would cover the bottom of the menu) ends there. */
+function endCine() { if (game.deathCam.active) game.deathCam.stop(); }
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
+  endCine();
   running = false; paused = false; releasePointer();
   for (const id of ['pause', 'over', 'won', 'campaign', 'battles', 'hud', 'changelog', 'options', 'arcade']) $(id).classList.add('hidden');
   $('menu').classList.remove('hidden');
-  game.weather.mute(); game.skyWar.silence(); game.farBattle.silence();
+  game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); audio.fadeTo(1, 0.5);
   $('best').textContent = bestText();
 }
 $('campaign-btn').addEventListener('click', () => showMissions('main'));

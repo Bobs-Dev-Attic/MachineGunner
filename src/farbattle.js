@@ -11,8 +11,10 @@ export class FarBattle {
 
   update(dt) {
     const g = this.game, au = g.audio;
-    if (!au.ctx || g.over) return;
+    if (!au.ctx) return;
     if (!this.bed) this.bed = au.battleBed();
+    // The battle's over: only the murmur of the front far off (the whole mix is faded too).
+    if (g.over) { if (!this.quiet) this.bed.set(0.8); return; }
     // At sea the rest of the battle is farther off; at night it slackens.
     const far = MAP.ship ? 0.55 : 1;
     const night = g.weather.cur.night > 0.5 ? 0.75 : 1;

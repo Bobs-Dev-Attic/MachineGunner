@@ -51,7 +51,7 @@ const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge:
   italian: { attack: 'cryIt', charge: 'cryItCharge', retreat: 'cryItRetreat' } };
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; }
+  constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
     for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names);
@@ -163,13 +163,22 @@ export class Audio {
     return src;
   }
   /** Master volume 0..1 (options page). */
-  setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume; }
+  setVolume(v) { this.volume = 0.7 * Math.max(0, Math.min(1.4, v)); if (this.master) this.master.gain.value = this.volume * this.duck; }
+  /** Bring the whole mix to `d` (1 = full) over about `secs` seconds: down to a murmur when a
+   *  battle is over, back up when the next one starts. */
+  fadeTo(d, secs = 1, delay = 0) {
+    this.duck = d;
+    if (!this.ctx) return;
+    const m = this.master.gain, t = this.ctx.currentTime;
+    m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
+    m.setTargetAtTime(this.volume * d, t + delay, Math.max(0.02, secs / 3));
+  }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.volume;
+    this.master.gain.value = this.volume * this.duck;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp); comp.connect(this.ctx.destination);
     const len = this.ctx.sampleRate * 2;
@@ -904,8 +913,8 @@ export class Audio {
     this._tone(3900 + Math.random() * 400, 2.6 * strength, { type: 'sine', gain: 0.035 * strength });
     const m = this.master.gain;
     m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
-    m.linearRampToValueAtTime(this.volume * (1 - 0.6 * strength), t + 0.05);
-    m.linearRampToValueAtTime(this.volume, t + 2.2 * strength);
+    m.linearRampToValueAtTime(this.volume * this.duck * (1 - 0.6 * strength), t + 0.05);
+    m.linearRampToValueAtTime(this.volume * this.duck, t + 2.2 * strength);
   }
   // ---- dogs. `dist` metres from the player, `p` pitch (each dog has its own voice).
   /** One or two sharp barks: a rasping vocal with a fast falling pitch. */
