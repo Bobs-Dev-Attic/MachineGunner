@@ -26,7 +26,7 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   planeLoop: Array.from({ length: 5 }, (_, i) => `plane_loop${i + 1}`),
   tankLoop: Array.from({ length: 5 }, (_, i) => `tank_loop${i + 1}`),
   rainLoop: Array.from({ length: 4 }, (_, i) => `rain_loop${i + 1}`),
-  windLoop: ['wind_loop'],
+  windLoop: ['wind_loop'], barrelLoop: ['barrel_hiss_loop'],
   // Falling whistles, each cut to end the instant the bomb or shell lands.
   fall: Array.from({ length: 7 }, (_, i) => `fall${i + 1}`),
   mortar: Array.from({ length: 7 }, (_, i) => `mortar${i + 1}`),
@@ -584,8 +584,34 @@ export class Audio {
     (this.fireSnd ||= this._fedLoop('fireLoop', 0.7, 0.6)).bump(v, pan, dist);
   }
   /** Quiet the loops that are fed (pause / menu). */
-  hushLoops() { this.flameSnd?.off(); this.fireSnd?.off(); }
-  overheat() { this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 }); }
+  hushLoops() { this.flameSnd?.off(); this.fireSnd?.off(); this.barrelHiss(0); }
+  /** The barrel overheats: a recorded burst of hiss, then the hiss going on (barrelHiss) until it
+   *  has cooled; the synthesized hiss if not loaded. */
+  overheat() {
+    if (!this.fxPlay('barrel_hiss', 1, 0, 0, 0.95 + Math.random() * 0.1)) this._noise(1.2, { freq: 6000, type: 'highpass', gain: 0.15, attack: 0.05, decay: 1.1 });
+    this.barrelHiss(1);
+  }
+  /** The hot barrel's steady hiss at `v` (0..1), looped from the recordings; 0 fades it out. */
+  barrelHiss(v) {
+    const ctx = this.ctx, set = this.samples.barrelLoop;
+    if (!ctx || !set) return;
+    const now = ctx.currentTime;
+    if (v <= 0) {
+      if (this.hiss) { const h = this.hiss; this.hiss = null; h.g.gain.cancelScheduledValues(now); h.g.gain.setTargetAtTime(0, now, 0.4); h.src.stop(now + 2.5); }
+      return;
+    }
+    if (!this.hiss) {
+      const src = ctx.createBufferSource(); src.buffer = set[0]; src.loop = true; src.playbackRate.value = 0.95 + Math.random() * 0.1;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, now);
+      src.connect(g); g.connect(this.master); src.start(now, Math.random() * src.buffer.duration);
+      this.hiss = { src, g, start: now + 0.8 };
+    }
+    // Fade in under the burst, then follow the heat (rescheduled only when it has moved).
+    v = Math.min(1, v);
+    if (Math.abs(v - (this.hiss.v ?? -1)) < 0.03) return;
+    this.hiss.v = v;
+    this.hiss.g.gain.setTargetAtTime(0.3 * v, Math.max(now, this.hiss.start), 0.5);
+  }
   /** You're hit: the recorded grunt (no more than one every 0.35 s), else a synthesized thud. */
   hurt() {
     if (this.hasFx('player_hit')) {

@@ -2787,6 +2787,8 @@ export class Game {
     this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak) * climate(this).cool);
     if (!this.firing) this.soak = Math.max(0, this.soak - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
+    // The hot barrel hisses until it has cooled, quieter as it cools.
+    if (this.overheated || this.audio.hiss) this.audio.barrelHiss(this.overheated && !this.over ? 0.25 + (this.heat - 0.4) * 1.25 : 0);
     // Running between nests: crouched dash along the line.
     if (this.switchT > 0) {
       this.switchT = Math.max(0, this.switchT - dt);

@@ -324,3 +324,6 @@ thunder_2.mp3,thunder,Thunder rolling in a moment after a lightning flash in hea
 thunder_3.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
 thunder_4.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
 thunder_5.mp3,thunder,Thunder rolling in a moment after a lightning flash in heavy rain,0.9,False,"once per flash, every 9 to 25 s","Thunder takes, faded out"
+barrel_hiss_1.mp3,barrel_hiss,The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3),0.8,False,once per overheat,Cut from HotBarrel takes
+barrel_hiss_2.mp3,barrel_hiss,The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3),0.8,False,once per overheat,Cut from HotBarrel takes
+barrel_hiss_3.mp3,barrel_hiss,The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3),0.8,False,once per overheat,Cut from HotBarrel takes

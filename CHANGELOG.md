@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.10
+- **The overheated barrel hisses, recorded:** a burst of hiss as it overheats (3 takes), then a
+  steady hiss (four takes joined into a seamless loop) that grows quieter as the barrel cools and
+  fades out once it can fire again, in place of the short synthesized hiss.
+
 ## 0.60.9
 - **The wind is recorded:** four takes levelled and joined into one seamless 15-second loop,
   played twice from different points at slightly different speeds so it never repeats, at the

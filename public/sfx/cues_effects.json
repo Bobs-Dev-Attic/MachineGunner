@@ -2928,6 +2928,33 @@
    "loop": false,
    "repeat": "once per flash, every 9 to 25 s",
    "note": "Thunder takes, faded out"
+  },
+  {
+   "file": "barrel_hiss_1.mp3",
+   "event": "barrel_hiss",
+   "play_when": "The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per overheat",
+   "note": "Cut from HotBarrel takes"
+  },
+  {
+   "file": "barrel_hiss_2.mp3",
+   "event": "barrel_hiss",
+   "play_when": "The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per overheat",
+   "note": "Cut from HotBarrel takes"
+  },
+  {
+   "file": "barrel_hiss_3.mp3",
+   "event": "barrel_hiss",
+   "play_when": "The player's barrel overheats: the burst of hiss as it does (the steady hiss after it is barrel_hiss_loop.mp3)",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "once per overheat",
+   "note": "Cut from HotBarrel takes"
   }
  ]
 }
