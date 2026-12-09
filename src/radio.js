@@ -22,6 +22,7 @@ export class Radio {
     this.q = []; this.cool = new Map(); this.busy = 0; this.scanT = 2; this.time = 0; this.lastGroup = null;
     this.lastTx = 0; this.chatT = 20 + Math.random() * 20; this.later = [];
     this.voWave = new Set(); this.voCool = new Map(); this.voCur = null; this.voPend = []; this.voLines = []; this.voNear = 0;
+    this.game.audio?.voStop?.(); // a clip from the last battle doesn't carry over
   }
 
   /** Bearing and range from the player's gun: "ten o'clock, 180 yards". */

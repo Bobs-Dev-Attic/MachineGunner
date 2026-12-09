@@ -420,7 +420,9 @@ a few are synthesized.
   burning wreck or house, and high over the whole field. It loops behind the overrun screen
   until you try again or go back to the menu.
 - **Pause**: the II button at the top right, P or Esc, or a phone's back button pauses the
-  battle; from there resume, restart or quit to the menu.
+  battle; from there resume, restart or quit to the menu. Elsewhere back steps back a page
+  (an options or battles page to the menu, the end-of-battle screen to the menu); on the home
+  page it closes the app.
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
   toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur).
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
@@ -582,7 +584,7 @@ npm run android:apk    # or build android/app/build/outputs/apk/debug/app-debug.
 uploads it as the `machine-gunner-debug-apk` artifact. A pushed `v*` tag also attaches the
 APK to a GitHub release.
 
-The app runs fullscreen in landscape (immersive mode, screen kept on). See `MainActivity.java`.
+The app runs fullscreen in landscape (immersive mode). The screen is kept on during a battle only (`ScreenPlugin.java`); the menus and the pause screen let it sleep as usual. See `MainActivity.java`.
 
 ### Versions
 The game version lives in `package.json` (`version`) and is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -609,9 +611,10 @@ keytool -genkeypair -keystore mg.keystore -storepass android -alias androiddebug
 ```bash
 base64 -w0 mg.keystore
 ```
-Paste the output as the secret's value, and keep `mg.keystore` somewhere safe. Without the
-secret, CI keeps a key in its Actions cache, but GitHub deletes cache entries unused for 7 days,
-and a new key then gets generated (CI shows a warning when that happens). The game compares the
+Paste the output as the secret's value, and keep `mg.keystore` somewhere safe. CI fails any
+push build without the secret, rather than sign with another key that couldn't update installed
+copies. Pull requests never get the secret: they're built with a throwaway key, only to check that
+they build, and nothing of theirs is uploaded or published. The game compares the
 installed app's key with the fingerprint in the release notes. If they differ, it says so and
 sends you to download the APK, because you have to uninstall the old copy first. Uninstalling
 also deletes saved progress.
@@ -666,7 +669,7 @@ also deletes saved progress.
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
-| `src/audio.js` | Sound: loads the recordings and the cue sheets, plays and mixes them (distance, pan, pitch, limits on how many at once), the looping beds (battle, rain, wind, streams, engines, fires), the fade when a battle ends, and synthesized fallbacks |
+| `src/audio.js` | Sound: loads the recordings and the cue sheets (a few dozen decodes at a time, most in mono and at 22 kHz, the radio at 16 kHz, to keep memory down), plays and mixes them (distance, pan, pitch, limits on how many at once), the looping beds (battle, rain, wind, streams, engines, fires), the fade when a battle ends, and synthesized fallbacks |
 | `src/main.js` | Renderer, HUD, touch, mouse and keyboard input, menus |
 
 Performance notes: settled ragdolls are frozen (their physics bodies are removed and the

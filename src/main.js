@@ -10,6 +10,8 @@ import { loadOptions, saveOptions } from './options.js';
 import { currentBuild, latestRelease, downloadAndInstall, installDownloaded, canSelfUpdate, appVersion, installedSigner } from './updater.js';
 import changelogText from '../CHANGELOG.md?raw';
 import { Minimap } from './minimap.js';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -24,6 +26,10 @@ const cache = {};
 const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
 const setStyle = (id, k, v) => { const key = id + k; if (cache[key] !== v) { cache[key] = v; $(id).style[k] = v; } };
 const stEls = [...document.querySelectorAll('#stations .st')];
+// The end-of-battle screens come up after a pause; leaving the battle first cancels them.
+let endTimer = 0;
+function endScreen(fn, ms) { clearTimeout(endTimer); endTimer = setTimeout(() => { endTimer = 0; if (running) fn(); }, ms); }
+
 const hud = {
   bannerT: 0, hitT: 0, hurtT: 0,
   update(g) {
@@ -127,7 +133,7 @@ const hud = {
       $('won-stats').innerHTML = `<b>${g.mission.title}</b> &middot; ${g.mission.place} &middot; arcade<br>Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b><br>` +
         `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b><br>Arcade best: <b>${best.toLocaleString()}</b>`;
       $('next-btn').classList.add('hidden');
-      setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
+      endScreen(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
       return;
     }
     const prog = completeMission(g.missionIdx, g.score);
@@ -138,13 +144,13 @@ const hud = {
       (last ? (camp.epilogue ? `<p class="epilogue">${camp.epilogue}</p>` : 'The campaign is won. Every mission is open in endless mode too.') : `Unlocked: <b>${MISSIONS[nx].title}</b>`);
     $('next-btn').classList.toggle('hidden', last);
     void prog;
-    setTimeout(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
+    endScreen(() => { $('won').classList.remove('hidden'); $('hud').classList.add('hidden'); releasePointer(); }, 2500);
   },
   gameOver(g, best) {
     $('final').innerHTML = (g.lossReason ? `<b>${g.lossReason}.</b><br>` : '') + (g.mode === 'campaign' ? `<b>${g.mission.title}</b>: held until <b>${g.waveLabel.toLowerCase()}</b><br>` : `You held until <b>wave ${g.wave}</b><br>`) + `Kills: <b>${g.kills}</b> &middot; Headshots: <b>${g.headshots}</b> &middot; ` +
       `Other nests' kills: <b>${g.crewKills}</b><br>Score: <b>${g.score.toLocaleString()}</b> &middot; Best: <b>${best.toLocaleString()}</b>`;
     $('hud').classList.add('hidden');   // the camera leaves the gun: a clear view of the end
-    setTimeout(() => { if (g.over && !g.won) { $('over').classList.remove('hidden'); releasePointer(); } }, 4200);
+    endScreen(() => { if (g.over && !g.won) { $('over').classList.remove('hidden'); releasePointer(); } }, 4200);
   },
 };
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
@@ -159,7 +165,9 @@ $('minimap').addEventListener('pointerdown', (e) => {
   minimap.resize();
 });
 
+let dofWanted = true, stillDrawn = false; // (the loop below)
 function resize() {
+  stillDrawn = false;
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   game.resize(w, h);
@@ -188,6 +196,7 @@ function battleOpts(arcade) {
   return { map: settings.map, weather: settings.weather, tod: settings.tod, fog: settings.fog, arcade };
 }
 function start(missionIdx = lastMission, arcade = lastArcade) {
+  clearTimeout(endTimer); clearTimeout(sleepT);
   audio.init();
   lastMission = missionIdx; lastArcade = arcade;
   applyOptions();
@@ -213,7 +222,7 @@ function pause(p) {
   if (!running || game.over) return;
   paused = p;
   game.firing = false;
-  if (p) { game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); }
+  if (p) { game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); audio.sleep(); } else audio.wake();
   if (p) $('pause-what').textContent = (game.mode === 'campaign' ? `${game.mission.title} · ` : '') + game.waveLabel + ` · score ${game.score.toLocaleString()}`;
   $('pause').classList.toggle('hidden', !p);
   $('hud').classList.toggle('hidden', p);
@@ -272,7 +281,7 @@ function applyOptions() {
   audio.setVolume(settings.volume);
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
-  game.dof.enabled = settings.dof && settings.quality !== 'low';
+  dofWanted = settings.dof && settings.quality !== 'low';
   game.dof.motionEnabled = settings.motionBlur && settings.quality !== 'low';
   game.dof.shimmerEnabled = settings.quality !== 'low';
   // The other nests' flash lights cost a little on every surface: High quality only.
@@ -319,7 +328,7 @@ for (const el of document.querySelectorAll('[data-arcade]')) {
 // A sample of the new level (heard even though the menus are otherwise silent).
 $('o-volume').addEventListener('change', () => {
   audio.init();
-  if (!running) { audio.fadeTo(1, 0.03); clearTimeout(volPreviewT); volPreviewT = setTimeout(() => { if (!running) audio.fadeTo(0, 0.3); }, 2500); }
+  if (!running) { audio.fadeTo(1, 0.03); clearTimeout(volPreviewT); volPreviewT = setTimeout(() => { if (!running) { audio.fadeTo(0, 0.3); sleepSoon(600); } }, 2500); }
   audio.reload();
 });
 let volPreviewT = 0;
@@ -378,7 +387,10 @@ function showBattles() {
 /** Going to a menu (the home page, arcade, campaign or battle lists): the last look at the battle
  *  (and its letterbox bars, which would cover the bottom of the menu) ends there, and whatever is
  *  left of the battle's sound fades to silence. The next battle brings it back up. */
-function endCine() { if (game.deathCam.active) game.deathCam.stop(); audio.fadeTo(0, 0.8); }
+function endCine() { clearTimeout(endTimer); if (game.deathCam.active) game.deathCam.stop(); audio.fadeTo(0, 0.8); sleepSoon(1200); }
+/** The audio stops once the fade is over, if nothing has brought it back by then. */
+let sleepT = 0;
+function sleepSoon(ms) { clearTimeout(sleepT); sleepT = setTimeout(() => { if (!running || game.over) audio.sleep(); }, ms); }
 function releasePointer() { if (document.pointerLockElement) document.exitPointerLock?.(); }
 function toMenu() {
   endCine();
@@ -485,17 +497,32 @@ $('resume-btn').addEventListener('click', () => pause(false));
 $('pause-btn').addEventListener('click', () => pause(true));
 $('quit-btn').addEventListener('click', () => { game.reset(); game.weather.update(0); toMenu(); });
 $('restart-btn').addEventListener('click', () => start());
-// The phone's back button (and the browser's): pause a battle, resume a paused one, and step
-// back out of the other screens; QUIT TO MENU on the pause screen leaves the battle.
-window.addEventListener('popstate', () => {
-  if (running && !game.over) {
-    pause(!paused);
-    history.pushState({ inGame: true }, '');
-  } else if (!$('menu').classList.contains('hidden')) {
-    // On the main menu the back button leaves the app as usual.
-  } else toMenu();
-});
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+// The phone's back button (and the browser's): pause a battle, resume a paused one, leave the end
+// screen, and step back out of the other screens the way their own BACK buttons do; on the main
+// menu it leaves the app. Returns false when there is nowhere further back to go.
+function goBack() {
+  if (running && !game.over) { pause(!paused); return true; }
+  if (running) { toMenu(); return true; } // the end-of-battle screen
+  for (const id of ['options', 'changelog', 'arcade', 'battles', 'campaign']) {
+    if (!$(id).classList.contains('hidden')) { $(id + '-back').click(); return true; }
+  }
+  if (!$('help').classList.contains('hidden')) { $('help').classList.add('hidden'); return true; }
+  return false;
+}
+if (Capacitor.isNativePlatform()) {
+  // In the app the WebView never sees history changes: Android's back key comes through the App
+  // plugin (registering the listener stops the default of closing the activity).
+  CapApp.addListener('backButton', () => { if (!goBack()) CapApp.exitApp(); });
+} else {
+  // One entry from the start, so back from a menu screen comes here rather than leaving the page.
+  if (!history.state || !history.state.inGame) history.pushState({ inGame: true }, '');
+  window.addEventListener('popstate', () => {
+    // Browser back: one history entry is kept while inside the game, so back never leaves it
+    // mid-battle; from the main menu it goes back out of the page as usual.
+    if (goBack()) history.pushState({ inGame: true }, '');
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); audio.sleep(); } });
 
 // ---------------------------------------------------------------- touch input
 // Any finger not on a button aims. The FIRE finger also aims as it drags.
@@ -594,10 +621,27 @@ function reloadTimer(id, left, period) {
 }
 
 // ---------------------------------------------------------------- loop
-let last = performance.now();
+// Battery: battles draw at most 60 frames a second (a 90 or 120 Hz screen would otherwise draw 2x
+// as many for nothing), the menus 30 and without the depth-of-field pass, and a screen where nothing
+// moves (paused, or the end-of-battle screen once the last look is over) is drawn once and left.
+// The screen stays on in a battle only (Android; the menus and pause let it sleep as usual).
+const ScreenNative = Capacitor.isNativePlatform() ? registerPlugin('Screen') : null;
+let screenOn = null;
+function keepScreenOn(on) { if (on === screenOn) return; screenOn = on; ScreenNative?.keepOn({ on }).catch(() => {}); }
+const PLAY_MS = 1000 / 60, MENU_MS = 1000 / 30;
+let last = performance.now(), lastDraw = 0;
 let menuT = 0;
+const shown = (id) => !$(id).classList.contains('hidden');
 function frame(now) {
   requestAnimationFrame(frame);
+  const still = running && (paused || (game.over && !game.deathCam.active && (shown('over') || shown('won'))));
+  if (still) { if (!stillDrawn) { game.render(); stillDrawn = true; keepScreenOn(false); } last = now; return; }
+  stillDrawn = false;
+  const gap = running ? PLAY_MS : MENU_MS;
+  if (now - lastDraw < gap - 3) return;
+  lastDraw = Math.max(lastDraw + gap, now - gap);
+  game.dof.enabled = dofWanted && running;
+  keepScreenOn(running && !game.over);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (running && !paused) {

@@ -4,6 +4,32 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.15
+Fixes from the code review (docs/REVIEW.md).
+- **The phone's back button works in the app:** in a battle it pauses (and resumes), on the
+  end-of-battle screen it goes to the menu, on an options, arcade or battles page it steps back,
+  and on the home page it closes the game. It used to close the app from anywhere.
+- **Battery:** battles draw at most 60 frames a second (90 and 120 Hz screens drew twice that
+  for nothing), the menus 30 and without depth of field; the pause screen and the end-of-battle
+  screen are drawn once and left still; the sound stops altogether while paused, in the menus and
+  in the background (and comes back after a phone call); the screen stays on during a battle
+  only.
+- **Memory:** the recordings take 125 MB once loaded instead of 312 MB. Most are kept in mono at
+  22 kHz (the sharp close sounds, gunfire, ricochets, casings, keep the full rate; the ambience
+  beds keep stereo) and the radio's clips at 16 kHz. They decode a few dozen at a time instead
+  of all at once.
+- **The won (or lost) screen no longer appears over the menu** or the next battle if you leave
+  in the seconds before it comes up.
+- **One recording that fails to load no longer silences its whole set;** the rest play and the
+  failure is logged.
+- **A radio call no longer carries over into a restarted battle.**
+- **The update notice** no longer covers OPTIONS and HOW TO PLAY: it has its own row under the
+  menu, or the top right corner on a short screen.
+- **Radio captions** sit on the left above the ammo count, clear of the AIR button and the gun.
+- **Builds:** CI fails without the signing-key secret instead of falling back to a key kept in
+  the Actions cache, and pull requests are built with a throwaway key and never published.
+  Capacitor 9.1 (CLI on Node 24) with the App plugin.
+
 ## 0.60.14
 - **Documentation:** the README's sound section is rewritten by kind (guns, explosions, bullets,
   the field, men, weather, the radio) with the short list of what's still synthesized; its intro

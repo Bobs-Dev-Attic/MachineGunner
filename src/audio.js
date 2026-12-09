@@ -54,6 +54,15 @@ const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge:
   vichy: { attack: 'cryFr', charge: 'cryFrCharge', retreat: 'cryFrRetreat' },
   italian: { attack: 'cryIt', charge: 'cryItCharge', retreat: 'cryItRetreat' } };
 
+// The ambience beds stay in stereo: they're the space around you, not a sound from one place.
+const STEREO = new Set(['battle', 'rainLoop', 'windLoop', 'streamLoop']);
+// The sharp, close sounds keep the full sample rate; the rest (voices, blasts, thunder, engines,
+// distant fire: nothing much above 11 kHz) are decoded at 22 kHz, half the memory.
+const CRISP = new Set(['mg', 'mgFoe', 'mgTail', 'rifle', 'whiz', 'ricochet', 'impact', 'reloadFast', 'reloadSlow', 'rainLoop',
+  'fx:casing_drop', 'fx:brick_hit', 'fx:sandbag_hit', 'fx:sniper_shot', 'fx:branch_snap', 'fx:water_hit', 'fx:flare_pop',
+  'fx:barrel_hiss', 'fx:shell_frag', 'fx:aa_fire']);
+const rateFor = (key) => (key.startsWith('vo:') ? 16000 : CRISP.has(key) ? 0 : 22050);
+
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; }
   /** Fetch and decode the recordings, each set as it arrives. */
@@ -77,11 +86,34 @@ export class Audio {
     }).catch(() => { /* no sheet: text calls only */ });
   }
   _loadSet(key, names) {
-    Promise.all(names.map((n) => fetch(`sfx/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
-      .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
-      .then((buf) => this._trim(buf))))
-      .then((bufs) => { this.samples[key] = bufs; })
-      .catch(() => { /* no recording: keep the synthesised sound */ });
+    // Each take on its own: one that fails to load is skipped (and logged), the rest still play.
+    Promise.allSettled(names.map((n) => this._decode(n, key)))
+      .then((rs) => {
+        const bufs = rs.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        const bad = rs.filter((r) => r.status === 'rejected');
+        if (bad.length) console.warn(`sfx ${key}: ${bad.length} of ${names.length} not loaded`, bad.map((r) => r.reason?.message || r.reason));
+        if (bufs.length) this.samples[key] = bufs; // none at all: keep the synthesised sound
+      });
+  }
+  /** Fetch and decode one recording, a few at a time (hundreds at once is a big spike of memory on
+   *  a phone), and shape it to keep it small: the radio's clips at 16 kHz (the set's narrow band
+   *  needs no more), most of the rest at 22 kHz (rateFor), and everything but the ambience beds
+   *  in mono (they're panned in the game). */
+  _decode(name, key) {
+    return new Promise((go) => { (this._q ||= []).push(go); this._next(); })
+      .then(() => fetch(`sfx/${name}.mp3`))
+      .then((r) => { if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); return r.arrayBuffer(); })
+      .then((b) => {
+        const rate = rateFor(key), ctxs = (this._decoders ||= {});
+        const ctx = rate ? (ctxs[rate] ||= new OfflineAudioContext(1, 1, rate)) : this.ctx;
+        return new Promise((res, rej) => ctx.decodeAudioData(b, res, rej));
+      })
+      .then((buf) => this._trim(buf, !STEREO.has(key)))
+      .finally(() => { this._busy--; this._next(); });
+  }
+  _next() {
+    this._busy ||= 0;
+    while (this._busy < 32 && this._q.length) { this._busy++; this._q.shift()(); }
   }
   /** A recorded effect from the effects cue sheet (`ev` is its event), at the sheet's volume
    *  times `v`. Null if it isn't loaded. */
@@ -135,14 +167,19 @@ export class Audio {
   }
   /** The recordings are MP3s, and an MP3 decoder may leave a few ms of silence at either end
    *  (the encoder's padding): cut it off, so shots start on time and the battle loop has no gap. */
-  _trim(buf) {
+  /** The silence trimmed off both ends, and the channels mixed down to one if `mono`. */
+  _trim(buf, mono = false) {
     const d = buf.getChannelData(0), n = d.length, max = Math.floor(buf.sampleRate * 0.08), q = 0.0008;
     let a = 0, b = n;
     while (a < max && a < n - 1 && Math.abs(d[a]) < q) a++;
     while (n - b < max && b > a + 1 && Math.abs(d[b - 1]) < q) b--;
-    if (a === 0 && b === n) return buf;
-    const out = this.ctx.createBuffer(buf.numberOfChannels, b - a, buf.sampleRate);
-    for (let c = 0; c < buf.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, b));
+    const chans = buf.numberOfChannels;
+    if (a === 0 && b === n && (chans === 1 || !mono)) return buf;
+    const out = this.ctx.createBuffer(mono ? 1 : chans, b - a, buf.sampleRate);
+    if (mono && chans > 1) {
+      const o = out.getChannelData(0);
+      for (let c = 0; c < chans; c++) { const src = buf.getChannelData(c); for (let i = a; i < b; i++) o[i - a] += src[i] / chans; }
+    } else for (let c = 0; c < out.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, b));
     return out;
   }
   /** Play a recording: a random take from the set, varied a little in pitch and level. */
@@ -177,10 +214,17 @@ export class Audio {
     m.cancelScheduledValues(t); m.setValueAtTime(m.value, t);
     m.setTargetAtTime(this.volume * d, t + delay, Math.max(0.02, secs / 3));
   }
+  /** Battery: with nothing to hear (paused, the menus, the app in the background) the audio thread stops. */
+  sleep() { this.awake = false; if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+  wake() { this.awake = true; if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
   init() {
-    if (this.ctx) { this.ctx.resume(); return; }
+    if (this.ctx) { this.wake(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
+    this.awake = true;
+    // A phone call or another app can take the audio away; it comes back with the game, unless asleep.
+    this.ctx.onstatechange = () => { if (this.awake && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.awake) this.wake(); });
     this.master = this.ctx.createGain();
     this.master.gain.value = this.volume * this.duck;
     const comp = this.ctx.createDynamicsCompressor();

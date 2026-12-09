@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - uses: actions/setup-java@v4
@@ -32,46 +32,29 @@ jobs:
 
       # ubuntu-latest ships with the Android SDK preinstalled (ANDROID_HOME).
 
-      # Updates only install over an existing copy if every build carries the same signature.
-      # Preferred: a keystore in the ANDROID_DEBUG_KEYSTORE_B64 secret (see README). Otherwise one
-      # key is generated once and kept in the Actions cache.
+      # Updates only install over an existing copy if every build carries the same signature, so
+      # every build that can reach players is signed with the key in the ANDROID_DEBUG_KEYSTORE_B64
+      # secret (see README), and fails without it. Pull requests don't get the secret: they're
+      # built with a throwaway key, to check that they build, and nothing of theirs is uploaded.
       - name: Restore signing key from secret
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           mkdir -p ~/.android
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore; echo "KEY_FROM_SECRET=1" >> $GITHUB_ENV; fi
-
-      # Restore and save the key in separate steps so a new key is saved right away,
-      # not in a post-job step that is skipped when a later step fails.
-      - name: Restore cached signing key
-        if: env.KEY_FROM_SECRET != '1'
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-signing-key-v1
-
-      - name: Create signing key if missing
-        id: newkey
-        run: |
-          if [ ! -f ~/.android/debug.keystore ]; then
-            echo "::warning::No signing key found: generating a new one. Installed copies signed with another key cannot update to this build; set the ANDROID_DEBUG_KEYSTORE_B64 secret (see README)."
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
             keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
-              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            echo "created=1" >> $GITHUB_OUTPUT
+              -keypass android -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Pull request build,O=Android,C=US"
+          else
+            echo "::error::The ANDROID_DEBUG_KEYSTORE_B64 secret is not set: a build signed with any other key could not update installed copies (see README)."
+            exit 1
           fi
           FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
           echo "Signing key SHA-256: $FP"
           echo "SIGNING_FP=$FP" >> $GITHUB_ENV
           # Gradle signs with this file (android/app/build.gradle reads MG_KEYSTORE).
           echo "MG_KEYSTORE=$HOME/.android/debug.keystore" >> $GITHUB_ENV
-
-      - name: Save new signing key to cache
-        if: steps.newkey.outputs.created == '1' && env.KEY_FROM_SECRET != '1'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-signing-key-v1
 
       - name: Read game version
         env:
@@ -113,6 +96,7 @@ jobs:
           [ "$GOT" = "$WANT" ]
 
       - name: Upload APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: machine-gunner-debug-apk

@@ -21,6 +21,15 @@ Measured during the review:
 
 ---
 
+## Status
+
+Fixed in **v0.60.15**: P0-2, P0-3 (memory 312 → 125 MB; decodes capped at 32 at a time; the
+`onRenderProcessGone` handler is not done: it needs a custom WebView client in place of
+Capacitor's), P0-4, P0-5 (and P2-UX-5), P3-1, P3-2, P3-3, P2-UX-1, P2-UX-2 (no caption history
+or size option yet). P0-1 waits on the owner's decision.
+
+---
+
 ## P0 — Do first (legal exposure, security, crashes, battery)
 
 | ID | Item | Angle | Size | Where |
