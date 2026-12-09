@@ -2649,6 +2649,240 @@
    "loop": false,
    "repeat": "once per flare",
    "note": "Cut from FlarePops takes"
+  },
+  {
+   "file": "foot_step_1.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_2.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_3.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_4.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_5.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_6.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_7.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "foot_step_8.mp3",
+   "event": "foot_step",
+   "play_when": "An attacker's footfall, running or creeping within 20 m of the player",
+   "volume": 0.7,
+   "loop": false,
+   "repeat": "each step, no more than one every 0.07 s",
+   "note": "Cut from ManMarching takes"
+  },
+  {
+   "file": "shovel_dig_1.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_2.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_3.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_4.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_5.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_6.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_7.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_8.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_9.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_10.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_11.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_12.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_13.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_14.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_15.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_16.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_17.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
+  },
+  {
+   "file": "shovel_dig_18.mp3",
+   "event": "shovel_dig",
+   "play_when": "A spade biting into earth as a team digs in or fills sandbags",
+   "volume": 0.8,
+   "loop": false,
+   "repeat": "one stroke after another while digging",
+   "note": "Cut from Shoveling takes"
   }
  ]
 }

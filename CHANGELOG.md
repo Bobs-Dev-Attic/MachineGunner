@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.8
+- **Footsteps** (8 takes): you hear attackers' feet as they run or creep in within 20 m of
+  your gun, a step each half stride, softer creeping, and no more than one every 0.07 s
+  however many are coming.
+- **Digging is recorded** (18 takes): a team digging in or filling sandbags, one spade stroke
+  after another, in place of the synthesized scrape.
+
 ## 0.60.7
 - **Branches snap, recorded** (18 takes): shot off a tree, or broken by a glider coming down
   into one, in place of the synthesized crack.

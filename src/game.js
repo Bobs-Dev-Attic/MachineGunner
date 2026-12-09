@@ -2156,7 +2156,13 @@ export class Game {
     if (dist < (storming ? 1 : 3) && moveSpeed > 0 && !heading) e.vel.set(0, 0, 0);
     e.pos.addScaledVector(e.vel, dt);
     e.pos.y = heightAt(e.pos.x, e.pos.z);
+    const ph0 = e.phase;
     if (pose === 'run' || pose === 'jump' || pose === 'creep') e.phase += dt * moveSpeed * 2.4 / pe.size * (pe.cadence || 1) * (pose === 'creep' ? 1.5 : 1) * (limp < 1 ? 1.4 : 1);
+    // A footfall each half stride, heard close in.
+    if (pose !== 'jump' && !this.over && Math.floor(e.phase / Math.PI) !== Math.floor(ph0 / Math.PI)) {
+      const fd = e.pos.distanceTo(this.playerPos);
+      if (fd < 20) this.audio.footstep(fd, this.panOf(e.pos), pose === 'creep');
+    }
     const jumpY = e.jumpT > 0 ? Math.sin(Math.PI * (1 - e.jumpT / JUMP_TIME)) * (0.5 + pe.agility * 0.35) : 0;
     if (e.jumpT > 0) e.vel.y = Math.cos(Math.PI * (1 - e.jumpT / JUMP_TIME)) * 3.7;
 

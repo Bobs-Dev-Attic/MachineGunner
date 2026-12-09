@@ -892,9 +892,22 @@ export class Audio {
     this._noise(0.06, { freq: 2300 + Math.random() * 500, gain: v * 0.55, decay: 0.05, pan, delay });
     this._noise(0.13, { freq: 420, gain: v * 0.9, decay: 0.11, pan, delay });
   }
+  /** A footfall `dist` m off (recorded; nothing if not loaded): quieter creeping (`soft`), and
+   *  no more than one every 0.07 s however many men are running in. */
+  footstep(dist, pan, soft = false) {
+    if (dist > 20 || !this.ctx || this.ctx.currentTime < (this.stepAt || 0)) return;
+    const v = Math.pow(1 - dist / 20, 1.5) * (soft ? 0.45 : 0.9);
+    if (this.fxPlay('foot_step', v, pan, dist, 0.9 + Math.random() * 0.2)) this.stepAt = this.ctx.currentTime + 0.07;
+  }
   /** Spade biting into earth: filling sandbags. */
   dig(dist, pan) {
     const v = Math.max(0.03, 0.3 - dist / 120);
+    // The recorded spade stroke, one finishing before the next begins.
+    if (this.hasFx('shovel_dig')) {
+      if (!this.ctx || this.ctx.currentTime < (this.digEnd || 0)) return;
+      const src = this.fxPlay('shovel_dig', Math.min(1, v * 3), pan, dist, 0.92 + Math.random() * 0.16);
+      if (src) { this.digEnd = this.ctx.currentTime + src.buffer.duration * 0.85; return; }
+    }
     this._noise(0.16, { freq: 900, type: 'bandpass', q: 1.5, gain: v, attack: 0.02, decay: 0.14, pan, delay: dist / 340 });
   }
   /** A whole tree coming down, recorded: the trunk going, then the crash 0.85 s in, as the

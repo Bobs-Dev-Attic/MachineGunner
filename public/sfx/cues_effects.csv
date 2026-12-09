@@ -293,3 +293,29 @@ flare_pop_11.mp3,flare_pop,The player fires a flare,0.9,False,once per flare,Cut
 flare_pop_12.mp3,flare_pop,The player fires a flare,0.9,False,once per flare,Cut from FlarePops takes
 flare_pop_13.mp3,flare_pop,The player fires a flare,0.9,False,once per flare,Cut from FlarePops takes
 flare_pop_14.mp3,flare_pop,The player fires a flare,0.9,False,once per flare,Cut from FlarePops takes
+foot_step_1.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_2.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_3.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_4.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_5.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_6.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_7.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+foot_step_8.mp3,foot_step,"An attacker's footfall, running or creeping within 20 m of the player",0.7,False,"each step, no more than one every 0.07 s",Cut from ManMarching takes
+shovel_dig_1.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_2.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_3.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_4.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_5.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_6.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_7.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_8.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_9.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_10.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_11.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_12.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_13.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_14.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_15.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_16.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_17.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
+shovel_dig_18.mp3,shovel_dig,A spade biting into earth as a team digs in or fills sandbags,0.8,False,one stroke after another while digging,Cut from Shoveling takes
