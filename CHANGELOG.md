@@ -4,6 +4,20 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.17
+Performance on phones (docs/REVIEW.md, P2).
+- **Battery saver** (Options): 30 frames a second in battle, a lower resolution and no blur
+  passes.
+- **Automatic detail:** while a battle can't keep up its frame rate for a few seconds, the
+  picture steps down: motion blur off, then depth of field off, then a lower resolution. It can
+  be turned off in Options.
+- **Lighter defaults on phones and tablets:** a 1.25x resolution (was 1.5x), and motion blur
+  off for new players.
+- **After the phone takes the graphics away** (the game in the background on a phone short of
+  memory), the battle pauses and the picture comes back, instead of staying black.
+- **A loading screen** shows at once while the game starts, and three.js loads as a separate
+  file a browser can keep cached between updates.
+
 ## 0.60.16
 Getting ready for Google Play (docs/REVIEW.md, P1).
 - **A warning at the first launch:** flashing lights (a photosensitivity warning) and realistic

@@ -166,6 +166,19 @@ $('minimap').addEventListener('pointerdown', (e) => {
 });
 
 let dofWanted = true, stillDrawn = false; // (the loop below)
+// Auto quality: while a battle runs slower than ~70% of its frame rate for a few seconds, the
+// picture steps down: no motion blur, then no depth of field, then 80% and 65% resolution.
+// It never steps back up during the session (the device won't get faster).
+const PERF_RES = [1, 1, 1, 0.8, 0.65];
+let perfStep = 0, perfT = 0, perfN = 0, perfSum = 0;
+function perfSample(ms) {
+  if (!settings.autoQuality || perfStep >= PERF_RES.length - 1) return;
+  perfSum += ms; perfN++; perfT += ms;
+  if (perfT < 3000) return;
+  const avg = perfSum / perfN;
+  perfT = perfSum = perfN = 0;
+  if (avg > playMs / 0.7) { perfStep++; applyOptions(); }
+}
 function resize() {
   stillDrawn = false;
   const w = window.innerWidth, h = window.innerHeight;
@@ -174,6 +187,12 @@ function resize() {
   minimap.resize();
 }
 window.addEventListener('resize', resize);
+// Android can take the GPU away from an app in the background (low memory). The battle pauses;
+// when the context comes back three.js re-uploads everything as it's next drawn, and the
+// post-processing targets are rebuilt at the screen's size.
+let glLost = false;
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; pause(true); });
+canvas.addEventListener('webglcontextrestored', () => { glLost = false; game.dof.w = game.dof.h = 0; resize(); });
 resize();
 
 // ---------------------------------------------------------------- state
@@ -281,8 +300,10 @@ function applyOptions() {
   audio.setVolume(settings.volume);
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
-  dofWanted = settings.dof && settings.quality !== 'low';
-  game.dof.motionEnabled = settings.motionBlur && settings.quality !== 'low';
+  const saver = settings.batterySaver;
+  dofWanted = settings.dof && settings.quality !== 'low' && !saver && perfStep < 2;
+  game.dof.motionEnabled = settings.motionBlur && settings.quality !== 'low' && !saver && perfStep < 1;
+  playMs = 1000 / (saver ? 30 : 60);
   game.dof.shimmerEnabled = settings.quality !== 'low';
   // The other nests' flash lights cost a little on every surface: High quality only.
   for (const l of game.nestLights) l.visible = settings.quality !== 'low';
@@ -290,7 +311,9 @@ function applyOptions() {
   for (const l of game.booms.lights) l.visible = settings.quality !== 'low';
   game.houseFires.lights[1].l.visible = settings.quality !== 'low';
   $('minimap').classList.toggle('off', !settings.minimap);
-  const pr = settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2);
+  const pr = (settings.quality === 'low' ? Math.min(window.devicePixelRatio, 1) * 0.75
+    : saver ? Math.min(window.devicePixelRatio, 1)
+    : Math.min(window.devicePixelRatio, isTouch ? 1.25 : 2)) * PERF_RES[perfStep];
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
   $('sens').value = settings.sens; $('invert').checked = settings.invert;
   const m = MAPS[settings.map] ? MAPS[settings.map].name : '';
@@ -299,7 +322,7 @@ function applyOptions() {
 function syncOptionsForm() {
   $('o-map').value = settings.map; $('o-weather').value = settings.weather; $('o-tod').value = settings.tod; $('o-fog').value = settings.fog;
   $('o-arty').value = String(settings.artyReload ?? 60); $('o-air').value = String(settings.airReload ?? 120); $('o-flare').value = String(settings.flareReload ?? 40); $('o-dogs').checked = settings.dogs; $('o-squad').checked = settings.squad; $('o-sens').value = settings.sens; $('o-invert').checked = settings.invert; $('o-volume').value = settings.volume;
-  $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-dof').checked = settings.dof; $('o-mblur').checked = settings.motionBlur; $('o-minimap').checked = settings.minimap;
+  $('o-quality').value = settings.quality; $('o-clouds').checked = settings.clouds; $('o-glare').checked = settings.glare; $('o-dof').checked = settings.dof; $('o-mblur').checked = settings.motionBlur; $('o-minimap').checked = settings.minimap; $('o-saver').checked = settings.batterySaver; $('o-autoq').checked = settings.autoQuality;
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
 }
 /** Show the chosen battlefield and conditions behind the menu. */
@@ -316,7 +339,7 @@ function setOpt(key, value) {
 }
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');
-bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked');
+bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked'); bind('o-saver', 'batterySaver', 'checked'); bind('o-autoq', 'autoQuality', 'checked');
 bind('o-arty', 'artyReload', 'value', Number); bind('o-air', 'airReload', 'value', Number); bind('o-flare', 'flareReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => {
@@ -640,21 +663,24 @@ function reloadTimer(id, left, period) {
 const ScreenNative = Capacitor.isNativePlatform() ? registerPlugin('Screen') : null;
 let screenOn = null;
 function keepScreenOn(on) { if (on === screenOn) return; screenOn = on; ScreenNative?.keepOn({ on }).catch(() => {}); }
-const PLAY_MS = 1000 / 60, MENU_MS = 1000 / 30;
+const MENU_MS = 1000 / 30;
+let playMs = 1000 / 60;
 let last = performance.now(), lastDraw = 0;
 let menuT = 0;
 const shown = (id) => !$(id).classList.contains('hidden');
 function frame(now) {
   requestAnimationFrame(frame);
+  if (glLost) return;
   const still = running && (paused || (game.over && !game.deathCam.active && (shown('over') || shown('won'))));
   if (still) { if (!stillDrawn) { game.render(); stillDrawn = true; keepScreenOn(false); } last = now; return; }
   stillDrawn = false;
-  const gap = running ? PLAY_MS : MENU_MS;
+  const gap = running ? playMs : MENU_MS;
   if (now - lastDraw < gap - 3) return;
   lastDraw = Math.max(lastDraw + gap, now - gap);
   game.dof.enabled = dofWanted && running;
   keepScreenOn(running && !game.over);
   const dt = Math.min(0.05, (now - last) / 1000);
+  if (running && !paused && !game.over && now - last < 500) perfSample(now - last);
   last = now;
   if (running && !paused) {
     game.update(dt);
@@ -682,5 +708,7 @@ requestAnimationFrame(frame);
 
 // Exposed for automated smoke tests.
 window.__game = game;
+// The page is ready: the loading cover goes (after the first frame, so the menu is behind it).
+requestAnimationFrame(() => requestAnimationFrame(() => $('loading')?.remove()));
 import { heightAt } from './terrain.js';
 window.__heightAt = heightAt;

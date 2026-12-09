@@ -1,6 +1,8 @@
 // Player options, saved on the device. Older single-key settings are carried over once.
 
 const KEY = 'mg_opts';
+// Phones and tablets start without motion blur (its 10-tap blur is the costliest pass).
+const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export const DEFAULTS = {
   // Endless and arcade battles
@@ -11,7 +13,10 @@ export const DEFAULTS = {
   // Controls and sound
   sens: 1, invert: false, volume: 1,
   // Graphics
-  quality: 'high', clouds: true, glare: true, minimap: true, dof: true, motionBlur: true,
+  quality: 'high', clouds: true, glare: true, minimap: true, dof: true, motionBlur: !touch,
+  // Battery saver: 30 frames a second in battle, no blur passes, a lower resolution.
+  // Auto quality: steps the picture down while the game can't keep up (see main.js).
+  batterySaver: false, autoQuality: true,
 };
 
 export function loadOptions() {

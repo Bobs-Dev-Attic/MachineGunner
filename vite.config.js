@@ -11,5 +11,13 @@ export default defineConfig({
     // Version from package.json (see CHANGELOG.md).
     __VERSION__: JSON.stringify(pkg.version),
   },
-  build: { outDir: 'dist', chunkSizeWarningLimit: 1500 },
+  build: {
+    outDir: 'dist',
+    chunkSizeWarningLimit: 1500,
+    // three.js and the physics engine in a chunk of their own: they change only on an upgrade, so
+    // the browser keeps them cached while the game's own code changes from build to build.
+    rolldownOptions: {
+      output: { advancedChunks: { groups: [{ name: 'vendor', test: /node_modules[\\/](three|cannon-es)[\\/]/ }] } },
+    },
+  },
 });

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
+  <!-- Shown at once, before the game's code has loaded; main.js removes it. -->
+  <div id="loading" style="position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#1b1a16;color:#e8d7a8;font:bold 22px/1.2 monospace;letter-spacing:6px">MACHINE GUNNER<span style="font-size:12px;letter-spacing:4px;color:#9a8f72">LOADING…</span></div>
   <canvas id="game"></canvas>
   <div id="glare"></div>
 
@@ -141,6 +143,8 @@
         <label class="chk"><input type="checkbox" id="o-dof" /> Depth of field (distance blur)</label>
         <label class="chk"><input type="checkbox" id="o-mblur" /> Motion blur (fast turns)</label>
         <label class="chk"><input type="checkbox" id="o-minimap" /> Mini map</label>
+        <label class="chk"><input type="checkbox" id="o-saver" /> Battery saver (30 fps, lower resolution, no blur)</label>
+        <label class="chk"><input type="checkbox" id="o-autoq" /> Lower the detail automatically when the game slows down</label>
       </section>
     </div>
     <button id="licenses-btn" class="ghost small-btn">OPEN-SOURCE LICENCES</button>

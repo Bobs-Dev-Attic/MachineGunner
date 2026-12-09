@@ -425,7 +425,7 @@ a few are synthesized.
   page it closes the app.
 - **First launch**: a photosensitivity and violence warning, shown once (and a line in How to play).
 - **Options** page: battle settings (map, weather, time of day, fog, attack dogs), the arcade
-  toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur).
+  toggles, aim sensitivity, invert, volume, and graphics (quality, clouds, sun glare, depth of field, motion blur, battery saver: 30 fps, lower resolution and no blur, and automatic detail: the picture steps down while a battle runs slow).
 - **Depth of field**: the near field stays sharp and the far distance (hills, tree lines,
   smoke, clouds) goes soft. Through the sights the focus moves out to where you aim. It can
   be switched off on the Options page and is off at Low quality.

@@ -41,6 +41,11 @@ do), P1-7 (Capacitor pinned at 9.1.x). P1-5 researched, see docs/STORE.md: **the
 licence excludes the US, EU, UK and South Korea, outputs included**: an owner decision before a
 release there.
 
+Fixed in **v0.60.17**: P2-P3 (motion blur off by default on touch, 1.25x pixel ratio, battery
+saver, auto quality; the half-float targets stay, since they hold the scene before tone
+mapping), P2-P7 (tested with `WEBGL_lose_context`), P2-P8 (vendor chunk, a static loading
+screen).
+
 ---
 
 ## P0 — Do first (legal exposure, security, crashes, battery)
