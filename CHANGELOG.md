@@ -4,9 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.3
+- **Flak bursts are recorded** (13 takes): the shells bursting over the enemy side and around
+  the bomber formations, dulled by height and distance, in place of the tank-gun recording.
+
 ## 0.60.2
 - **Tank guns use our own recordings** in place of the BBC's cannon (5 takes): tanks, our
-  battery, the enemy's distant guns and the flak bursts overhead. No BBC sound is left in the game.
+  battery and the enemy's distant guns (and flak bursts, until 0.60.3). No BBC sound is left in the game.
 
 ## 0.60.1
 - **Rifles use our own recording** in place of the BBC's: the crack of the sniper-rifle takes,
