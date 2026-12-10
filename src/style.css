@@ -303,6 +303,40 @@ input[type=range] { touch-action: pan-y; } /* a swipe up or down scrolls, see ma
 /* The last look at the battle: letterbox bars, a dip to black between shots, and the overrun
    screen pushed to the edges so the carnage shows through. */
 #cine { position: fixed; inset: 0; pointer-events: none; }
+/* The battle intro (src/intro.js): letterbox, title, the history a sentence at a time, the orders. */
+#intro { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+#intro.paused { display: none; }
+#intro .black { position: absolute; inset: 0; background: #000; opacity: 1; }
+#intro .lb { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 1.4s ease; }
+#intro .lb.top { top: 0; } #intro .lb.bot { bottom: 0; }
+#intro.on .lb { height: 10vh; }
+#intro .shade { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease;
+  background: linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 32%, rgba(0,0,0,0) 58%); }
+#intro.title .shade, #intro.brief .shade { opacity: 1; }
+#intro .card { position: absolute; left: calc(max(5vw, env(safe-area-inset-left)) + 6px); bottom: calc(10vh + 2.6vh);
+  width: min(64ch, 74vw); text-shadow: 0 2px 6px rgba(0,0,0,.85); }
+#intro .head { opacity: 0; transform: translateY(8px); transition: opacity 1.4s ease, transform 1.8s ease; }
+#intro.title .head { opacity: 1; transform: none; }
+#intro.story .head { opacity: .8; }
+#intro .kicker { font-size: clamp(10px, 1.5vw, 13px); letter-spacing: 6px; color: #c9b98a; }
+#intro h2 { margin: 4px 0 2px; font-size: clamp(24px, 4.6vw, 52px); letter-spacing: 4px; color: #f0e2b8; line-height: 1.05;
+  transition: font-size 1.6s ease; }
+#intro.story h2, #intro.brief.told h2 { font-size: clamp(16px, 2.4vw, 28px); }
+#intro .place { font-size: clamp(11px, 1.7vw, 16px); letter-spacing: 2px; color: #d8cba6; }
+#intro .hist, #intro .orders { margin: 10px 0 0; font-size: clamp(12px, 1.75vw, 18px); line-height: 1.5; color: #efe6cf; }
+#intro .hist { display: none; } #intro.story .hist { display: block; }
+#intro .hist span { opacity: 0; transition: opacity 1.6s ease; } #intro .hist span.in { opacity: 1; }
+#intro .orders { opacity: 0; transition: opacity 1.2s ease; max-height: 0; }
+#intro.brief .orders { opacity: 1; max-height: none; }
+#intro.brief .head { opacity: .8; }
+#intro .orders b { display: block; font-size: clamp(10px, 1.4vw, 13px); letter-spacing: 5px; color: #e8c25a; margin-bottom: 2px; }
+#intro .none { display: none; }
+#intro .skip { position: absolute; right: calc(max(3vw, env(safe-area-inset-right)) + 6px); top: calc(10vh + 10px);
+  font-size: clamp(12px, 1.5vw, 15px); letter-spacing: 3px; color: rgba(239,230,207,.7); text-shadow: 0 1px 3px #000; opacity: 0; transition: opacity 1s ease 2s; }
+#intro.on .skip { opacity: 1; }
+#intro.out .card, #intro.out .skip, #intro.out .shade { opacity: 0 !important; transition: opacity .6s ease; }
+#intro.out .lb { height: 0; transition: height 1s ease; }
+@media (max-height: 480px) { #intro .hist, #intro .orders { font-size: 12px; line-height: 1.4; } #intro.on .lb { height: 8vh; } #intro .card { bottom: calc(8vh + 8px); } }
 #cine .lb { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 1.6s ease; }
 #cine .lb.top { top: 0; } #cine .lb.bot { bottom: 0; }
 #cine.on .lb { height: 9vh; }

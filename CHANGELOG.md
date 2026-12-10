@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.28
+- **Every battle now opens with a short film.** After you pick a battlefield, the camera flies
+  in high over the field, sweeps down along the enemy's side and round behind our line, and
+  settles in behind your gun, where the battle begins. On a historical mission a few lines tell
+  you what happened there and why it mattered (all 62 missions have one), then your orders; an
+  endless battle shows the field and its weather.
+- Tap, click or press a key to skip it: the camera dips to black and lands at the gun. Pausing
+  works as usual. Trying again or restarting goes straight into the fight.
+- Don't want it? Turn off **Battle intro** in Options (COMFORT).
+
 ## 0.60.27
 - **Scrolling Options no longer moves the sliders.** On a phone, a swipe up or down that
   started on a slider dragged it to where your finger landed, so scrolling past the sound

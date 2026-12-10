@@ -151,6 +151,7 @@
         <label class="chk"><input type="checkbox" id="o-gore" /> Blood and wounds</label>
         <label class="chk"><input type="checkbox" id="o-cb" /> Colour-blind friendly colours</label>
         <label class="chk"><input type="checkbox" id="o-stars" /> Red stars on Soviet caps and helmets</label>
+        <label class="chk"><input type="checkbox" id="o-intro" /> Battle intro: the history of the place and a fly-over</label>
         <label>Radio captions <select id="o-caption"><option value="0">Off</option><option value="0.85">Small</option><option value="1">Normal</option><option value="1.25">Large</option><option value="1.5">Largest</option></select></label>
       </section>
       <section>
@@ -254,6 +255,15 @@
     <p class="brief">Pause any time: the II button, P or Esc, or your phone's back button.</p>
   </div>
 
+  <div id="intro" class="hidden">
+    <div class="black"></div><div class="lb top"></div><div class="lb bot"></div><div class="shade"></div>
+    <div class="card">
+      <div class="head"><div class="kicker"></div><h2></h2><div class="place"></div></div>
+      <p class="hist"></p>
+      <p class="orders"><b></b><span></span></p>
+    </div>
+    <div class="skip">TAP TO SKIP</div>
+  </div>
   <div id="cine" class="hidden"><div class="lb top"></div><div class="lb bot"></div><div class="dip"></div></div>
   <div id="over" class="screen hidden">
     <h1>POSITION OVERRUN</h1>

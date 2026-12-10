@@ -24,6 +24,7 @@ import { Searchlights } from './searchlights.js';
 import { HouseFires } from './housefire.js';
 import { EnemyArtillery } from './enemyarty.js';
 import { DeathCam } from './deathcam.js';
+import { BattleIntro } from './intro.js';
 import { Cover } from './cover.js';
 import { Paradrops } from './paras.js';
 import { Gliders } from './gliders.js';
@@ -166,6 +167,7 @@ export class Game {
     // The enemy's guns, shelling our line from the second wave on.
     this.enemyArty = new EnemyArtillery(this);
     this.deathCam = new DeathCam(this);
+    this.intro = new BattleIntro(this);
     this.cover = new Cover(this);
     this.paras = new Paradrops(this);
     this.gliders = new Gliders(this);
@@ -302,7 +304,7 @@ export class Game {
 
   reset() {
     if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
-    this.deathCam.stop(); this.audio.fadeTo(1, 0.4);
+    this.deathCam.stop(); if (this.intro.active) this.intro.finish(); this.audio.fadeTo(1, 0.4);
     this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
     for (const sys of this.systems) sys.reset?.();
     for (const d of this.dogs || []) d.dispose();
@@ -1374,7 +1376,7 @@ export class Game {
     g.group.position.y -= sw * 0.35; g.group.rotation.x -= sw * 0.6;
     g.group.rotation.z += rl * 0.35; g.group.position.y -= rl * 0.08;
     // Camera takes a little of the kick.
-    if (!this.deathCam.active) this.camera.rotation.x = r.x * 0.012;
+    if (!this.cinema) this.camera.rotation.x = r.x * 0.012;
 
     // Belt: slides toward the feed after each shot, swings with gun movement.
     this.beltFeed = Math.max(0, this.beltFeed - dt * FIRE_RATE * 1.8);
@@ -1416,12 +1418,12 @@ export class Game {
     this.zoomT += ((this.zoom ? 1 : 0) - this.zoomT) * Math.min(1, dt * 10);
     this.fovPunch = Math.max(0, this.fovPunch - dt * 2.5);
     const fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT) + this.fovPunch * 7;
-    if (!this.deathCam.active && Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (!this.cinema && Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     this.yawObj.rotation.y = this.station.facing + this.yaw;
     this.pitchObj.rotation.x = this.pitch - (this.switchT > 0 ? Math.sin((1 - this.switchT / SWITCH_TIME) * Math.PI) * 0.25 : 0);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     const s = this.shake * 0.03 * (this.opts.shake ?? 1);
-    if (!this.deathCam.active) this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
+    if (!this.cinema) this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
 
     // Battlefield: wind veers slowly, fires burn, smoke screens, horizon flashes.
     // The wind holds to the battle's heading (weather.js), wandering a little either side of it.
@@ -1586,6 +1588,21 @@ export class Game {
     this.hud.update(this);
   }
 
+  /** A camera of its own is flying (the intro or the last look at the battle): the gun's
+   *  recoil, shake and zoom leave it alone. */
+  get cinema() { return !!(this.deathCam?.active || this.intro?.active); }
+
+  /** The battlefield without the battle, for the intro's fly-over: time, wind, weather and
+   *  sky, smoke from the wrecks and fires, the war in the distance. Nobody moves or attacks. */
+  idle(dt) {
+    this.time += dt;
+    this.updateFires(dt);
+    for (const s of [this.houseFires, this.skyWar, this.farBattle, this.litter]) s.update(dt);
+    this.particles.update(dt);
+    this.env.update(this.time, this.weather.windStrength);
+    this.weather.update(dt);
+  }
+
   /** Men and dogs on the field keep out of vehicles and their wrecks: anyone in a moving
    *  vehicle's way steps aside, anyone inside a hull is put out at its nearest side (with his
    *  own width), and a corpse lying in a vehicle's path is woken so its hull shoves it. */
@@ -1640,7 +1657,7 @@ export class Game {
     // The field of view is vertical: on a tall screen (a tablet held upright, a split-screen
     // window) it widens so about 70° of the field stays in view across.
     const a = w / h;
-    this.baseFov = a < 1 ? Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35)) / a))) : a < 1.4 ? 78 : 68; if (this.deathCam && this.deathCam.active) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
+    this.baseFov = a < 1 ? Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(35)) / a))) : a < 1.4 ? 78 : 68; if (this.cinema) { this.camera.updateProjectionMatrix(); return; } this.camera.fov = THREE.MathUtils.lerp(this.baseFov, 32, this.zoomT || 0); this.camera.updateProjectionMatrix(); }
 }
 
 // Game's methods kept in files of their own: enemy AI, the waves, and the artillery. They run

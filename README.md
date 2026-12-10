@@ -324,6 +324,11 @@ a few are synthesized.
   that goes off wrecks part of the objective (on the minimap, a green square becomes a red
   cross); lose all of it and the mission is lost. Blown guns of our own battery stop firing. In
   a pass there's nothing to blow: lose it if six men get through behind you and away.
+- **Battle intro**: picking a battlefield starts a short letterboxed film. The camera flies in
+  high over the field, sweeps down along the enemy's side and round behind our line, and settles
+  behind your gun as the battle begins. A historical mission tells you in a few lines what
+  happened there and why it mattered, then gives your orders. Tap or press a key to skip it.
+  Trying again or restarting skips it, and Options can turn it off.
 - **Historical** campaigns: the HISTORICAL button on the home page lists twelve battles,
   each a campaign of missions unlocked in turn, with dated orders for every wave and an
   epilogue. Your side's kit, helmets and names follow the army that fought there (American,
@@ -431,7 +436,7 @@ a few are synthesized.
   COMFORT, screen shake, reduce flashing (dimmer blasts, muzzle flashes and lightning),
   blood and wounds, colour-blind friendly colours (blue and orange for green and red),
   red stars on Soviet caps and helmets (off by default for Lithuanian, Latvian and Ukrainian
-  language or region settings) and radio captions (off, small, normal, large or largest). DONE stays on screen. The pause screen has volume and an OPTIONS
+  language or region settings) and radio captions (off, small, normal, large or largest), and the battle intro (the fly-over and history before a battle). DONE stays on screen. The pause screen has volume and an OPTIONS
   button too; in a campaign mission RESTART and QUIT ask for a second tap.
 - **Controls**: the buttons sit in an arc round FIRE in the bottom corner, below the horizon.
   FLARE keeps its place by day, greyed out.
@@ -699,6 +704,8 @@ also deletes saved progress.
 | `src/paras.js` | Paratroopers: the transports, the drop, canopies, steering down and landing |
 | `src/airsupport.js` | Our fighters called in to strafe: the dive, the gun runs and what they hit |
 | `art/icon.svg`, `scripts/make-icons.cjs` | The app icon (source drawing) and the script that renders the Android icons, splash screens and web icon from it |
+| `src/intro.js` | The battle intro: the fly-over from high above the field down to the gun, the letterbox and the title, history and orders |
+| `src/history.js` | A short history of each mission's battle, shown in the intro |
 | `src/deathcam.js` | The camera when the position is overrun: the pull-out and the looping shots of the battlefield |
 | `src/housefire.js` | Buildings set alight by shellfire: flames, embers, smoke and their light at night |
 | `src/searchlights.js` | The searchlights on the flanks: sweeping, catching men, beams in the haze |

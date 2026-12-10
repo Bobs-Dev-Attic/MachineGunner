@@ -15,6 +15,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Hints } from './hints.js';
 import { INSIGNIA } from './soldier.js';
+import { HISTORY } from './history.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -235,6 +236,7 @@ function bestText() {
 $('best').textContent = bestText();
 
 function aimBy(dxPx, dyPx, scale) {
+  if (game.intro.active) return; // the gun waits for the fly-over to land
   const k = scale * settings.sens;
   game.aim(dxPx * k, dyPx * k * (settings.invert ? -1 : 1));
 }
@@ -244,7 +246,9 @@ let lastArcade = false;
 function battleOpts(arcade) {
   return { map: settings.map, weather: settings.weather, tod: settings.tod, fog: settings.fog, arcade };
 }
-function start(missionIdx = lastMission, arcade = lastArcade) {
+/** Into a battle. `intro`: it was just picked (not a restart), so it opens with its history and
+ *  the fly-over, if that's on in Options. */
+function start(missionIdx = lastMission, arcade = lastArcade, intro = false) {
   clearTimeout(endTimer); clearTimeout(sleepT);
   audio.init();
   lastMission = missionIdx; lastArcade = arcade;
@@ -261,6 +265,26 @@ function start(missionIdx = lastMission, arcade = lastArcade) {
   if (!history.state || !history.state.inGame) history.pushState({ inGame: true }, '');
   if (!isTouch) canvas.requestPointerLock?.();
   enterFullscreen();
+  if (intro && settings.intro !== false) {
+    $('hud').classList.add('hidden');
+    $('intro').querySelector('.skip').textContent = isTouch ? 'TAP TO SKIP' : 'CLICK OR PRESS A KEY TO SKIP';
+    game.intro.start(introInfo());
+  }
+}
+/** What the intro says: the campaign, the battle, its place and date, its history, your orders. */
+function introInfo() {
+  if (game.mode === 'campaign') {
+    const m = game.mission, camp = CAMPAIGNS[m.camp || 'main'];
+    return { kicker: camp.title + (lastArcade ? ' · ARCADE' : ''), title: m.title, place: m.place, history: HISTORY[m.id], orders: m.brief };
+  }
+  const sum = $('battle-sum').textContent.split(' · ').slice(1).join(' · ');
+  return { kicker: lastArcade ? 'ARCADE' : 'ENDLESS BATTLE', title: MAPS[settings.map] ? MAPS[settings.map].name : '', place: sum,
+    orders: 'Hold the line as long as you can. They will keep on coming.' };
+}
+/** The fly-over has landed at the gun: over to the battle. */
+function introDone() {
+  game.firing = false;
+  if (!paused) $('hud').classList.remove('hidden');
 }
 function enterFullscreen() {
   if (!isTouch) return;
@@ -276,10 +300,11 @@ function pause(p) {
   if (p) { game.weather.mute(); game.skyWar.silence(); game.farBattle.silence(); audio.sleep(); } else audio.wake();
   if (p) $('pause-what').textContent = (game.mode === 'campaign' ? `${game.mission.title} · ` : '') + game.waveLabel + ` · score ${game.score.toLocaleString()}`;
   $('pause').classList.toggle('hidden', !p);
-  $('hud').classList.toggle('hidden', p);
+  $('hud').classList.toggle('hidden', p || game.intro.active);
+  $('intro').classList.toggle('paused', p);
   if (!p && !isTouch) canvas.requestPointerLock?.();
 }
-$('start-btn').addEventListener('click', () => start(null, false));
+$('start-btn').addEventListener('click', () => start(null, false, true));
 $('arcade-btn').addEventListener('click', () => showArcade());
 
 // ---------------------------------------------------------------- arcade setup
@@ -297,7 +322,7 @@ function showArcade() {
       for (const { m, idx } of missionsOf(id)) {
         const b = document.createElement('button');
         b.innerHTML = `<b>${m.title}</b><small>${m.place} · ${m.waves.length} waves</small>`;
-        b.addEventListener('click', () => start(idx, true));
+        b.addEventListener('click', () => start(idx, true, true));
         box.appendChild(b);
       }
     }
@@ -306,7 +331,7 @@ function showArcade() {
   $('arcade').classList.remove('hidden');
 }
 for (const [id, key] of [['a-map', 'map'], ['a-weather', 'weather'], ['a-tod', 'tod']]) $(id).addEventListener('input', (e) => setOpt(key, e.target.value));
-$('arcade-go').addEventListener('click', () => start(null, true));
+$('arcade-go').addEventListener('click', () => start(null, true, true));
 function levelNote() {
   const L = ARCADE_LEVELS[settings.arcadeLevel] || ARCADE_LEVELS.normal;
   const best = getNumber('mg_best_arcade' + (settings.arcadeLevel && settings.arcadeLevel !== 'normal' ? '_' + settings.arcadeLevel : ''));
@@ -374,7 +399,7 @@ function syncOptionsForm() {
   for (const el of document.querySelectorAll('[data-arcade]')) el.checked = !!settings.arcade[el.dataset.arcade];
   $('o-vfx').value = settings.vfx; $('o-vvo').value = settings.vvo; $('o-vamb').value = settings.vamb; $('o-haptics').checked = settings.haptics;
   $('o-lefty').checked = settings.lefty; $('o-btnsize').value = String(settings.btnSize); $('o-btnalpha').value = settings.btnAlpha;
-  $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-stars').checked = settings.stars; $('o-caption').value = String(settings.caption);
+  $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-stars').checked = settings.stars; $('o-caption').value = String(settings.caption); $('o-intro').checked = settings.intro !== false;
   showLevels();
 }
 /** Show the chosen battlefield and conditions behind the menu. */
@@ -414,7 +439,7 @@ bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('
 bind('o-dogs', 'dogs', 'checked'); bind('o-squad', 'squad', 'checked'); bind('o-invert', 'invert', 'checked'); bind('o-clouds', 'clouds', 'checked'); bind('o-glare', 'glare', 'checked'); bind('o-dof', 'dof', 'checked'); bind('o-mblur', 'motionBlur', 'checked'); bind('o-minimap', 'minimap', 'checked'); bind('o-saver', 'batterySaver', 'checked'); bind('o-autoq', 'autoQuality', 'checked');
 bind('o-vfx', 'vfx', 'value', Number); bind('o-vvo', 'vvo', 'value', Number); bind('o-vamb', 'vamb', 'value', Number); bind('o-haptics', 'haptics', 'checked');
 bind('o-lefty', 'lefty', 'checked'); bind('o-btnsize', 'btnSize', 'value', Number); bind('o-btnalpha', 'btnAlpha', 'value', Number);
-bind('o-shake', 'shake', 'checked'); bind('o-calm', 'calm', 'checked'); bind('o-gore', 'gore', 'checked'); bind('o-cb', 'cb', 'checked'); bind('o-stars', 'stars', 'checked'); bind('o-caption', 'caption', 'value', Number);
+bind('o-shake', 'shake', 'checked'); bind('o-intro', 'intro', 'checked'); bind('o-calm', 'calm', 'checked'); bind('o-gore', 'gore', 'checked'); bind('o-cb', 'cb', 'checked'); bind('o-stars', 'stars', 'checked'); bind('o-caption', 'caption', 'value', Number);
 bind('o-arty', 'artyReload', 'value', Number); bind('o-air', 'airReload', 'value', Number); bind('o-flare', 'flareReload', 'value', Number); bind('o-sens', 'sens', 'value', Number); bind('o-volume', 'volume', 'value', Number); bind('o-quality', 'quality');
 for (const el of document.querySelectorAll('[data-arcade]')) {
   el.addEventListener('change', () => {
@@ -480,7 +505,7 @@ function showMissions(camp = shownCamp) {
     b.className = 'mission' + (locked ? ' locked' : '') + (prog.won.has(m.id) ? ' done' : '');
     b.innerHTML = `<b>${i + 1}. ${m.title}</b><small>${m.place}</small><p>${locked ? 'Complete the previous mission to unlock.' : m.brief + (m.objective && OBJECTIVES[m.objective] ? `<br><i>${OBJECTIVES[m.objective].brief}</i>` : '')}</p>` +
       `<span class="meta">${m.waves.length} waves${best ? ` &middot; best ${best.toLocaleString()}` : ''}</span>`;
-    if (!locked) b.addEventListener('click', () => start(idx, false));
+    if (!locked) b.addEventListener('click', () => start(idx, false, true));
     box.appendChild(b);
   });
   for (const id of ['menu', 'over', 'won', 'battles']) $(id).classList.add('hidden');
@@ -523,7 +548,7 @@ $('campaign-btn').addEventListener('click', () => showMissions('main'));
 $('hist-btn').addEventListener('click', showBattles);
 $('battles-back').addEventListener('click', toMenu);
 $('campaign-back').addEventListener('click', () => (shownCamp === 'main' ? toMenu() : showBattles()));
-$('next-btn').addEventListener('click', () => start(nextMission(lastMission), false));
+$('next-btn').addEventListener('click', () => start(nextMission(lastMission), false, true));
 $('won-menu-btn').addEventListener('click', () => (lastArcade ? showArcade() : showMissions(MISSIONS[lastMission].camp || 'main')));
 $('over-menu-btn').addEventListener('click', () => (lastArcade ? showArcade() : lastMission == null ? toMenu() : showMissions(MISSIONS[lastMission].camp || 'main')));
 
@@ -719,6 +744,16 @@ tapBtn('flare-btn', () => game.fireFlare());
 for (const el of stEls) tapBtn(el, () => game.switchStation(+el.dataset.i));
 
 // ---------------------------------------------------------------- mouse/keyboard input
+// During the intro any tap, click or key (but pause) cuts it short, and does nothing else.
+window.addEventListener('pointerdown', () => {
+  if (!running || paused || !game.intro.active) return;
+  game.intro.skip();
+  if (!isTouch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+}, true);
+window.addEventListener('keydown', (e) => {
+  if (!running || paused || !game.intro.active || e.code === 'KeyP' || e.code === 'Escape') return;
+  game.intro.skip(); e.stopImmediatePropagation();
+}, true);
 canvas.addEventListener('mousedown', (e) => {
   if (!running || paused || isTouch) return;
   if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
@@ -789,7 +824,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   if (running && !paused && !game.over && now - last < 500) perfSample(now - last);
   last = now;
-  if (running && !paused && mapHeld()) {
+  if (running && !paused && game.intro.active) {
+    game.intro.update(dt); // the fly-over: the battlefield lives, the battle waits
+    game.idle(dt);
+    if (!game.intro.active) introDone();
+  } else if (running && !paused && mapHeld()) {
     minimap.update(game, dt); // the battle holds while the big map is open
   } else if (running && !paused) {
     game.update(dt);
