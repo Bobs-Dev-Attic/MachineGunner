@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.29
+- **More voices when our men are hit.** Besides "I'm hit!", a wounded gunner, crewman or
+  rifleman (or you) now also shouts "I've been shot!", "I've been wounded, medic!", "I'm
+  wounded, medic!" or "I'm hit, help!": 28 recordings instead of 9, so the same one comes round
+  far less often.
+
 ## 0.60.28
 - **Every battle now opens with a short film.** After you pick a battlefield, the camera flies
   in high over the field, sweeps down along the enemy's side and round behind our line, and

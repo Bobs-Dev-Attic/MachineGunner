@@ -6,7 +6,9 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   flak: Array.from({ length: 13 }, (_, i) => `flak_burst_${i + 1}`), battle: ['battle_loop'],
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
-  shoutHit: ['shout_hit1', 'shout_hit2', 'shout_hit3', 'shout_hit4', 'shout_hit5', 'shout_hit6', 'shout_hit7', 'shout_hit8', 'shout_hit9'],
+  // "I'm hit!" (1-9), "I've been shot!" (10-13), "I've been wounded, medic!" (14-18), "I'm wounded, medic!" (19-23),
+  // "I'm hit, help!" (24-28).
+  shoutHit: Array.from({ length: 28 }, (_, i) => `shout_hit${i + 1}`),
   shoutFireAtWill: ['shout_fireatwill1', 'shout_fireatwill2', 'shout_fireatwill3'],
   shoutFire: ['shout_fire1', 'shout_fire2', 'shout_fire3', 'shout_fire4', 'shout_fire5'],
   // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
