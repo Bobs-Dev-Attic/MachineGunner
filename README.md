@@ -42,7 +42,7 @@ a few are synthesized.
     digging in, and guard dogs barking, growling, snarling and yelping.
   - **Men**: attackers' footfalls closing in, grunting as they vault and dive, crawling and
     wading; their cries and yours (see **Voices**); and the shouts: "Reloading!", "Incoming!",
-    "I'm hit!" (or "I've been shot!", "I've been wounded, medic!", "I'm wounded, medic!", "I'm hit, help!", "Help!", "Ahh, I'm hit!", "Medic! I need a medic!"), "Fire!", "Fire at will!", "Enemy armor!" and "Enemy tank!", and the
+    "I'm hit!" (or "I've been shot!", "I've been wounded, medic!", "I'm wounded, medic!", "I'm hit, help!", "Help!", "Ahh, I'm hit!", "Medic! I need a medic!", "I need a medic!"; badly hurt, "I don't want to die!" or "I'm dying, help!"), "Fire!", "Fire at will!", "Enemy armor!" and "Enemy tank!", and the
     attackers' in their own languages: German "Angriff!", "Angreifen!" and "Rückzug!", Japanese
     "Kougekida!", "Banzai!" and "Tettai!", Italian "Attacca!", "Avanti!" and "Ritirata!", Vichy
     French "Attaque!", "Charge!" and "Retraite!", from wherever they are on the line.

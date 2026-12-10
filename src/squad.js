@@ -206,7 +206,7 @@ export class Rifleman {
     const pd = this.pos.distanceTo(g.playerPos);
     this.hp -= 40 + Math.random() * 40;
     // Wounded, he yells it; killed outright, only a cry.
-    const yelled = this.hp > 0 && g.audio.shoutHit(pd, g.panOf(this.pos));
+    const yelled = this.hp > 0 && g.audio.shoutHit(pd, g.panOf(this.pos), this.hp < 35);
     if (!yelled && pd < 60) {
       const v = Math.max(0.2, 1 - pd / 60), pan = g.panOf(this.pos), pitch = 0.9 + Math.random() * 0.15;
       if (!g.audio.yell(v, pan, pitch, pd)) g.audio.pain(v, pan, pitch);

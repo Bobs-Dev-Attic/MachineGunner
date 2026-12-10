@@ -1209,7 +1209,7 @@ export class Game {
     this.health = Math.max(0, this.health - n);
     if (!burn || Math.random() < 0.3) this.audio.hurt();
     // Hit hard: you yell it (now and then, not at every graze), or, badly hurt, groan.
-    if (!burn && n >= 8 && this.health > 0 && this.time >= (this.hitCallT || 0)) { this.hitCallT = this.time + 7; this.audio.shoutHit(0.4, 0); }
+    if (!burn && n >= 8 && this.health > 0 && this.time >= (this.hitCallT || 0)) { this.hitCallT = this.time + 7; this.audio.shoutHit(0.4, 0, this.health < 35); }
     else if (this.health > 0 && (n >= 12 || this.health < 45) && this.time >= (this.groanT || 0)) this.playerGroan(1.2);
     this.hud.hurt(n, burn, from ? this.screenBearing(from) : null);
     this.shake = Math.min(1, this.shake + 0.2);

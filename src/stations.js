@@ -185,7 +185,7 @@ export class Station {
     const game = this.game;
     if (n >= 10 && game.time >= (this.hitCallT || 0)) {
       this.hitCallT = game.time + 8;
-      game.audio.shoutHit(this.isPlayer ? 1.2 : this.pos.distanceTo(game.playerPos), this.isPlayer ? 0.35 : game.panOf(this.pos));
+      game.audio.shoutHit(this.isPlayer ? 1.2 : this.pos.distanceTo(game.playerPos), this.isPlayer ? 0.35 : game.panOf(this.pos), c.hp < c.maxHp * 0.35);
     }
   }
 

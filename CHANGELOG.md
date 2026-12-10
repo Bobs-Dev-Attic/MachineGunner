@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.31
+- **A badly wounded man now says so.** When a wound leaves you, a nest's gunner or one of our
+  riflemen with less than about a third of his strength, he cries "I don't want to die!" or
+  "I'm dying, help!" instead of the usual "I'm hit!".
+- "I need a medic!" joins the hit shouts: 48 in all.
+
 ## 0.60.30
 - **Still more voices when our men are hit:** "Help!", "Ahh, I'm hit!" and "Medic! I need a
   medic!" join the shouts, 43 recordings in all.

@@ -7,8 +7,11 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   shoutReload: ['shout_reload1', 'shout_reload2', 'shout_reload3', 'shout_reload4', 'shout_reload5'],
   shoutIncoming: ['shout_incoming1', 'shout_incoming2', 'shout_incoming3', 'shout_incoming4', 'shout_incoming5'],
   // "I'm hit!" (1-9), "I've been shot!" (10-13), "I've been wounded, medic!" (14-18), "I'm wounded, medic!" (19-23),
-  // "I'm hit, help!" (24-28), "Help!" (29-33), "Ahh, I'm hit!" (34-38), "Medic! I need a medic!" (39-43).
-  shoutHit: Array.from({ length: 43 }, (_, i) => `shout_hit${i + 1}`),
+  // "I'm hit, help!" (24-28), "Help!" (29-33), "Ahh, I'm hit!" (34-38), "Medic! I need a medic!" (39-43),
+  // "I need a medic!" (44-48).
+  shoutHit: Array.from({ length: 48 }, (_, i) => `shout_hit${i + 1}`),
+  // A man badly hurt: "I don't want to die!" (1-5), "I'm dying, help!" (6-10).
+  shoutDying: Array.from({ length: 10 }, (_, i) => `shout_dying${i + 1}`),
   shoutFireAtWill: ['shout_fireatwill1', 'shout_fireatwill2', 'shout_fireatwill3'],
   shoutFire: ['shout_fire1', 'shout_fire2', 'shout_fire3', 'shout_fire4', 'shout_fire5'],
   // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
@@ -574,9 +577,10 @@ export class Audio {
   shoutReload(dist = 1.5, pan = 0) { this._shout('shoutReload', dist, pan); }
   /** "Incoming!": someone at a nest seeing shells or a diving aircraft about to land on it. */
   shoutIncoming(dist = 1.5, pan = 0) { this._shout('shoutIncoming', dist, pan, true); }
-  /** "I'm hit!": one of ours wounded. Returns true if it was played (the recording loaded and
-   *  nobody else was already shouting), so the caller can fall back to a synthesized cry. */
-  shoutHit(dist = 1.5, pan = 0) { return this._shout('shoutHit', dist, pan, true); }
+  /** "I'm hit!": one of ours wounded; `bad`, left badly hurt, "I'm dying!" (or, until those load,
+   *  the same as any wound). Returns true if it was played (the recording loaded and nobody else
+   *  was already shouting), so the caller can fall back to a synthesized cry. */
+  shoutHit(dist = 1.5, pan = 0, bad = false) { return this._shout(bad && this.samples.shoutDying ? 'shoutDying' : 'shoutHit', dist, pan, true); }
   /** "Fire at will!": a nest about to be overrun, every man on it shooting. */
   shoutFireAtWill(dist = 1.5, pan = 0) { return this._shout('shoutFireAtWill', dist, pan, true); }
   /** "Fire!": an order to open fire, from the battery commander or a nest. */
