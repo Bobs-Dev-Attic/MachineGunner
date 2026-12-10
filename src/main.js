@@ -173,6 +173,7 @@ const hud = {
 function vibrate(ms) { if (settings.haptics === false) return; try { navigator.vibrate && navigator.vibrate(ms); } catch { /* not supported */ } }
 
 const audio = new Audio();
+audio.loadSamples(); // the recordings load while the menu is up, ready for the first battle
 const game = new Game(renderer, audio, hud);
 // Mini map: tap it to switch between small and large.
 const minimap = new Minimap($('minimap'));

@@ -4,6 +4,13 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.26
+- **The radio and recorded sound effects are back from the start of a battle.** Since 0.60.15
+  the recordings loaded slowly, a few at a time from your first tap on START: on a phone the
+  radio and most effects could stay silent for minutes. They now start loading as the game
+  opens, the radio and your gun first, and load about four times faster; a recording that
+  won't load no longer holds up the rest. Memory use is about the same.
+
 ## 0.60.25
 - **Radio captions can be turned off** in Options (COMFORT): the radio still plays, with no
   text on screen. There's also a new **Small** size.

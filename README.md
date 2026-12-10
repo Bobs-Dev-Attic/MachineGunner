@@ -727,7 +727,7 @@ also deletes saved progress.
 | `src/environment.js` | Per-map scenery: lighting, destructible sandbags and trees, hedgehogs, wire, buildings, rocks, wrecks; the sea, fleet and bunkers on the bluffs; the canal bridge and gliders; the Stalingrad skyline and the Volga; the Cassino abbey; the battleship's upperworks and escorts |
 | `src/particles.js` | Instanced particle pools: dirt, blood, smoke, fire, casings |
 | `src/gun.js` | Machine gun model, muzzle flash |
-| `src/audio.js` | Sound: loads the recordings and the cue sheets (a few dozen decodes at a time, most in mono and at 22 kHz, the radio at 16 kHz, to keep memory down), plays and mixes them (distance, pan, pitch, limits on how many at once), the looping beds (battle, rain, wind, streams, engines, fires), the fade when a battle ends, and synthesized fallbacks |
+| `src/audio.js` | Sound: loads the recordings and the cue sheets as the game opens (your gun and the radio first; a few dozen decodes at a time, most in mono and at 22 kHz, the radio at 16 kHz, to keep memory down; a stuck file gives up after 20 s), plays and mixes them (distance, pan, pitch, limits on how many at once), the looping beds (battle, rain, wind, streams, engines, fires), the fade when a battle ends, and synthesized fallbacks |
 | `src/main.js` | Renderer, HUD, touch, mouse and keyboard input, menus |
 
 Performance notes: settled ragdolls are frozen (their physics bodies are removed and the

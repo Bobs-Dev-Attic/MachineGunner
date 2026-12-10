@@ -54,6 +54,8 @@ const FOE_CRIES = { german: DE, afrika: DE, japanese: { attack: 'cryJp', charge:
   italian: { attack: 'cryIt', charge: 'cryItCharge', retreat: 'cryItRetreat' } };
 
 // The ambience beds stay in stereo: they're the space around you, not a sound from one place.
+// Loaded first, with the radio's clips: your own gun.
+const URGENT = new Set(['mg', 'mgTail', 'reloadFast', 'reloadSlow']);
 const STEREO = new Set(['battle', 'rainLoop', 'windLoop', 'streamLoop']);
 // The sharp, close sounds keep the full sample rate; the rest (voices, blasts, thunder, engines,
 // distant fire: nothing much above 11 kHz) are decoded at 22 kHz, half the memory.
@@ -71,7 +73,11 @@ export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.samples = {}; this.fx = {}; this.voCues = null; this.voSrc = null; this.tail = null; this.shoutAt = -9; this.lastShout = {}; this.yellAt = -9; this.gaspAt = -9; this.duck = 1; this.oneShots = 0; this.mix = { fx: 1, vo: 1, amb: 1 }; }
   /** Fetch and decode the recordings, each set as it arrives. */
   loadSamples() {
-    for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names);
+    if (this.loading) return; // started when the game opens (main.js), before there's a context
+    this.loading = true;
+    // Most needed first: your own gun, then the rest of the main sounds; the radio's clips
+    // (few and short) jump ahead of the effects when their sheet arrives.
+    for (const [key, names] of Object.entries(SAMPLES)) this._loadSet(key, names, URGENT.has(key) ? 0 : 1);
     // The effects and the radio's spoken traffic come with cue sheets (public/sfx/cues_*.json)
     // saying when each plays, how loud and how often. Effects load as sets by event
     // ('fx:dog_alert'); each radio clip on its own ('vo:vo_man_hit.mp3').
@@ -81,17 +87,17 @@ export class Audio {
       for (const c of j.cues) (by[c.event] ||= []).push(c);
       for (const [ev, cs] of Object.entries(by)) {
         this.fx[ev] = { vol: cs[0].volume ?? 1, loop: !!cs[0].loop, repeat: cs[0].repeat };
-        this._loadSet('fx:' + ev, cs.map((c) => c.file.replace(/\.mp3$/, '')));
+        this._loadSet('fx:' + ev, cs.map((c) => c.file.replace(/\.mp3$/, '')), 2);
       }
     }).catch(() => { /* no sheet: the synthesised sounds */ });
     sheet('cues_radio.json').then((j) => {
       this.voCues = j.cues;
-      for (const c of j.cues) this._loadSet('vo:' + c.file, [c.file.replace(/\.mp3$/, '')]);
+      for (const c of j.cues) this._loadSet('vo:' + c.file, [c.file.replace(/\.mp3$/, '')], 0);
     }).catch(() => { /* no sheet: text calls only */ });
   }
-  _loadSet(key, names) {
+  _loadSet(key, names, pri = 1) {
     // Each take on its own: one that fails to load is skipped (and logged), the rest still play.
-    Promise.allSettled(names.map((n) => this._decode(n, key)))
+    Promise.allSettled(names.map((n) => this._decode(n, key, pri)))
       .then((rs) => {
         const bufs = rs.filter((r) => r.status === 'fulfilled').map((r) => r.value);
         const bad = rs.filter((r) => r.status === 'rejected');
@@ -99,25 +105,42 @@ export class Audio {
         if (bufs.length) this.samples[key] = bufs; // none at all: keep the synthesised sound
       });
   }
-  /** Fetch and decode one recording, a few at a time (hundreds at once is a big spike of memory on
-   *  a phone), and shape it to keep it small: the radio's clips at 16 kHz (the set's narrow band
-   *  needs no more), most of the rest at 22 kHz (rateFor), and everything but the ambience beds
-   *  in mono (they're panned in the game). */
-  _decode(name, key) {
-    return new Promise((go) => { (this._q ||= []).push(go); this._next(); })
-      .then(() => fetch(`sfx/${name}.mp3`))
-      .then((r) => { if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); return r.arrayBuffer(); })
-      .then((b) => {
-        const rate = rateFor(key), ctxs = (this._decoders ||= {});
-        const ctx = rate ? (ctxs[rate] ||= new OfflineAudioContext(1, 1, rate)) : this.ctx;
+  /** Fetch and decode one recording, and shape it to keep it small: the radio's clips at 16 kHz
+   *  (the set's narrow band needs no more), most of the rest at 22 kHz (rateFor), and everything
+   *  but the ambience beds in mono (they're panned in the game). Fetches and decodes each run a
+   *  limited number at a time (hundreds of decodes at once is a big spike of memory on a phone),
+   *  most urgent (`pri`, lowest) first. Decoding is on offline contexts, never the live one (which
+   *  sleeps in the menus and on pause), so it needs no tap and starts as the game opens. */
+  _decode(name, key, pri = 1) {
+    return this._run('net', pri, () => fetch(`sfx/${name}.mp3`)
+      .then((r) => { if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); return r.arrayBuffer(); }))
+      .then((b) => this._run('dec', pri, () => {
+        const rate = rateFor(key) || 48000, ctxs = (this._decoders ||= {}); // 48 kHz: most phones' own rate
+        const ctx = (ctxs[rate] ||= new OfflineAudioContext(1, 1, rate));
         return new Promise((res, rej) => ctx.decodeAudioData(b, res, rej));
-      })
-      .then((buf) => this._trim(buf, !STEREO.has(key)))
-      .finally(() => { this._busy--; this._next(); });
+      }))
+      .then((buf) => this._trim(buf, !STEREO.has(key)));
   }
-  _next() {
-    this._busy ||= 0;
-    while (this._busy < 32 && this._q.length) { this._busy++; this._q.shift()(); }
+  /** Run `job` (returns a promise) when one of the pool's slots is free, the most urgent first.
+   *  Each waits on its own fetch or decode, so many run at once; one that hasn't finished in
+   *  20 s fails and gives up its slot, so nothing stuck holds up the rest. */
+  _run(pool, pri, job) {
+    const P = (this._pools ||= { net: { max: 96, busy: 0, q: [] }, dec: { max: 32, busy: 0, q: [] } })[pool];
+    return new Promise((res, rej) => {
+      P.q.push({ pri, go: () => {
+        let t;
+        const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${pool} timed out`)), 20000); });
+        Promise.race([job(), late]).then(res, rej).finally(() => { clearTimeout(t); P.busy--; this._pump(P); });
+      } });
+      this._pump(P);
+    });
+  }
+  _pump(P) {
+    while (P.busy < P.max && P.q.length) {
+      let i = 0;
+      for (let j = 1; j < P.q.length; j++) if (P.q[j].pri < P.q[i].pri) i = j;
+      P.busy++; P.q.splice(i, 1)[0].go();
+    }
   }
   /** A recorded effect from the effects cue sheet (`ev` is its event), at the sheet's volume
    *  times `v`. Null if it isn't loaded. */
@@ -179,7 +202,7 @@ export class Audio {
     while (n - b < max && b > a + 1 && Math.abs(d[b - 1]) < q) b--;
     const chans = buf.numberOfChannels;
     if (a === 0 && b === n && (chans === 1 || !mono)) return buf;
-    const out = this.ctx.createBuffer(mono ? 1 : chans, b - a, buf.sampleRate);
+    const out = new AudioBuffer({ numberOfChannels: mono ? 1 : chans, length: b - a, sampleRate: buf.sampleRate });
     if (mono && chans > 1) {
       const o = out.getChannelData(0);
       for (let c = 0; c < chans; c++) { const src = buf.getChannelData(c); for (let i = a; i < b; i++) o[i - a] += src[i] / chans; }
