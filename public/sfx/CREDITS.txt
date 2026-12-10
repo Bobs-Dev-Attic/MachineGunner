@@ -70,6 +70,7 @@ player_hit_01-05.mp3, player_wounded_01-05.mp3, player_bleeding_01-08.mp3, playe
 VOICES: SHOUTS
 shout_reload1-5.mp3 ("Reloading!"), shout_incoming1-5.mp3 ("Incoming!"), shout_hit1-9.mp3 ("I'm hit!"), shout_hit10-13.mp3 ("I've been shot!"),
 shout_hit14-18.mp3 ("I've been wounded, medic!"), shout_hit19-23.mp3 ("I'm wounded, medic!"), shout_hit24-28.mp3 ("I'm hit, help!"),
+shout_hit29-33.mp3 ("Help!"), shout_hit34-38.mp3 ("Ahh, I'm hit!"), shout_hit39-43.mp3 ("Medic! I need a medic!"),
 shout_fire1-5.mp3 ("Fire!"), shout_fireatwill1-3.mp3 ("Fire at will!"), shout_armor1-5.mp3 ("Enemy armor!"),
 shout_tank1-5.mp3 ("Enemy tank!").
 cry_de1-5.mp3 ("Angriff!"), cry_decharge1-5.mp3 ("Angreifen!"), cry_deretreat1-5.mp3 ("Rückzug!").

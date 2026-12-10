@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.30
+- **Still more voices when our men are hit:** "Help!", "Ahh, I'm hit!" and "Medic! I need a
+  medic!" join the shouts, 43 recordings in all.
+
 ## 0.60.29
 - **More voices when our men are hit.** Besides "I'm hit!", a wounded gunner, crewman or
   rifleman (or you) now also shouts "I've been shot!", "I've been wounded, medic!", "I'm
