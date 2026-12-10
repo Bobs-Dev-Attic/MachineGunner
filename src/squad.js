@@ -245,6 +245,7 @@ export class Rifleman {
     this.rig.root.removeFromParent();
     releaseName(this.crew.name);
     g.notify(`Rifleman ${this.crew.name} ${how}`, 'bad');
+    g.ourLoss(this.pos);
   }
 
   dispose() {

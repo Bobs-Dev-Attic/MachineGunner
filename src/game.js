@@ -305,7 +305,7 @@ export class Game {
   reset() {
     if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
     this.deathCam.stop(); if (this.intro.active) this.intro.finish(); this.audio.fadeTo(1, 0.4);
-    this.rushCryT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
+    this.rushCryT = 0; this.getEmT = 0; this.losses = []; this.lossCallT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
     for (const sys of this.systems) sys.reset?.();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
@@ -633,6 +633,8 @@ export class Game {
     this.shotCount++;
     if (!this.cheat('noHeat')) { this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak) * climate(this).heat); this.soak = Math.min(1, this.soak + SOAK_PER_SHOT); }
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; this.audio.overheat(); this.hud.banner('BARREL OVERHEATED', 1.2); }
+    // The belt nearly through the gun: your loader tells you to change it while you can.
+    if (this.ammo === 25 && this.station.crew.alive && this.reloading === 0) this.audio.shoutLine('ReloadNow', 0.9, 0.35);
     // Your loader sees the barrel glowing and calls it, once, before it overheats.
     if (this.heat > 0.8 && !this.hotCalled && this.station.crew.alive && !this.overheated) this.hotCalled = this.audio.shoutHot(0.9, 0.35);
     this.sustained = Math.min(1, this.sustained + 0.045);
@@ -1231,6 +1233,9 @@ export class Game {
 
   gameOver() {
     this.over = true; this.skyWar.silence(); this.battleOverSound();
+    // The position is lost: down the line they're pulling out. "Fall back!", "Retreat!"
+    { const st = this.nearestCrew(this.playerPos, this.station);
+      if (st) this.audio.shoutLine('FallBack', st.pos.distanceTo(this.playerPos), this.panOf(st.pos)); }
     this.firing = false;
     const key = this.bestKey;
     const best = Math.max(this.score, getNumber(key));
@@ -1253,7 +1258,31 @@ export class Game {
     this.hud.banner(`${st.name} OVERRUN!`, 2.5);
     this.notify('Enemy flanking along the line', 'bad');
     this.radio.overrun(st);
+    // Whoever is left at that nest pulls out, shouting it: "Fall back!"
+    this.audio.shoutLine('FallBack', st.pos.distanceTo(this.playerPos), this.panOf(st.pos));
     for (const e of this.enemies) if (e.alive && e.target === st) e.target = this.pickStation(e.pos);
+  }
+
+  /** The nest with a living crew nearest `pos`, not `but`: who shouts along the line. */
+  nearestCrew(pos, but = null) {
+    let best = null, bd = Infinity;
+    for (const st of this.stations) {
+      if (st === but || st.overrun || !st.crew?.alive) continue;
+      const d = st.pos.distanceTo(pos);
+      if (d < bd) { bd = d; best = st; }
+    }
+    return best;
+  }
+
+  /** One of ours killed at `pos`. Two or more inside 25 s and the nest nearest them shouts
+   *  "We're getting killed out here!", not more than once a minute. */
+  ourLoss(pos) {
+    if (this.over) return;
+    this.losses = (this.losses || []).filter((t) => t > this.time - 25);
+    this.losses.push(this.time);
+    if (this.losses.length < 2 || this.time < (this.lossCallT || 0)) return;
+    const st = this.nearestCrew(pos);
+    if (st) { this.lossCallT = this.time + 60; this.radio.soon(1 + Math.random(), 'line', 'Losses', st); }
   }
 
   /** One of ours panicking at `pos` (a shell close, flames on the nest): the recorded panicked

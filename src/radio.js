@@ -20,7 +20,7 @@ export class Radio {
 
   reset() {
     this.q = []; this.cool = new Map(); this.busy = 0; this.scanT = 2; this.time = 0; this.lastGroup = null;
-    this.lastTx = 0; this.chatT = 20 + Math.random() * 20; this.later = [];
+    this.lastTx = 0; this.chatT = 20 + Math.random() * 20; this.later = []; this.adviseT = 25;
     this.voWave = new Set(); this.voCool = new Map(); this.voCur = null; this.voPend = []; this.voLines = []; this.voNear = 0;
     this.game.audio?.voStop?.(); // a clip from the last battle doesn't carry over
   }
@@ -304,7 +304,10 @@ export class Radio {
       if ((L.t -= dt) <= 0) {
         this.later.splice(i, 1);
         // News for the lull is stale once the next attack is on.
-        if (!(L.args[0].startsWith('lull') && !g.inBreak)) this.say(...L.args);
+        if (L.args[0] === 'line') { // a shout from one of the nests: ['line', what, station]
+          const [, what, st] = L.args;
+          if (st.crew?.alive && !st.overrun && !g.over) g.audio.shoutLine(what, st.isPlayer ? 1.2 : st.pos.distanceTo(g.playerPos), st.isPlayer ? 0.35 : g.panOf(st.pos));
+        } else if (!(L.args[0].startsWith('lull') && !g.inBreak)) this.say(...L.args);
       }
     }
     // The rest of the net: other units' traffic, now and then, when the air is clear.
@@ -324,8 +327,26 @@ export class Radio {
     this.lastTx = this.time;
   }
 
+  /** Your loader's advice: a tank up and fighters to hand, "Call in an airstrike!"; a big attack
+   *  coming on and the battery ready, "Call in artillery!". Not more than once in 40 s. */
+  advise() {
+    const g = this.game, me = g.station;
+    if (!me || !me.crew.alive || g.time < this.adviseT) return;
+    const air = g.air;
+    const tank = g.vehicles.some((v) => v.alive && (v.kind === 'tank' || v.kind === 'flametank'));
+    let said = false;
+    if (tank && air.count > 0 && !air.sortie && !air.planes.length) said = g.audio.shoutLine('Air', 1.2, 0.35);
+    else if (g.arty > 0 && !g.fireMissions.length) {
+      let n = 0;
+      for (const e of g.enemies) if (e.alive && !e.retreat && e.pos.z > -150) n++;
+      if (n >= 14) said = g.audio.shoutLine('Arty', 1.2, 0.35);
+    }
+    if (said) this.adviseT = g.time + 40;
+  }
+
   scan() {
     const g = this.game;
+    this.advise();
     for (const st of g.stations) {
       if (!st.crew || !st.crew.alive || st.overrun) continue;
       let near = 0, onTop = 0;
@@ -340,6 +361,8 @@ export class Radio {
         st.fawT = g.time + 25;
         g.audio.shoutFireAtWill(st.isPlayer ? 1.2 : st.pos.distanceTo(g.playerPos), st.isPlayer ? 0.35 : g.panOf(st.pos));
       }
+      // The enemy at the wire: the crew shout it (your loader too), now and then.
+      if (near >= 2 && g.time >= (st.closeT || 0) && g.audio.shoutLine('Close', st.isPlayer ? 1.2 : st.pos.distanceTo(g.playerPos), st.isPlayer ? 0.35 : g.panOf(st.pos))) st.closeT = g.time + 30;
       // On the wire, then on top of the nest: the spoken calls, for your nest too.
       const spoke = onTop >= 2 ? this.voCue('breakthrough', { sign: this.callsign(st) })
         : near >= 2 ? this.voCue('enemy_danger_close', { sign: this.callsign(st) }) : false;

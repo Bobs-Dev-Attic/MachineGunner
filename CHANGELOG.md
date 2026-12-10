@@ -4,6 +4,19 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.33
+- **The line talks.** Our men now call the battle as it happens, from where they are:
+  - "Hold the line!" as an attack goes in.
+  - "Get 'em!" when the enemy rushes a nest.
+  - "They're close!" when men reach a nest's wire.
+  - "Push them back!" when the attack breaks.
+  - "We're getting killed out here!" when we lose men fast.
+  - "Fall back!" or "Retreat!" from a nest that's overrun, and down the line when your
+    position falls.
+- **Your loader helps:** "Reload!" with 25 rounds left in the belt, "Call in artillery!" when a
+  big attack is on and the battery is ready, and "Call in an airstrike!" when a tank is up and
+  the fighters are free (not more than once in 40 s).
+
 ## 0.60.32
 - **You can hear a nest running out of ammunition.** As another nest's gunner loads his last
   belt he shouts "Low ammo!", and when that's gone, "Get more ammo!", from where his gun is, so

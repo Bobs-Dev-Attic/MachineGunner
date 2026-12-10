@@ -15,6 +15,21 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   // A nest's gunner loading his last belt ("Low ammo!") and out of belts ("Get more ammo!").
   shoutLowAmmo: Array.from({ length: 5 }, (_, i) => `shout_lowammo${i + 1}`),
   shoutAmmo: Array.from({ length: 5 }, (_, i) => `shout_ammo${i + 1}`),
+  // Calls along our line: "Hold the line!" (a wave going in), "Get 'em!" (the enemy rushing),
+  // "They're close!", "Push them back!" (the attack breaking), and your loader's prompts
+  // "Call in artillery!" / "Call in an airstrike!".
+  shoutHold: Array.from({ length: 5 }, (_, i) => `shout_hold${i + 1}`),
+  shoutGetEm: Array.from({ length: 5 }, (_, i) => `shout_getem${i + 1}`),
+  shoutClose: Array.from({ length: 5 }, (_, i) => `shout_close${i + 1}`),
+  shoutPushBack: Array.from({ length: 5 }, (_, i) => `shout_pushback${i + 1}`),
+  shoutArty: Array.from({ length: 5 }, (_, i) => `shout_arty${i + 1}`),
+  shoutAir: Array.from({ length: 5 }, (_, i) => `shout_air${i + 1}`),
+  // "Fall back!" (1-5), "Retreat!" (6-10): a nest overrun, or the position lost.
+  shoutFallBack: Array.from({ length: 10 }, (_, i) => `shout_fallback${i + 1}`),
+  // "We're getting killed out here!": our men falling fast.
+  shoutLosses: Array.from({ length: 5 }, (_, i) => `shout_losses${i + 1}`),
+  // "Reload!": your loader, as your belt runs low.
+  shoutReloadNow: Array.from({ length: 5 }, (_, i) => `shout_reloadnow${i + 1}`),
   // "Barrel overheating!" (1-5), "Hot barrel!" (6-10): your loader's warning, or a nest's gunner.
   shoutHot: Array.from({ length: 10 }, (_, i) => `shout_hot${i + 1}`),
   shoutFireAtWill: ['shout_fireatwill1', 'shout_fireatwill2', 'shout_fireatwill3'],
@@ -592,6 +607,9 @@ export class Audio {
   shoutAmmo(dist = 1.5, pan = 0) { return this._shout('shoutAmmo', dist, pan, true); }
   /** "Hot barrel!": your loader warning you the barrel is near overheating, or a nest's gun overheated. */
   shoutHot(dist = 1.5, pan = 0) { return this._shout('shoutHot', dist, pan); }
+  /** A call along our line, one of 'Hold', 'GetEm', 'Close', 'PushBack', 'Arty', 'Air', 'FallBack', 'Losses', 'ReloadNow' (see
+   *  SAMPLES). Returns true if it played. */
+  shoutLine(what, dist = 1.5, pan = 0) { return this._shout('shout' + what, dist, pan); }
   /** "Fire at will!": a nest about to be overrun, every man on it shooting. */
   shoutFireAtWill(dist = 1.5, pan = 0) { return this._shout('shoutFireAtWill', dist, pan, true); }
   /** "Fire!": an order to open fire, from the battery commander or a nest. */

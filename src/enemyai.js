@@ -54,6 +54,12 @@ export class EnemyAI {
         if (e.state === 'prone' && e.proneFire <= 0 && !e.crippled) { e.state = 'getup'; e.stateT = 0.3; }
         else if (e.state === 'crouch' || e.state === 'kneel') { e.state = 'advance'; e.stateT = 3; }
         if (this.rushCryT <= 0 && dist < 90) { this.rushCryT = 1.5 + Math.random() * 2; this.enemyVoice(e, 'battleCry'); }
+        // The nest they're rushing answers: "Get 'em!"
+        const tg = e.target;
+        if (dist < 90 && tg?.crew?.alive && this.time >= (this.getEmT || 0)) {
+          this.getEmT = this.time + 20;
+          this.radio.soon(0.6 + Math.random() * 0.6, 'line', 'GetEm', tg);
+        }
         if (!this.rushHint && e.target.isPlayer) { this.rushHint = true; this.notify('They rush when your gun goes quiet: reload behind the crew\'s fire', 'info'); }
       }
     } else if (e.rushT !== undefined) { e.rushT = undefined; e.rushing = false; }
@@ -855,6 +861,11 @@ export class EnemyAI {
         {
           const caller = fighters.find((e) => e.alive && e.officer) || fighters.filter((e) => e.retreat).sort((a, b) => a.pos.distanceTo(this.playerPos) - b.pos.distanceTo(this.playerPos))[0];
           if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cry(LOOK.foe, 'retreat', Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d); }
+        }
+        // And down our line, someone sees them go: "Push them back!"
+        {
+          const ours = this.stations.filter((st) => st.crew?.alive && !st.overrun), st = ours[(Math.random() * ours.length) | 0];
+          if (st) this.radio.soon(1.2 + Math.random() * 1.2, 'line', 'PushBack', st);
         }
         // Called in by the nest most of them were going for.
         const tally = new Map();

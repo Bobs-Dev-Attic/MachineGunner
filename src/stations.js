@@ -128,7 +128,7 @@ export class Station {
 
   reset(expHint) {
     this.overrun = false; this.isPlayer = false;
-    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0;
+    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0; this.closeT = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;
@@ -202,6 +202,7 @@ export class Station {
     const pitch = 0.9 + Math.random() * 0.2, pan = game.panOf(this.pos);
     if (!game.audio.yell(v, pan, pitch, d)) game.audio.deathScream(v, pan, pitch);
     game.notify(`${crewLabel(c)} is down!`, 'bad');
+    game.ourLoss(this.pos);
     if (this.isPlayer) game.notify('No loader: belt changes are slower', 'warn');
   }
 

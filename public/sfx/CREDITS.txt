@@ -75,6 +75,10 @@ shout_hit44-48.mp3 ("I need a medic!"), shout_dying1-5.mp3 ("I don't want to die
 shout_dying6-10.mp3 ("I'm dying, help!"),
 shout_lowammo1-5.mp3 ("Low ammo!"), shout_ammo1-5.mp3 ("Get more ammo!"),
 shout_hot1-5.mp3 ("Barrel overheating!"), shout_hot6-10.mp3 ("Hot barrel!"),
+shout_hold1-5.mp3 ("Hold the line!"), shout_getem1-5.mp3 ("Get 'em!"), shout_close1-5.mp3 ("They're close!"),
+shout_pushback1-5.mp3 ("Push them back!"), shout_arty1-5.mp3 ("Call in artillery!"), shout_air1-5.mp3 ("Call in an airstrike!"),
+shout_fallback1-5.mp3 ("Fall back!"), shout_fallback6-10.mp3 ("Retreat!"), shout_losses1-5.mp3 ("We're getting killed out here!"),
+shout_reloadnow1-5.mp3 ("Reload!").
 shout_fire1-5.mp3 ("Fire!"), shout_fireatwill1-3.mp3 ("Fire at will!"), shout_armor1-5.mp3 ("Enemy armor!"),
 shout_tank1-5.mp3 ("Enemy tank!").
 cry_de1-5.mp3 ("Angriff!"), cry_decharge1-5.mp3 ("Angreifen!"), cry_deretreat1-5.mp3 ("Rückzug!").
