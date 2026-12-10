@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.27
+- **Scrolling Options no longer moves the sliders.** On a phone, a swipe up or down that
+  started on a slider dragged it to where your finger landed, so scrolling past the sound
+  section could turn Effects and Voices & radio down to almost nothing. A slider now follows
+  only a sideways drag; a swipe up or down scrolls the page and leaves it where it was.
+- Each slider shows its level (100% is as mixed), so one turned down is easy to spot. **If the
+  radio or the effects have gone quiet, check Effects and Voices & radio in Options.**
+
 ## 0.60.26
 - **The radio and recorded sound effects are back from the start of a battle.** Since 0.60.15
   the recordings loaded slowly, a few at a time from your first tap on START: on a phone the

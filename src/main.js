@@ -363,7 +363,7 @@ function applyOptions() {
     : saver ? Math.min(window.devicePixelRatio, 1)
     : Math.min(window.devicePixelRatio, isTouch ? 1.25 : 2)) * PERF_RES[perfStep];
   if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
-  $('sens').value = settings.sens; $('invert').checked = settings.invert; $('p-volume').value = settings.volume;
+  $('sens').value = settings.sens; $('invert').checked = settings.invert; $('p-volume').value = settings.volume; showLevels();
   const m = MAPS[settings.map] ? MAPS[settings.map].name : '';
   $('battle-sum').textContent = `${m} · ${settings.weather === 'random' ? 'changing weather' : wxName(settings.weather).toLowerCase()} · ${TOD_NAMES[settings.tod]}${settings.fog !== 'auto' ? ` · fog: ${settings.fog === 'off' ? 'none' : settings.fog}` : ''}`;
 }
@@ -375,6 +375,7 @@ function syncOptionsForm() {
   $('o-vfx').value = settings.vfx; $('o-vvo').value = settings.vvo; $('o-vamb').value = settings.vamb; $('o-haptics').checked = settings.haptics;
   $('o-lefty').checked = settings.lefty; $('o-btnsize').value = String(settings.btnSize); $('o-btnalpha').value = settings.btnAlpha;
   $('o-shake').checked = settings.shake; $('o-calm').checked = settings.calm; $('o-gore').checked = settings.gore; $('o-cb').checked = settings.cb; $('o-stars').checked = settings.stars; $('o-caption').value = String(settings.caption);
+  showLevels();
 }
 /** Show the chosen battlefield and conditions behind the menu. */
 function previewBattle() {
@@ -387,6 +388,26 @@ function previewBattle() {
 function setOpt(key, value) {
   settings[key] = value; saveOptions(settings); applyOptions();
   if (['map', 'weather', 'tod', 'fog'].includes(key)) previewBattle();
+}
+// On a touch screen a finger that lands on a slider while scrolling the options would drag it
+// (the volumes went to nothing that way): a slider follows a sideways drag, and a swipe up or
+// down scrolls the page and leaves it where it was.
+function showLevels() { for (const r of document.querySelectorAll('input[type=range]')) if (r.nextElementSibling?.classList.contains('level')) r.nextElementSibling.textContent = Math.round(r.value * 100) + '%'; }
+for (const r of document.querySelectorAll('input[type=range]')) {
+  let was = null, x0 = 0, y0 = 0;
+  // Its level beside it, so a slider turned down is plain to see (100% = as mixed).
+  const out = document.createElement('span'); out.className = 'level'; r.after(out);
+  r.addEventListener('input', () => { out.textContent = Math.round(r.value * 100) + '%'; });
+  const undo = () => {
+    if (was != null && r.value !== was) { r.value = was; r.dispatchEvent(new Event('input', { bubbles: true })); }
+    was = null;
+  };
+  r.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { was = r.value; x0 = e.clientX; y0 = e.clientY; } });
+  r.addEventListener('pointercancel', undo); // the page took the gesture to scroll
+  r.addEventListener('pointerup', (e) => {
+    const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0);
+    if (dy > 10 && dy > dx) undo(); else was = null;
+  });
 }
 const bind = (id, key, prop = 'value', conv = (v) => v) => $(id).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => setOpt(key, conv(e.target[prop])));
 bind('o-map', 'map'); bind('o-weather', 'weather'); bind('o-tod', 'tod'); bind('o-fog', 'fog');

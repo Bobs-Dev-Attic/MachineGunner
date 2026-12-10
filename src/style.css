@@ -269,6 +269,8 @@ body.lefty #radio { left: auto; right: calc(14px + env(safe-area-inset-right)); 
 .opt-grid h3 small { font-size: 12px; letter-spacing: 1px; color: #9a8f70; font-weight: normal; margin-left: 6px; }
 .opt-grid label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; color: #d8cba8; }
 .opt-grid label.chk { justify-content: flex-start; }
+input[type=range] { touch-action: pan-y; } /* a swipe up or down scrolls, see main.js */
+.level { flex: 0 0 2.9em; text-align: right; font-size: 12px; opacity: .8; white-space: nowrap; }
 .opt-grid select, .opt-grid input[type=range] { background: rgba(0,0,0,.5); color: #e8d7a8; border: 1px solid rgba(255,255,255,.35); padding: 3px 5px; font: inherit; }
 .opt-grid input[type=checkbox] { width: 18px; height: 18px; accent-color: #9fc16a; }
 #battle-sum { font-size: 12px; color: #b8ab88; letter-spacing: 1px; }
@@ -334,6 +336,7 @@ body.cb #hurtdir { border-top-color: rgba(255, 150, 30, .95); }
   background: linear-gradient(to top, rgba(27, 26, 22, .95) 60%, transparent); }
 .opt-grid select { min-width: 0; text-overflow: ellipsis; }
 .opt-grid label { flex-wrap: nowrap; } .opt-grid label > select, .opt-grid label > input[type=range] { flex: 0 1 55%; }
+.opt-grid label > input[type=range] { flex: 1 1 40%; min-width: 0; } /* room for the level beside it */
 @media (pointer: coarse) {
   .opt-grid input[type=range], #pause input[type=range] { height: 32px; accent-color: #e8c25a; }
   .opt-grid input[type=checkbox] { width: 24px; height: 24px; }
