@@ -432,11 +432,14 @@ export class Station {
           if (this.belts > 0 || game.cheat('infAmmo')) {
             this.belts--; this.reloading = this.reloadT0 = (3.6 - c.skill) * (c.trait === 'quick' ? 0.5 : 1);
             game.radio.nest(this, 'reload');
-            game.audio.shoutReload(this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
+            // His last belt going in: he calls it, so you know that gun will soon fall silent.
+            const d = this.pos.distanceTo(game.playerPos), pan = game.panOf(this.pos);
+            if (!(this.belts === 0 && !game.cheat('infAmmo') && game.audio.shoutLowAmmo(d, pan))) game.audio.shoutReload(d, pan);
             if (this.pos.distanceTo(game.playerPos) < 70) game.audio.reload(this.reloadT0, this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
           } else {
             this.dry = true; this.resupT = 11 + Math.random() * 7;
             game.radio.nest(this, 'dry');
+            game.audio.shoutAmmo(this.pos.distanceTo(game.playerPos), game.panOf(this.pos));
           }
         }
         if (this.heat > heatLimit) this.burst = 0;
@@ -471,7 +474,7 @@ export class Station {
     this.afterSmoke = Math.min(1.4, (this.afterSmoke || 0) + 0.03);
     this.burstLen = (this.burstLen || 0) + 1;
     if (this.burstLen > 15) this.plumeLoad = Math.min(1.6, (this.plumeLoad || 0) + 0.018 * (1 + this.heat));
-    if (this.heat >= 1 && !this.overheated) { this.overheated = true; game.radio.nest(this, 'hot'); }
+    if (this.heat >= 1 && !this.overheated) { this.overheated = true; game.radio.nest(this, 'hot'); game.audio.shoutHot(this.pos.distanceTo(game.playerPos), game.panOf(this.pos)); }
     g.showFlash();
     // The flash lights up the nest and the ground round it, most of all at night.
     const L = game.nestLights[this.idx];

@@ -358,7 +358,7 @@ export class Game {
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
-    this.heat = 0; this.soak = 0; this.overheated = false;
+    this.heat = 0; this.soak = 0; this.overheated = false; this.hotCalled = false;
     this.fireAcc = 0; this.shotCount = 0; this.sustained = 0;
     this.shake = 0;
     this.wave = this.mode === 'campaign' ? this.mission.level - 1 : 0; this.kills = 0; this.crewKills = 0; this.score = 0; this.headshots = 0;
@@ -633,6 +633,8 @@ export class Game {
     this.shotCount++;
     if (!this.cheat('noHeat')) { this.heat = Math.min(1, this.heat + HEAT_PER_SHOT * soakHeat(this.soak) * climate(this).heat); this.soak = Math.min(1, this.soak + SOAK_PER_SHOT); }
     if (this.heat >= 1 && !this.overheated) { this.overheated = true; this.audio.overheat(); this.hud.banner('BARREL OVERHEATED', 1.2); }
+    // Your loader sees the barrel glowing and calls it, once, before it overheats.
+    if (this.heat > 0.8 && !this.hotCalled && this.station.crew.alive && !this.overheated) this.hotCalled = this.audio.shoutHot(0.9, 0.35);
     this.sustained = Math.min(1, this.sustained + 0.045);
     this.audio.mgShot();
     this.shake = Math.min(this.shake + 0.05, 0.45);
@@ -1324,6 +1326,7 @@ export class Game {
     this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak) * climate(this).cool);
     if (!this.firing) this.soak = Math.max(0, this.soak - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
+    if (this.heat < 0.5) this.hotCalled = false;
     // The hot barrel hisses until it has cooled, quieter as it cools.
     if (this.overheated || this.audio.hiss) this.audio.barrelHiss(this.overheated && !this.over ? 0.25 + (this.heat - 0.4) * 1.25 : 0);
     // Running between nests: crouched dash along the line.

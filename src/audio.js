@@ -12,6 +12,11 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   shoutHit: Array.from({ length: 48 }, (_, i) => `shout_hit${i + 1}`),
   // A man badly hurt: "I don't want to die!" (1-5), "I'm dying, help!" (6-10).
   shoutDying: Array.from({ length: 10 }, (_, i) => `shout_dying${i + 1}`),
+  // A nest's gunner loading his last belt ("Low ammo!") and out of belts ("Get more ammo!").
+  shoutLowAmmo: Array.from({ length: 5 }, (_, i) => `shout_lowammo${i + 1}`),
+  shoutAmmo: Array.from({ length: 5 }, (_, i) => `shout_ammo${i + 1}`),
+  // "Barrel overheating!" (1-5), "Hot barrel!" (6-10): your loader's warning, or a nest's gunner.
+  shoutHot: Array.from({ length: 10 }, (_, i) => `shout_hot${i + 1}`),
   shoutFireAtWill: ['shout_fireatwill1', 'shout_fireatwill2', 'shout_fireatwill3'],
   shoutFire: ['shout_fire1', 'shout_fire2', 'shout_fire3', 'shout_fire4', 'shout_fire5'],
   // "Enemy armor!" and "Enemy tank!" share one pool: either fits a tank coming up.
@@ -581,6 +586,12 @@ export class Audio {
    *  the same as any wound). Returns true if it was played (the recording loaded and nobody else
    *  was already shouting), so the caller can fall back to a synthesized cry. */
   shoutHit(dist = 1.5, pan = 0, bad = false) { return this._shout(bad && this.samples.shoutDying ? 'shoutDying' : 'shoutHit', dist, pan, true); }
+  /** "Low ammo!": a nest's gunner loading his last belt. Returns true if it played. */
+  shoutLowAmmo(dist = 1.5, pan = 0) { return this._shout('shoutLowAmmo', dist, pan); }
+  /** "Get more ammo!": a nest out of belts, waiting for the runner. */
+  shoutAmmo(dist = 1.5, pan = 0) { return this._shout('shoutAmmo', dist, pan, true); }
+  /** "Hot barrel!": your loader warning you the barrel is near overheating, or a nest's gun overheated. */
+  shoutHot(dist = 1.5, pan = 0) { return this._shout('shoutHot', dist, pan); }
   /** "Fire at will!": a nest about to be overrun, every man on it shooting. */
   shoutFireAtWill(dist = 1.5, pan = 0) { return this._shout('shoutFireAtWill', dist, pan, true); }
   /** "Fire!": an order to open fire, from the battery commander or a nest. */

@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.32
+- **You can hear a nest running out of ammunition.** As another nest's gunner loads his last
+  belt he shouts "Low ammo!", and when that's gone, "Get more ammo!", from where his gun is, so
+  you know which part of the line is about to go quiet before the radio says so.
+- **Your loader warns you of a hot barrel.** As your barrel nears overheating he shouts
+  "Barrel overheating!" or "Hot barrel!" (once, until it has cooled), and another nest's gunner
+  shouts it when his gun overheats.
+
 ## 0.60.31
 - **A badly wounded man now says so.** When a wound leaves you, a nest's gunner or one of our
   riflemen with less than about a third of his strength, he cries "I don't want to die!" or
