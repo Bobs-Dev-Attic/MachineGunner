@@ -342,6 +342,7 @@ function applyOptions() {
   rs.setProperty('--btn-scale', String(settings.btnSize || 1));
   rs.setProperty('--btn-alpha', String(settings.btnAlpha ?? 1));
   rs.setProperty('--cap', String(settings.caption || 1));
+  document.body.classList.toggle('nocap', settings.caption === 0); // radio captions off
   game.weather.sky.enabled.clouds = settings.clouds;
   game.weather.sky.enabled.glare = settings.glare;
   const saver = settings.batterySaver;

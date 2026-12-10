@@ -23,6 +23,11 @@ describe('validate', () => {
     expect(v.invert).toBe(opts.DEFAULTS.invert);
     expect(v.quality).toBe(opts.DEFAULTS.quality);
   });
+  it('keeps caption sizes, Off (0) included', () => {
+    expect(opts.validate({ caption: 0 }).caption).toBe(0);
+    expect(opts.validate({ caption: '0.85' }).caption).toBe(0.85);
+    expect(opts.validate({}).caption).toBe(1);
+  });
   it('coerces numeric strings', () => {
     expect(opts.validate({ artyReload: '45' }).artyReload).toBe(45);
     expect(opts.validate({ artyReload: '' }).artyReload).toBe(opts.DEFAULTS.artyReload);

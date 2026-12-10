@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.25
+- **Radio captions can be turned off** in Options (COMFORT): the radio still plays, with no
+  text on screen. There's also a new **Small** size.
+
 ## 0.60.24
 Vehicles and soldiers now collide.
 - **Men can't walk through vehicles or wrecks.** Enemy soldiers, dogs, our squad and runners

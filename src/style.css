@@ -118,6 +118,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 body.lefty #controls { --dir: -1; right: auto; left: calc(18px + var(--fr) * var(--btn-scale, 1) + env(safe-area-inset-left)); }
 /* Left-handed: the ammo count, heat and radio go to the right. */
 body.lefty #bottom-left { left: auto; right: calc(14px + env(safe-area-inset-right)); text-align: right; }
+body.nocap #radio { display: none; }
 body.lefty #radio { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 #air-btn { border-color: rgba(170, 210, 255, .6); } #air-btn.empty { opacity: .35; } #air-btn.empty.loading { opacity: .85; } #air-btn b { font-size: 16px; }
 #fire-btn { width: 118px; height: 118px; border-radius: 50%; font-size: 20px; font-weight: bold;

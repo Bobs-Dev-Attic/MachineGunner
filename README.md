@@ -431,7 +431,7 @@ a few are synthesized.
   COMFORT, screen shake, reduce flashing (dimmer blasts, muzzle flashes and lightning),
   blood and wounds, colour-blind friendly colours (blue and orange for green and red),
   red stars on Soviet caps and helmets (off by default for Lithuanian, Latvian and Ukrainian
-  language or region settings) and radio caption size. DONE stays on screen. The pause screen has volume and an OPTIONS
+  language or region settings) and radio captions (off, small, normal, large or largest). DONE stays on screen. The pause screen has volume and an OPTIONS
   button too; in a campaign mission RESTART and QUIT ask for a second tap.
 - **Controls**: the buttons sit in an arc round FIRE in the bottom corner, below the horizon.
   FLARE keeps its place by day, greyed out.

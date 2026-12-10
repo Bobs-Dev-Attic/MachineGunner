@@ -24,7 +24,7 @@ export const DEFAULTS = {
   arcade: { ...ARCADE_DEFAULTS },
   // Controls and sound
   sens: 1, invert: false, volume: 1, vfx: 1, vvo: 1, vamb: 1, haptics: true, lefty: false, btnSize: 1, btnAlpha: 1,
-  // Comfort: screen shake, reduce flashing, blood and wounds, colour-blind palette, caption size
+  // Comfort: screen shake, reduce flashing, blood and wounds, colour-blind palette, caption size (0 = no captions)
   shake: true, calm: false, gore: true, cb: false, caption: 1,
   // Soviet red stars: off by default where the symbol is restricted by law (Lithuania, Latvia, Ukraine).
   stars: !restrictedRegion(),
