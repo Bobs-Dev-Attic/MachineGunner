@@ -24,6 +24,7 @@ export class EnemyAI {
     const dist = toP.length();
     toP.normalize();
     const pe = e.pers;
+    if (e.officer) this.officers.foeOrders(e, dist);
     // Reaching a nest with nobody left alive in it: it falls.
     // Reaching a nest with nobody left alive in it: the first man there wrecks the gun, and it falls.
     if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun && e.state !== 'wreck' && !e.target.wrecker?.alive
@@ -1001,7 +1002,9 @@ export class EnemyAI {
     // A banzai attack (`banzai` mission) never falls back: they come on until the last man.
     if (this.mode === 'campaign' && this.mission.banzai) return;
     const lost = this.waveLost / Math.max(1, this.waveMen);
-    this.morale = 1 - lost * 0.95 - (this.officerLost ? 0.15 : 0) - Math.min(0.3, this.armourLost * 0.12) - this.shock;
+    // A nervous officer still out there: his men are readier to give it up.
+    const jumpy = this._officers.some((o) => o.alive && o.temper === 'nervous') ? 0.1 : 0;
+    this.morale = 1 - jumpy - lost * 0.95 - (this.officerLost ? 0.15 : 0) - Math.min(0.3, this.armourLost * 0.12) - this.shock;
     const OK = ['advance', 'aim', 'crouch', 'kneel', 'prone', 'flame', 'flee'];
     const canGo = (e) => e.alive && !e.retreat && !e.crippled && !e.isMedic && !e.team && !e.seat && OK.includes(e.state)
       && e.pers.archetype !== 'berserker';

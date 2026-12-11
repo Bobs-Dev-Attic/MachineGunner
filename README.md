@@ -394,6 +394,19 @@ a few are synthesized.
   in earlier fighting, ammunition boxes, helmets, jerrycans and tins, stacks of tyres (some of
   them burning, with black smoke), and newspaper, letters, cartons and rags that lie still in a
   light wind, skitter along in a fresh one and are lifted by the gusts (not when it's wet).
+- **Officers**: ours, on the radio, has the company for the battle and is named as it starts;
+  the enemy's come up with the waves. Each is steady, green or nervous, and a bad one gives bad
+  orders:
+  - our green lieutenant orders a cease fire with the enemy coming on ("Those could be our own
+    men!"): the other guns stop for a few seconds, until a sergeant tells him otherwise. He also
+    "corrects" your fire missions now and then, so the shells land long;
+  - our nervous captain orders a nest back to the second line (it goes quiet until its sergeant
+    refuses), and may spend one of your fire missions on the tree line where there's nobody yet;
+  - their green officer blows his whistle far too early and sends the men round him straight
+    across the open, bunched, no cover: a gift for your gun;
+  - their nervous officer halts the attack in the open at middle range, everyone flat (a target
+    for the artillery), and with him out there his men give up sooner.
+  The bad orders come no more than every minute or so; a steady officer gives none.
 - **Field radio**: spoken exchanges, recorded, for the main calls (the enemy's range as it
   closes, armor, smoke, artillery by sector, asking where the artillery is while the battery
   reloads (you, when you call it too soon, and the other nests when they're pressed), danger close, breakthrough, retreat, a man hit,
@@ -736,6 +749,7 @@ also deletes saved progress.
 | `src/litter.js` | Battlefield litter: brass, kit, tyres (and which of them burn), paper and rags blowing in the wind |
 | `src/objective.js` | Objectives (bridge, pass, airfield, battery, railway, depot): their set pieces, the sappers' route and charges, fuses you can shoot, and losing the mission |
 | `src/markers.js` | Target markers for called strikes: coloured smoke and the outline of the barrage or the strafing strip, until the strike is over |
+| `src/officers.js` | Officers, ours and theirs: steady, green or nervous, and the bad orders the green and the nervous give |
 | `src/radio.js` | The field radio: enemy position calls by clock bearing, gun reports (belts, ammo, wounded, help), warnings and orders from higher up, maydays, other units' traffic |
 | `src/campaign.js` | Campaigns (main and twelve historical battles), their missions and saved progress |
 | `src/terrain.js` | Maps (`MAPS`, `setMap`), where each map puts the nests (`STATION_SITES`) and how they're built (`NEST`: horseshoe, ring, deep, hasty, pit, wall; per map, per mission or per site), landforms (`features`: ridges, terraces, gullies), craters and the height function shared by the mesh, the cannon heightfield, the AI and bullet tracing |

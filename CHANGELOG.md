@@ -4,6 +4,21 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.36
+- **Officers who get it wrong.** Your company commander, named on the radio as the battle
+  starts, and the enemy officers who come up with the waves are each steady, green or nervous.
+  A bad one gives bad orders:
+  - **ours, green**: orders a cease fire with the enemy coming on ("Those could be our own
+    men!"), and the other guns stop for a few seconds until a sergeant tells him otherwise; and
+    he sometimes "corrects" your fire mission, so the shells land long;
+  - **ours, nervous**: orders a nest back to the second line, and it goes quiet until its
+    sergeant refuses; or spends one of your fire missions on the tree line, where nobody is yet;
+  - **theirs, green**: blows his whistle far too early and sends his men straight across the
+    open, bunched up, no cover;
+  - **theirs, nervous**: halts the attack out in the open, everyone flat, and with him out there
+    his men give up sooner.
+  You're told on the radio and on screen when it happens. A steady officer gives no bad orders.
+
 ## 0.60.35
 - **Fighting at the sandbags.** Men who reach a manned nest no longer just stand and shoot:
   - some lob a grenade into the pit (the man in it may grab it and throw it back out; your

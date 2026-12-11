@@ -36,7 +36,7 @@ const INDIAN_SURNAMES = ['Singh', 'Khan', 'Ram', 'Thapa', 'Gurung', 'Ahmed', 'La
 const FRENCH_SURNAMES = ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau',
   'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'Roux', 'Fournier', 'Girard', 'Benali', 'Diallo', 'Mercier', 'Blanc'];
 const NAMES_BY_KIT = { soviet: SOVIET_SURNAMES, british: BRITISH_SURNAMES, desert: BRITISH_SURNAMES, airborne: BRITISH_SURNAMES, aussie: AUSSIE_SURNAMES, indian: INDIAN_SURNAMES, french: FRENCH_SURNAMES };
-const surnames = () => NAMES_BY_KIT[LOOK.kit] || SURNAMES;
+export const surnames = () => NAMES_BY_KIT[LOOK.kit] || SURNAMES;
 const SPARE_BELTS = 3;
 const AI_RATE = 11;          // rounds per second (slightly slower than the player's gun to keep it cheap)
 const AI_BELT = 250;
@@ -128,7 +128,7 @@ export class Station {
 
   reset(expHint) {
     this.overrun = false; this.isPlayer = false; this.repairGun();
-    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0; this.closeT = 0;
+    this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0; this.closeT = 0; this.holdT = 0; this.panicT = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
     this.yaw = 0; this.pitch = -0.04;
@@ -392,6 +392,8 @@ export class Station {
       this.scanT = 0.5 + (1 - c.skill) * 1.3 + Math.random() * 0.4;
       if (this.target && (!prev || prev.e !== this.target.e)) this.pauseT = Math.max(this.pauseT, (1 - c.skill) * 0.5);
     }
+    // Ordered to cease fire: he waits on the gun, finger off the trigger.
+    if (this.holdT > 0) { this.holdT -= dt; this.target = null; this.burst = 0; }
     // Lay the gun: turn rate and steadiness come from skill; pressure and heat make it worse.
     const shake = 0.003 + (1 - c.skill) * 0.016 + Math.min(1, this.pressure) * 0.01 + this.heat * 0.006;
     this.err.x = this.err.x * 0.92 + (Math.random() - 0.5) * shake;

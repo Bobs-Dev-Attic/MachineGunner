@@ -35,6 +35,7 @@ import { OurLine } from './ourline.js';
 import { Litter } from './litter.js';
 import { Objective } from './objective.js';
 import { AirSupport } from './airsupport.js';
+import { Officers } from './officers.js';
 import { _shA, _shB, _shX, _shC, _shZ, _shY, _v, _v2, _q, _v3, _dir, raycaster, _m } from './scratch.js';
 import { MISSIONS } from './campaign.js';
 import { BELT, ARCADE_ARTY, RELOAD_TIME, YAW_LIMIT, PITCH_MIN, PITCH_MAX, RELOAD_LOADER, SWITCH_TIME, NEST_GUARD, ARTY_HELD, FLARES_HELD, MAX_FIRES, HEAT_PER_SHOT, MAX_CORPSES, COOL_RATE, FIRE_RATE } from './rules.js';
@@ -178,11 +179,12 @@ export class Game {
     this.litter = new Litter(this); this.litter.build();
     this.objective = new Objective(this);
     this.air = new AirSupport(this);
+    this.officers = new Officers(this);
     // The battle's subsystems, in update order. Each has update(dt); those with reset() are reset
     // for every new battle (Objective is built from the mission instead, in reset()).
     this.systems = [this.radio, this.tracks, this.blood, this.marks, this.casings, this.markers,
       this.booms, this.searchlights, this.houseFires, this.enemyArty, this.cover, this.paras, this.gliders,
-      this.impacts, this.skyWar, this.farBattle, this.ourLine, this.litter, this.objective, this.air];
+      this.impacts, this.skyWar, this.farBattle, this.ourLine, this.litter, this.objective, this.air, this.officers];
     // Muzzle flash light for each of the other nests' guns, so at night their bursts light up
     // their sandbags and the ground round them. A fixed set: the light count never changes.
     this.nestLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 20, 1); this.scene.add(l); return l; });

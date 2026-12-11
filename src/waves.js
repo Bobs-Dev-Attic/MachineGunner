@@ -10,6 +10,7 @@ import { releasePack } from './dogs.js';
 import { Jeep, FlameTank, Tank, Plane } from './vehicles.js';
 import { _v, _v3 } from './scratch.js';
 import { squadSize, Rifleman } from './squad.js';
+import { rollFoeTemper } from './officers.js';
 
 export class Waves {
   /** Time of day for an endless wave: mostly day, with dawn and dusk attacks and night raids later on. */
@@ -154,6 +155,8 @@ export class Waves {
       sapper,
       // A stick grenade kept for the sandbags (grenadiers have one more after their long throw).
       nades: !force.medic && weapon !== 'flamer' && (grenadier || Math.random() < 0.3) ? 1 : 0, cq: null, cqT: 0,
+      // An officer's temperament (officers.js): a veteran, or green, or nervous; each orders badly.
+      temper: officer ? rollFoeTemper() : null, born: this.time, ordered: false,
     };
     e.target = this.pickStation(e.pos, 30);
     e.lane = (x - e.target.pos.x) * 0.25 + (Math.random() - 0.5) * 16;

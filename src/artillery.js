@@ -14,6 +14,8 @@ export class Artillery {
     // The barrage comes down where the gunner is aiming: he calls the fall of shot onto his sights.
     const c = this.aimPoint(new THREE.Vector3());
     c.z = Math.min(c.z, -22); // never on our own trench
+    // Up the line to the battery: a green officer may "correct" it on the way.
+    c.copy(this.officers.adjustFire(c));
     this.radio.voArtillery(c);
     // The battery takes a while to lay its guns: longer some times than others, and now and
     // then much longer while it finishes another mission. Arcade batteries are quicker.
