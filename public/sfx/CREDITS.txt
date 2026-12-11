@@ -91,3 +91,4 @@ radio1-3.mp3: radio static and broken traffic.
 vo_*.mp3: radio exchanges and calls; the radio tone, static and key clicks are in the recordings. The "Where's that
   artillery?" exchanges (vo_arty_wait_able1, _bravo2, _charlie3) were made as separate calls and replies and joined
   with a silent gap, like the others. What each says is in cues_radio.csv / .json.
+  vo_chatter_1-3.mp3: other units' exchanges on the net, joined the same way from separate calls and replies.

@@ -375,6 +375,36 @@
    "repeat": "every 45",
    "transcript": "Command, Charlie Three. Where's that artillery? Copy. / Charlie Three, artillery almost ready. Stand by. Over.",
    "note": "Skip if any other radio line is playing"
+  },
+  {
+   "file": "vo_chatter_1.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
+  },
+  {
+   "file": "vo_chatter_2.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
+  },
+  {
+   "file": "vo_chatter_3.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
   }
  ]
 }

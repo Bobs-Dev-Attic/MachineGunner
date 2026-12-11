@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.34
+- **More voices on the radio.** Now and then, in a quiet moment of the battle, you overhear two
+  other units talking on the net: three new recorded exchanges, never over another call and not
+  more than one every 75 seconds. They have no caption for now.
+
 ## 0.60.33
 - **The line talks.** Our men now call the battle as it happens, from where they are:
   - "Hold the line!" as an attack goes in.

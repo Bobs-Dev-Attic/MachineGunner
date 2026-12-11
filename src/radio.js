@@ -313,7 +313,8 @@ export class Radio {
     // The rest of the net: other units' traffic, now and then, when the air is clear.
     if (!g.over && !this.q.length && this.busy <= 0 && (this.chatT -= dt) <= 0) {
       this.chatT = (g.inBreak ? 14 : 26) + Math.random() * 26;
-      if (this.time - this.lastTx > 6) this.chatter();
+      // In the fight, now and then a recorded exchange between two other units on the net.
+      if (this.time - this.lastTx > 6 && !(!g.inBreak && Math.random() < 0.4 && this.voCue('chatter'))) this.chatter();
     }
     if ((this.busy -= dt) > 0 || !this.q.length) return;
     // Most urgent first; stale chatter is dropped.

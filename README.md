@@ -390,7 +390,7 @@ a few are synthesized.
 - **Field radio**: spoken exchanges, recorded, for the main calls (the enemy's range as it
   closes, armor, smoke, artillery by sector, asking where the artillery is while the battery
   reloads (you, when you call it too soon, and the other nests when they're pressed), danger close, breakthrough, retreat, a man hit,
-  out of ammunition, reloading, gliders, the attack wiped out), played by the cue sheet
+  out of ammunition, reloading, gliders, the attack wiped out, and now and then in a quiet moment two other units talking on the net), played by the cue sheet
   `public/sfx/cues_radio.json` with the words shown on the set; the rest by text over static.
   The observation post also calls out enemy groups, tanks, mortars, machine
   guns, snipers and dogs by clock bearing and range from your gun; the other guns report
