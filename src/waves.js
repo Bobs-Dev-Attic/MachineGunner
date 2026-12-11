@@ -131,7 +131,9 @@ export class Waves {
       && this.enemies.filter((o) => o.alive && o.sapper).length < 2 + Math.floor(this.wave / 3);
     const pers = rollPersonality(this.wave, force.archetype);
     if (officer) pers.courage = Math.max(pers.courage, 0.8);
-    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, sapper: sapper && O.kind !== 'pass', look: rollLook({ officer, archetype: pers.archetype }) });
+    // Bayonets fixed for the assault: most of the riflemen in a banzai charge, about half elsewhere.
+    const bayonet = weapon === 'rifle' && !force.medic && Math.random() < (LOOK.foe === 'japanese' ? 0.9 : 0.45);
+    const rig = buildSoldier({ grenadier, officer, weapon, scale: pers.size, build: pers.build, lean: pers.lean, medic: !!force.medic, sapper: sapper && O.kind !== 'pass', look: rollLook({ officer, archetype: pers.archetype }), bayonet });
     let x = force.x ?? (Math.random() - 0.5) * 100, z = force.z ?? -88 - Math.random() * 25;
     const e = {
       rig, grenadier, officer, alive: true,
@@ -150,6 +152,8 @@ export class Waves {
       fuel: weapon === 'flamer' ? 1 : 0, empty: false, torchT: 0, torchDir: 0, torchAcc: 0,
       target: null, isMedic: !!force.medic, patient: force.patient || null, medic: null, vehicle: null, seat: null, stepT: 0,
       sapper,
+      // A stick grenade kept for the sandbags (grenadiers have one more after their long throw).
+      nades: !force.medic && weapon !== 'flamer' && (grenadier || Math.random() < 0.3) ? 1 : 0, cq: null, cqT: 0,
     };
     e.target = this.pickStation(e.pos, 30);
     e.lane = (x - e.target.pos.x) * 0.25 + (Math.random() - 0.5) * 16;
@@ -341,7 +345,7 @@ export class Waves {
     this.hud.banner(early ? `WAVE ${this.wave} BROKEN · NEXT WAVE COMING` : `WAVE ${this.wave} REPELLED`, 3);
     // Reinforcements: lost nests are retaken and dead gunners replaced by green recruits.
     for (const st of this.stations) {
-      if (st.overrun) { st.overrun = false; this.notify(`${st.name} retaken`, 'good'); }
+      if (st.overrun) { st.overrun = false; st.repairGun(); this.notify(`${st.name} retaken`, 'good'); }
       if (!st.crew.alive) st.reliefT = 0; // a replacement sets off from the rear straight away
       else st.crew.hp = Math.min(st.crew.maxHp, st.crew.hp + 30);
     }

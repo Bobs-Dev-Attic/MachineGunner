@@ -15,6 +15,8 @@ export class EnemyAI {
     if (e.state === 'ride') { this.updateRider(e, dt); return; }
     if (e.state === 'dragged') { this.updateDragged(e, dt); return; }
     if (e.team && e.team.withdrawn && e.state !== 'medicLeave') { e.state = 'medicLeave'; }
+    // Knocked out of a fight at the sandbags (hit, thrown down): it's over for now.
+    if (e.cq && e.state !== 'cqLob' && e.state !== 'cqClose') this.endClose(e, e.state, e.stateT);
     // Objective: the nearest nest still holding out.
     if (e.target.overrun) e.target = this.pickStation(e.pos);
     const T = e.target.aimPos;
@@ -23,7 +25,9 @@ export class EnemyAI {
     toP.normalize();
     const pe = e.pers;
     // Reaching a nest with nobody left alive in it: it falls.
-    if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun) this.overrunStation(e.target);
+    // Reaching a nest with nobody left alive in it: the first man there wrecks the gun, and it falls.
+    if (dist < 2.6 && !e.isMedic && !e.target.isPlayer && !e.target.crew.alive && !e.target.overrun && e.state !== 'wreck' && !e.target.wrecker?.alive
+      && e.weapon !== 'flamer' && !e.vehicle) { e.state = 'wreck'; e.stateT = 2.4 + Math.random() * 0.8; e.target.wrecker = e; e.cq = null; }
     e.suppress = Math.max(0, e.suppress - dt * (0.5 + pe.courage * 0.6));
     // Fear fades, much faster with an officer close by to rally the men.
     const rally = this._officers.some((o) => o !== e && o.pos.distanceToSquared(e.pos) < 625);
@@ -154,6 +158,7 @@ export class EnemyAI {
           if (dist < e.flameRange) { e.state = 'flame'; e.flameT = 2.2; e.flameOn = true; }
           break;
         }
+        if (!storming && dist < 6.5 && this.closeAssault(e)) break;
         if (!storming && dist < (ranged ? 5.5 : 3)) { e.state = 'aim'; e.stateT = 1.0; break; }
         if (e.stateT <= 0 && ranged && !storming && !e.rushing && !e.cov) {
           const r = Math.random();
@@ -210,6 +215,7 @@ export class EnemyAI {
         e.fireT -= dt;
         if (e.fireT <= 0) { this.enemyShoot(e, dist); e.fireT = e.weapon === 'smg' ? 1.4 + Math.random() : dist < 6 ? 0.9 : 1.3 + Math.random(); }
         if ((e.stateT <= 0 && dist >= (ranged ? 5.5 : 3)) || storming) { e.state = 'advance'; e.stateT = 2.5 + Math.random() * 3; }
+        else if (e.stateT <= 0 && dist < 6.5 && this.closeAssault(e)) break;
         break;
       }
       case 'crouch': {
@@ -290,6 +296,66 @@ export class EnemyAI {
         if (e.voiceT <= 0 && Math.random() < dt * 0.5) { e.voiceT = 2; this.enemyVoice(e, 'panic'); }
         if (e.pos.z < -118) { this.routEnemy(e); return; }
         if (e.stateT <= 0 && e.fear < 0.3 + pe.courage && !e.empty && !e.retreat) { e.state = 'crouch'; e.stateT = 1.2; } // regroups
+        break;
+      }
+      case 'cqLob': {
+        // A stick grenade lobbed over the sandbags into the pit.
+        pose = 'throw'; faceDir = _v.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+        e.throwT += dt * 1.4;
+        if (e.throwT >= 0.7 && !e.cqDone) { e.cqDone = true; e.nades--; this.lobIntoNest(e, e.target); }
+        if (e.throwT >= 1) this.endClose(e, 'crouch', 1.4);
+        break;
+      }
+      case 'cqClose': {
+        // Up onto the sandbags and into the men behind them: bayonet, knife or a rifle fired
+        // straight down into the pit.
+        const st = e.target;
+        if (st.overrun || (!st.isPlayer && !st.crew.alive) || e.inj.disarmed && e.cq !== 'knife' || e.stateT <= 0) { this.endClose(e, 'advance', 1); break; }
+        const reach = e.cq === 'point' ? 2.7 : 1.9;
+        // Stopped short by the sandbags (he's at them already): close enough.
+        if (dist > reach && e.throwT === 0) e.cqStuck = dist < (e.cqLast ?? 99) - 0.02 ? 0 : (e.cqStuck || 0) + dt;
+        e.cqLast = dist;
+        if (dist > reach && e.throwT === 0 && e.cqStuck < 0.5) {
+          pose = 'run'; moveSpeed = e.speed * limp * 1.15;
+          heading = _v2.set(T.x - e.pos.x, 0, T.z - e.pos.z).normalize();
+          break;
+        }
+        faceDir = _v.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+        if (e.cq === 'point') {
+          pose = 'aimDown'; rate = 14;
+          e.fireT -= dt;
+          if (e.fireT <= 0) {
+            this.pointBlank(e, st);
+            e.fireT = e.weapon === 'smg' ? 0.45 + Math.random() * 0.3 : 1.0 + Math.random() * 0.5;
+            if (++e.cqStep >= (e.weapon === 'smg' ? 5 : 3)) this.endClose(e, 'crouch', 1.2);
+          }
+          break;
+        }
+        // Stab: a slower wind-up at your own nest, so you see it coming and can get him first.
+        pose = e.cq === 'knife' ? 'knife' : 'lunge'; rate = 18;
+        if (e.cq === 'knife') e.rig.knife.visible = true;
+        const was = e.throwT;
+        e.throwT += dt / (st.isPlayer ? 1.25 : 0.95);
+        if (was < 0.55 && e.throwT >= 0.55) this.closeStrike(e, st);
+        if (e.throwT >= 1) { e.throwT = 0; if (++e.cqStep >= 3) this.endClose(e, 'crouch', 1); }
+        break;
+      }
+      case 'wreck': {
+        // Over the gun of an empty nest, smashing it with his rifle butt; then a grenade in the breech.
+        const st = e.target;
+        if (st.crew.alive || st.overrun) { st.wrecker = null; e.state = 'advance'; e.stateT = 1; break; }
+        // Over the sandbags and into the pit first.
+        if (dist > 1.25) {
+          pose = 'run'; moveSpeed = Math.min(e.speed, 2.2) * limp;
+          heading = _v2.set(T.x - e.pos.x, 0, T.z - e.pos.z).normalize();
+          e.stateT += dt; // the work starts once he's at the gun
+          break;
+        }
+        pose = 'smash'; rate = 12; faceDir = _v.set(T.x - e.pos.x, 0, T.z - e.pos.z);
+        const ph = e.phase; e.phase += dt * 5.2;
+        // A blow lands each time the butt comes down.
+        if (Math.floor((ph + Math.PI / 2) / (Math.PI * 2)) !== Math.floor((e.phase + Math.PI / 2) / (Math.PI * 2))) this.gunBlow(st);
+        if (e.stateT <= 0) { this.wreckGun(st); st.wrecker = null; e.state = 'advance'; e.stateT = 2; }
         break;
       }
       case 'throw': {
@@ -810,6 +876,103 @@ export class EnemyAI {
       if (this.over || !r.alive) return;
       if (willHit) r.shot(from); else r.nearMiss();
     }, d / 700 * 1000);
+  }
+
+  /** An attacker at the sandbags (`e.target` with someone alive in it) picks how he goes in:
+   *  a grenade over the top, the bayonet, a knife, or his rifle fired down into the pit. Two
+   *  at most at one nest at a time; the rest keep shooting from close by. True if he started. */
+  closeAssault(e) {
+    const st = e.target;
+    if (!st || st.overrun || e.isMedic || e.team || e.sapper || e.vehicle || (!st.isPlayer && !st.crew.alive)) return false;
+    if (this.time < e.cqT || e.weapon === 'flamer') return false;
+    let n = 0;
+    for (const o of this.enemies) if (o !== e && o.alive && o.cq && o.target === st) n++;
+    if (n >= 2) { e.cqT = this.time + 2; return false; }
+    let act;
+    const armed = !e.inj.disarmed && e.weapon !== 'none' && !e.rig.rifleDropped;
+    if (e.nades > 0 && !e.inj.armR) act = 'lob';
+    else if (!armed) act = e.inj.armR ? null : 'knife';
+    else if (e.weapon === 'smg') act = Math.random() < 0.8 ? 'point' : 'knife';
+    else if (e.rig.bayonet) act = Math.random() < 0.75 ? 'stab' : 'point';
+    else act = Math.random() < (e.officer ? 0.6 : 0.4) ? 'knife' : 'point';
+    if (!act) return false;
+    e.cq = act; e.state = act === 'lob' ? 'cqLob' : 'cqClose';
+    e.stateT = 9; e.cqStep = 0; e.throwT = 0; e.cqDone = false; e.fireT = 0.3 + Math.random() * 0.3; e.cqStuck = 0; e.cqLast = null;
+    if (act !== 'lob' && Math.random() < 0.6) this.enemyVoice(e, 'battleCry');
+    return true;
+  }
+
+  /** Done at the sandbags for now: back to `state` for `t` s, and not again for a few seconds. */
+  endClose(e, state, t) {
+    e.cq = null; e.state = state; e.stateT = t; e.throwT = 0; e.cqT = this.time + 2.5 + Math.random() * 2;
+    if (e.rig.knife) e.rig.knife.visible = false;
+  }
+
+  /** The bayonet or the knife going in: a man at the gun, or you. */
+  closeStrike(e, st) {
+    const pd = e.pos.distanceTo(this.playerPos);
+    if (Math.random() < 0.5) this.enemyVoice(e, 'heave', pd);
+    // Most blows land; some are knocked aside or miss in the scramble.
+    if (Math.random() > (st.isPlayer ? 0.7 : 0.78)) { this.audio.sandbag(pd, this.panOf(e.pos)); return; }
+    _v2.set(st.aimPos.x, st.aimPos.y - 0.3, st.aimPos.z);
+    this.particles.blood(_v2, _v3.set(st.aimPos.x - e.pos.x, 0.3, st.aimPos.z - e.pos.z).normalize());
+    if (st.isPlayer) {
+      // Your loader takes it if he's there, now and then; otherwise you do.
+      if (st.crew.alive && Math.random() < 0.35) st.hurt(30 + Math.random() * 25, e.cq === 'knife' ? 'knife' : 'bayonet');
+      else { this.damage(16 + Math.round(Math.random() * 14), false, e.pos); this.shake = Math.min(1, this.shake + 0.5); }
+    } else st.hurt(32 + Math.random() * 30, e.cq === 'knife' ? 'knife' : 'bayonet');
+  }
+
+  /** A round fired from the parapet straight down into the pit. */
+  pointBlank(e, st) {
+    e.rig.muzzle.getWorldPosition(_v2);
+    this.particles.fire.spawn(_v2, { x: 0, y: 0, z: 0 }, 0.14, 0xffd27a, 0.06);
+    this.particles.smoke.spawn(_v2, { x: 0, y: 0.4, z: 0 }, 0.15, 0x9a9a92, 0.8);
+    const pd = e.pos.distanceTo(this.playerPos), pan = this.panOf(e.pos);
+    if (e.weapon === 'smg') this.audio.smg(pd, pan); else this.audio.rifle(pd, pan);
+    if (Math.random() < 0.55) {
+      if (st.isPlayer) {
+        if (st.crew.alive && Math.random() < 0.3) st.hurt(14 + Math.random() * 12, 'shot');
+        else this.damage(9 + Math.round(Math.random() * 9), false, e.pos);
+      } else st.hurt(14 + Math.random() * 14, 'shot');
+    } else this.particles.dirt(_v3.set(st.aimPos.x + (Math.random() - 0.5), st.ground + 0.1, st.aimPos.z + (Math.random() - 0.5)));
+  }
+
+  /** A short lob over the sandbags that lands in the pit (game.js: a grenade with `inNest`). */
+  lobIntoNest(e, st) {
+    e.rig.R.el.getWorldPosition(_v2);
+    const tgt = new THREE.Vector3(st.aimPos.x + (Math.random() - 0.5) * 0.8, st.ground + 0.05, st.aimPos.z + (Math.random() - 0.5) * 0.8);
+    const T = 0.75 + Math.random() * 0.2;
+    const vel = new THREE.Vector3((tgt.x - _v2.x) / T, (tgt.y - _v2.y + 0.5 * 9.8 * T * T) / T, (tgt.z - _v2.z) / T);
+    const mesh = new THREE.Mesh(this.grenadeGeo, this.grenadeMat);
+    mesh.position.copy(_v2);
+    this.scene.add(mesh);
+    this.grenades.push({ mesh, vel, fuse: T + 1.0 + Math.random() * 0.5, landed: false, inNest: st, from: e.pos.clone() });
+    if (st.isPlayer) this.hud.banner('GRENADE!', 1.2);
+  }
+
+  /** One blow of a rifle butt on the gun: sparks and a clang. */
+  gunBlow(st) {
+    st.gun.muzzle.getWorldPosition(_v2);
+    _v2.lerp(st.aimPos, 0.5);
+    for (let i = 0; i < 4; i++) this.particles.fire.spawn(_v2, { x: (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }, 0.03, 0xffd890, 0.25);
+    const pd = st.pos.distanceTo(this.playerPos);
+    if (pd < 90) this.audio.ricochet(pd, this.panOf(st.pos));
+  }
+
+  /** The gun of an empty nest wrecked (a grenade in the breech), and the nest falls. */
+  wreckGun(st) {
+    st.gun.muzzle.getWorldPosition(_v2);
+    _v2.lerp(st.aimPos, 0.5);
+    this.particles.fire.spawn(_v2, { x: 0, y: 1, z: 0 }, 0.5, 0xffb050, 0.18);
+    for (let i = 0; i < 8; i++) this.particles.smoke.spawn(_v2, { x: (Math.random() - 0.5) * 1.5, y: 1 + Math.random(), z: (Math.random() - 0.5) * 1.5 }, 0.3, 0x3a3632, 2.5);
+    const pd = st.pos.distanceTo(this.playerPos);
+    this.audio.explosion(pd, this.panOf(st.pos), 1.5);
+    // The gun knocked off its mount: barrel drooping, twisted on the tripod.
+    st.wrecked = true;
+    st.gun.group.rotation.set(0.42, 0.35, 0.55);
+    st.gun.group.position.y = -0.32;
+    this.overrunStation(st);
   }
 
   throwGrenade(e) {

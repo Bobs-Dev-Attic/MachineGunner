@@ -10,7 +10,7 @@ const MAT = {
   tunicOfficer: M(0x6d6a60),
   // Our side: olive drab with a flatter, wide-brimmed helmet.
   allyTunic: M(0x5f6236), allyTrousers: M(0x55573a), allyHelmet: M(0x4b5130),
-  armband: M(0xe8e4d8),
+  armband: M(0xe8e4d8), blade: M(0x8a8f94),
 };
 const brimGeo = new THREE.CylinderGeometry(0.21, 0.23, 0.025, 8);
 const bandGeo = new THREE.BoxGeometry(0.125, 0.08, 0.125);
@@ -207,6 +207,8 @@ const rifleBarrelGeo = new THREE.BoxGeometry(0.025, 0.025, 0.45);
 const satchelGeo = new THREE.BoxGeometry(0.26, 0.22, 0.12);
 const packGeo = new THREE.BoxGeometry(0.3, 0.3, 0.12);
 const smgGeo = new THREE.BoxGeometry(0.045, 0.07, 0.42);
+const bayonetGeo = new THREE.BoxGeometry(0.012, 0.03, 0.3);
+const knifeGeo = new THREE.BoxGeometry(0.014, 0.028, 0.2);
 const smgBarrelGeo = new THREE.BoxGeometry(0.02, 0.02, 0.22);
 const smgMagGeo = new THREE.BoxGeometry(0.03, 0.17, 0.035);
 const tankGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 7);
@@ -228,7 +230,7 @@ function part(name, geo, mat, parent, y) {
  * Build a soldier. Local +Z is forward. Returns rig with pivots for animation
  * and `parts` (hit meshes that become ragdoll bodies).
  */
-export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null, stripes = 0, sapper = false } = {}) {
+export function buildSoldier({ grenadier = false, officer = false, weapon = 'rifle', scale = 1, ally = false, medic = false, build = 1, lean = 0.28, look = null, stripes = 0, sapper = false, bayonet = false } = {}) {
   look = look || rollLook({ ally, officer });
   const root = new THREE.Group();
   root.scale.setScalar(scale);
@@ -466,6 +468,8 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
     rifle.add(new THREE.Mesh(rifleStockGeo, MAT.wood));
     const barrel = new THREE.Mesh(rifleBarrelGeo, MAT.metal); barrel.position.set(0, 0.03, 0.5); rifle.add(barrel);
     muzzle.position.set(0, 0.03, 0.75);
+    // A fixed bayonet, merged into the rifle with the rest (no extra draw).
+    if (bayonet) { const b = new THREE.Mesh(bayonetGeo, MAT.blade); b.position.set(0, 0.012, 0.86); rifle.add(b); }
   }
   rifle.add(muzzle);
   spine.add(rifle);
@@ -485,7 +489,12 @@ export function buildSoldier({ grenadier = false, officer = false, weapon = 'rif
   const hitMeshes = Object.values(parts);
   if (satchel) hitMeshes.push(satchel);
   bake(root, parts, rifle, pilot, satchel);
-  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none', look };
+  // A trench knife in the right fist, out only for a fight at the sandbags (its own small draw
+  // then, none the rest of the time).
+  const knife = new THREE.Mesh(knifeGeo, MAT.blade);
+  knife.position.set(0, -0.2, 0.08); knife.rotation.x = 0.35; knife.visible = false;
+  R.fa.add(knife);
+  return { root, hips, spine, neck, L, R, LL, RL, rifle, muzzle, parts, hitMeshes, satchel, pilot, weapon, scale, build, lean, rifleDropped: weapon === 'none', look, bayonet: bayonet && weapon === 'rifle', knife };
 }
 
 // ---------- baking: one draw per body part instead of one per button ----------
@@ -573,7 +582,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * Procedural animation. pose: 'run' | 'aim' | 'kneel' | 'crouch' | 'throw' | 'jump' |
- * 'prone' | 'crawl' | 'proneAim' | 'flame' | 'spin' | 'stagger' | 'writhe'.
+ * 'prone' | 'crawl' | 'proneAim' | 'flame' | 'spin' | 'stagger' | 'writhe', and the fight at the
+ * sandbags: 'lunge' (bayonet), 'knife', 'smash' (rifle butt on a gun), 'aimDown'.
  * `inj` ({ armL, armR, legL, legR, disarmed }) layers wounds on top: dangling arms, limping.
  */
 export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) {
@@ -695,6 +705,36 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
     P.hipsY = 0.56; P.spineX = 0.25; P.neckX = -0.15;
     P.lTh = -1.45; P.lKn = 1.45; P.rTh = 0.15; P.rKn = 1.55;
     P.lSh = [-1.35, 0, 0.2]; P.rSh = [-1.35, 0, -0.2]; P.lEl = -0.35; P.rEl = -0.35;
+  } else if (pose === 'lunge') {
+    // Bayonet thrust at a man in the pit: drawn back to the hip (throwT 0-0.45), driven
+    // forward and down with the weight on the front foot (0.45-0.6), then pulled back.
+    const wind = Math.min(1, throwT / 0.45), out = throwT < 0.45 ? 0 : throwT < 0.6 ? (throwT - 0.45) / 0.15 : Math.max(0, 1 - (throwT - 0.6) / 0.4);
+    P.hipsY = 0.86 - out * 0.12; P.spineX = 0.15 + out * 0.45 - wind * (1 - out) * 0.1; P.neckX = -0.1 - out * 0.25;
+    P.lTh = -0.35 - out * 0.65; P.lKn = 0.35 + out * 0.55; P.rTh = 0.3 + out * 0.35; P.rKn = 0.15;
+    P.lSh = [lerp(-1.2, -1.5, out), 0, 0.45]; P.lEl = lerp(-0.6, -0.1, out);
+    P.rSh = [lerp(-0.5, -1.2, out), 0, -0.55]; P.rEl = lerp(-1.4, -0.5, out);
+    P.rifle = [0.08, lerp(0.28, 0.4, out), lerp(0.05, 0.6, out) - wind * (1 - out) * 0.1, lerp(-0.1, 0.35, out), 0, 0];
+  } else if (pose === 'knife') {
+    // Overhand stab with the trench knife: fist raised (throwT 0-0.5), brought down hard.
+    const up = Math.min(1, throwT / 0.5), down = throwT < 0.5 ? 0 : throwT < 0.65 ? (throwT - 0.5) / 0.15 : Math.max(0, 1 - (throwT - 0.65) / 0.35);
+    P.hipsY = 0.88 - down * 0.1; P.spineX = 0.1 + down * 0.5; P.neckX = -0.15 - down * 0.3;
+    P.lTh = -0.45 - down * 0.4; P.lKn = 0.4 + down * 0.4; P.rTh = 0.35; P.rKn = 0.2;
+    P.rSh = [lerp(-0.6, -2.9, up * (1 - down)) + down * -0.9, 0, -0.25]; P.rEl = lerp(-0.3, -1.3, up * (1 - down)) - down * 0.2;
+    P.lSh = [-1.3, 0, 0.35]; P.lEl = -0.4; // the other hand grabbing at him
+    P.rifle = [0.15, 0.3, -0.2, -1.4, 0, 0.4]; // slung on his back
+  } else if (pose === 'smash') {
+    // Rifle reversed, butt down, raised and brought down on the gun again and again.
+    const h = Math.max(0, Math.sin(phase)) ** 0.6;
+    P.hipsY = 0.84; P.spineX = 0.15 + (1 - h) * 0.55; P.neckX = -0.35;
+    P.lTh = -0.5; P.lKn = 0.5; P.rTh = 0.35; P.rKn = 0.25;
+    P.lSh = [lerp(-1.2, -2.7, h), 0, 0.2]; P.rSh = [lerp(-1.0, -2.6, h), 0, -0.2]; P.lEl = -0.3; P.rEl = -0.45;
+    P.rifle = [0.03, lerp(0.15, 0.85, h), 0.38, -1.5, 0, 0];
+  } else if (pose === 'aimDown') {
+    // Standing on the parapet, firing down into the pit.
+    P.spineX = 0.55; P.neckX = 0.15;
+    P.lTh = -0.35; P.rTh = 0.3; P.lKn = 0.45; P.rKn = 0.2;
+    P.lSh = [-1.45, 0, 0.45]; P.rSh = [-1.2, 0, -0.55]; P.lEl = -0.25; P.rEl = -1.0;
+    P.rifle = [0.08, 0.5, 0.32, 0.25, 0, 0];
   } else if (pose === 'throw') {
     P.spineX = 0.1 - Math.sin(throwT * Math.PI) * 0.3;
     P.lTh = -0.4; P.rTh = 0.35; P.lKn = 0.3; P.rKn = 0.2;
@@ -705,7 +745,7 @@ export function animateSoldier(rig, pose, phase, blend, throwT = 0, inj = null) 
   // ---- wounds layered over upright poses
   if (inj && P.hipsRX === 0 && pose !== 'spin') {
     const upright = pose !== 'stagger';
-    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump' || pose === 'creep'))) && upright && pose !== 'drag' && pose !== 'treat' && pose !== 'push') {
+    if ((inj.disarmed || (rig.weapon === 'none' && (pose === 'run' || pose === 'jump' || pose === 'creep'))) && upright && pose !== 'drag' && pose !== 'treat' && pose !== 'push' && pose !== 'knife') {
       // Empty-handed: pump the arms while running, hands up otherwise.
       if (pose === 'run' || pose === 'jump') { P.lSh = [s * 0.9, 0, 0.15]; P.rSh = [-s * 0.9, 0, -0.15]; P.lEl = -1.3; P.rEl = -1.3; }
       else { P.lSh = [-1.2, 0, 0.3]; P.rSh = [-1.2, 0, -0.3]; P.lEl = -1.4; P.rEl = -1.4; }

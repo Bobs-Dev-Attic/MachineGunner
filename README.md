@@ -162,8 +162,15 @@ a few are synthesized.
     recruits hold the trigger down, overheat their gun and pick targets almost at random.
     Crews gain experience from their kills.
   - Crews take hits from rifles, grenades, flames, shells and strafing, and can be killed.
-    A silent nest is stormed: when the enemy reaches it, it is **overrun** and they push
-    along the line toward the next nest. Between waves lost nests are retaken.
+    A silent nest is stormed: the first man in smashes the gun with his rifle butt and drops a
+    grenade in the breech, then it is **overrun** and they push along the line toward the next
+    nest. Between waves lost nests are retaken with a fresh gun.
+  - **Fighting at the sandbags**: men who reach a manned nest, yours included, go in. Some lob
+    a grenade into the pit (the man in it may throw it back out; at yours, your loader does
+    about half the time). Some lunge with the bayonet or a trench knife, with a wind-up you
+    can see coming. Some climb onto the parapet and fire straight down into it. No more than
+    two at a nest at a time; the rest keep shooting from close by. Bayonets are fixed on about
+    half the riflemen, and on nearly all in a banzai charge.
   - **Reinforcements**: about 12 s after a crew is killed (at once between waves) a
     replacement, usually a green recruit, runs up from the rear and takes over the gun. The
     nest's card reads "relief coming" meanwhile. Enemy riflemen and SMG gunners in range
@@ -562,7 +569,8 @@ a few are synthesized.
 - **Fire missions**: artillery isn't instant. You radio the request for the sector in your
   sights; the battery fires 5 to 13 seconds later (now and then up to 20, while it finishes
   another mission; 3 to 5 in arcade) and answers "on the way" as its guns go off, and the
-  shells land a few seconds after that. Aim ahead of a moving target.
+  shells land a few seconds after that, one after another (eight over two or three seconds,
+  never two together). Aim ahead of a moving target.
   The spot is marked as soon as you call it: red smoke and a red circle the size of the
   barrage, on the ground and the minimap. The marking fades as the guns get ready and is gone
   when they fire.

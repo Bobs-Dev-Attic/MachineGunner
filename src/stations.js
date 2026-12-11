@@ -127,7 +127,7 @@ export class Station {
   }
 
   reset(expHint) {
-    this.overrun = false; this.isPlayer = false;
+    this.overrun = false; this.isPlayer = false; this.repairGun();
     this.ammo = AI_BELT; this.heat = 0; this.soak = 0; this.overheated = false; this.reloading = 0; this.hitCallT = 0; this.fawT = 0; this.closeT = 0;
     // Spare belts in the nest; when they run out the gun falls silent until a runner brings more.
     this.beltLoad = SPARE_BELTS; this.belts = SPARE_BELTS; this.dry = false; this.resupT = 0;
@@ -166,6 +166,13 @@ export class Station {
       root.rotation.set(0, Math.PI, 0);
     }
     this.gun.group.visible = !this.isPlayer;
+  }
+
+  /** A fresh gun on the mount where the wrecked one was (a nest retaken, a new battle). */
+  repairGun() {
+    this.wrecked = false; this.wrecker = null;
+    this.gun.group.rotation.set(0, 0, 0);
+    this.gun.group.position.set(0, -0.1, 0.05);
   }
 
   setPlayer(on) {

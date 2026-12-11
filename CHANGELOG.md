@@ -4,6 +4,22 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.35
+- **Fighting at the sandbags.** Men who reach a manned nest no longer just stand and shoot:
+  - some lob a grenade into the pit (the man in it may grab it and throw it back out; your
+    loader does about half the time);
+  - some go in with the bayonet, or a trench knife, with a wind-up you can see coming at your
+    own nest, so you can get him first;
+  - some climb onto the parapet and fire straight down into it.
+  Two at most go in at one nest at a time. About half the riflemen have fixed bayonets now,
+  and nearly all in a banzai charge.
+- **A nest isn't simply overrun any more:** the first man into an empty nest smashes the gun
+  with his rifle butt and drops a grenade in the breech, leaving it wrecked. It's replaced when
+  the nest is retaken.
+- **Artillery lands in succession.** Your barrage was already gun by gun; now no pattern can
+  land two shells together: the enemy's salvos, the destroyers' and the arcade barrage are
+  spread out too (a Katyusha ripple stays quick).
+
 ## 0.60.34
 - **More voices on the radio.** Now and then, in a quiet moment of the battle, you overhear two
   other units talking on the net: three new recorded exchanges, never over another call and not

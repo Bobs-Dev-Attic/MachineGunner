@@ -914,7 +914,7 @@ export class Game {
     return rd;
   }
 
-  explode(pos, radius, power, source, incendiary = false, _armour = false, spare = null) {
+  explode(pos, radius, power, source, incendiary = false, _armour = false, spare = null, spareNest = null) {
     const gh = heightAt(pos.x, pos.z);
     pos.y = Math.max(pos.y, gh);
     const wl = waterLevel(pos.x, pos.z), wet = wl > pos.y - 0.05;
@@ -999,6 +999,7 @@ export class Game {
     }
     // Nests: sandbags take the blast first, then the player and the crews.
     for (const st of this.stations) {
+      if (st === spareNest) continue; // its men are dealt with by the caller (a grenade in the pit)
       const d = pos.distanceTo(st.aimPos);
       if (d < radius * 1.6) {
         for (const b of this.env.nestBags) {
@@ -1572,12 +1573,41 @@ export class Game {
         const gh = heightAt(gr.mesh.position.x, gr.mesh.position.z);
         // Parapets stop grenades a little short of the guns.
         const gp = gr.mesh.position;
-        const atWall = this.stations.some((st) => Math.hypot(gp.x - st.pos.x, gp.z - st.pos.z) < 1.7);
+        const atWall = !gr.inNest && this.stations.some((st) => Math.hypot(gp.x - st.pos.x, gp.z - st.pos.z) < 1.7);
         if (gp.y < gh + 0.05 || (atWall && gp.y < gh + 0.8)) {
           gr.landed = true; gr.mesh.position.y = Math.max(gh + 0.05, gr.mesh.position.y);
+          // In the pit: a man in it may grab it and hurl it back out, if he's quick.
+          const st = gr.inNest;
+          if (st && st.crew.alive && !gr.tried) {
+            gr.tried = true;
+            if (Math.random() < (st.isPlayer ? 0.45 : 0.3)) gr.tossT = 0.35 + Math.random() * 0.3;
+          }
         }
       }
-      if (gr.fuse <= 0) { this.scene.remove(gr.mesh); this.explode(gr.mesh.position.clone(), 4.5, 7); }
+      if (gr.tossT != null && (gr.tossT -= dt) <= 0) {
+        // Thrown out over the sandbags toward where it came from.
+        gr.tossT = null; gr.landed = false;
+        const st = gr.inNest; gr.inNest = null;
+        const back = _v.set(gr.from.x - st.pos.x, 0, gr.from.z - st.pos.z).normalize();
+        gr.vel.set(back.x * 9, 4.5, back.z * 9);
+        gr.mesh.position.set(st.aimPos.x, st.aimPos.y + 0.2, st.aimPos.z);
+        gr.fuse = Math.max(gr.fuse, 0.9);
+        if (st.isPlayer) this.notify('Your loader threw the grenade back out!', 'good');
+      }
+      if (gr.fuse <= 0) {
+        this.scene.remove(gr.mesh);
+        // Burst in the pit itself: nothing between it and the men. Dealt with here rather than by
+        // the blast's own sums, which at point-blank would kill you outright every time.
+        const st = gr.inNest?.overrun ? null : gr.inNest;
+        this.explode(gr.mesh.position.clone(), 4.5, 7, null, false, false, null, st);
+        if (st) {
+          if (st.isPlayer) {
+            if (st.crew.alive && Math.random() < 0.5) st.hurt(45 + Math.random() * 45, 'blast');
+            this.damage(26 + Math.round(Math.random() * 14), false, gr.mesh.position);
+            this.shake = 1;
+          } else if (st.crew.alive) st.hurt(60 + Math.random() * 60, 'blast');
+        }
+      }
     }
     this.grenades = this.grenades.filter((g2) => g2.fuse > 0);
 

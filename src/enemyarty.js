@@ -71,7 +71,7 @@ export class EnemyArtillery {
       // Along the trench: often onto the nest, sometimes either side of it along our line.
       const along = Math.random() < 0.35 ? (Math.random() - 0.5) * 30 : 0;
       const p = _v.set(s.st.pos.x + along + Math.cos(a) * err, 0, s.st.pos.z + Math.sin(a) * err * 0.8 + 1);
-      g.shells.push({ pos: p.clone(), t: flight + i * 0.25 + Math.random() * 0.2, r: 5, p: 9, incoming: true });
+      g.shells.push({ pos: p.clone(), t: flight + i * 0.45 + Math.random() * 0.2, r: 5, p: 9, incoming: true });
       s.k++; s.left--;
     }
     if (s.left <= 0) this.shoot = null;
