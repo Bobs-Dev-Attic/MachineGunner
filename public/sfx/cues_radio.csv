@@ -39,3 +39,6 @@ vo_arty_wait_charlie3.mp3,artillery_wait_other,,Charlie Three is pressed (two or
 vo_chatter_1.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written
 vo_chatter_2.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written
 vo_chatter_3.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written
+vo_chatter_4.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written
+vo_chatter_5.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written
+vo_chatter_6.mp3,chatter,,"Another unit on the net, in a quiet moment of the battle",1,at most every 75 seconds,,Skip if any other radio line is playing. No caption: transcript not yet written

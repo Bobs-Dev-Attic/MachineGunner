@@ -405,6 +405,36 @@
    "repeat": "at most every 75 seconds",
    "transcript": "",
    "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
+  },
+  {
+   "file": "vo_chatter_4.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
+  },
+  {
+   "file": "vo_chatter_5.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
+  },
+  {
+   "file": "vo_chatter_6.mp3",
+   "event": "chatter",
+   "yards": null,
+   "play_when": "Another unit on the net, in a quiet moment of the battle",
+   "priority": 1,
+   "repeat": "at most every 75 seconds",
+   "transcript": "",
+   "note": "Skip if any other radio line is playing. No caption: transcript not yet written"
   }
  ]
 }

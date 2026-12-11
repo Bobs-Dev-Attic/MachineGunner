@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.43
+- **Three more radio exchanges** between other units on the net: six now, heard now and then in
+  a quiet moment of a fight (no captions for these yet).
+
 ## 0.60.42
 - **Pause screen:** RESTART and OPTIONS move up to the top-right corner, opposite QUIT TO MENU
   in the top left, leaving RESUME on its own in the middle. (In a campaign mission RESTART
