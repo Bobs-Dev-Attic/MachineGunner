@@ -150,7 +150,14 @@ body.lefty #radio { left: auto; right: calc(14px + env(safe-area-inset-right)); 
   /* Taller than the window (a phone on its side, a small laptop): the whole screen scrolls, title
      and buttons included, instead of both ends being cut off. Centred when it fits. */
   overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-.screen:not(#over) > :first-child { margin-top: auto; }
+.screen:not(#over) > :first-child, .screen > .back-tl:first-child + * { margin-top: auto; }
+/* BACK: always in the top-left corner, clear of the notch, on every screen that has one. It stays
+   put while the screen under it scrolls. */
+.back-tl { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); z-index: 30;
+  margin: 0 !important; padding: 9px 16px; font: inherit; font-size: 14px; letter-spacing: 3px; color: #e8d7a8;
+  background: rgba(20, 19, 15, .82); border: 1px solid rgba(232, 215, 168, .45); border-radius: 6px; cursor: pointer; }
+.back-tl:hover, .back-tl:focus-visible { background: rgba(60, 50, 30, .9); border-color: #e8d7a8; }
+.screen:has(> .back-tl) { padding-top: max(56px, calc(env(safe-area-inset-top) + 46px)); }
 .screen:not(#over) > :last-child { margin-bottom: auto; }
 .screen > * { flex-shrink: 0; }
 .screen h1 { margin: 0; font-size: clamp(30px, 7vw, 64px); letter-spacing: 8px; color: #e8d7a8; text-shadow: 0 3px 0 #5a3a1a; }

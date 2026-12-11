@@ -191,7 +191,10 @@ a few are synthesized.
 - **Tanks** (from wave 4) roll up to about 60 m and shell a nest. The first rounds land wide,
   then walk onto the nest, so move or kill it. Bullets glance off with sparks and ricochets;
   hit the **driver's visor** or aim at it and call artillery. A wrecked
-  tank loses its turret and burns. Tanks pull back once their infantry is beaten.
+  tank loses its turret and burns for the rest of the fight under a column of black smoke,
+  its engine deck alight. **Wrecks block the way**: the vehicles behind steer round a burning
+  hulk, and on a bridge, where there's no way round, they stop behind it and the column backs
+  up (the observer calls it on the radio). Tanks pull back once their infantry is beaten.
   **Flame tanks** come only on night battles, from wave 3 (1 at first, up to 3; 4 in Arcade).
   Instead of a gun they carry a short flame projector with a pilot flame flickering at its
   nozzle. They close to about 35 m and hose the nest with long ropes of burning fuel that
@@ -462,7 +465,7 @@ a few are synthesized.
   COMFORT, screen shake, reduce flashing (dimmer blasts, muzzle flashes and lightning),
   blood and wounds, colour-blind friendly colours (blue and orange for green and red),
   red stars on Soviet caps and helmets (off by default for Lithuanian, Latvian and Ukrainian
-  language or region settings) and radio captions (off, small, normal, large or largest), and the battle intro (the fly-over and history before a battle). DONE stays on screen. The pause screen has volume and an OPTIONS
+  language or region settings) and radio captions (off, small, normal, large or largest), and the battle intro (the fly-over and history before a battle). BACK (top left) stays on screen as it scrolls. The pause screen has volume and an OPTIONS
   button too; in a campaign mission RESTART and QUIT ask for a second tap.
 - **Controls**: the buttons sit in an arc round FIRE in the bottom corner, below the horizon.
   FLARE keeps its place by day, greyed out.

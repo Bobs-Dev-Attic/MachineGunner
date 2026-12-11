@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { heightAt, waterLevel, craters } from './terrain.js';
+import { heightAt, waterLevel, craters, MAP } from './terrain.js';
 import { GROUP, LOOK } from './soldier.js';
 import { disposeTree } from './dispose.js';
 
@@ -154,6 +154,41 @@ class GroundVehicle {
     for (const m of this.hitMeshes) { m.userData.vehicle = null; m.userData.metal = true; g.wreckProps.push(m); }
   }
 
+  /** The wrecks in the way (knocked-out vehicles, the map's own hulks, a tank stopped ahead):
+   *  steer `want` round the nearest one ahead, or, where there's no room (a bridge), hold back.
+   *  Also keeps the vehicle from driving into one. Returns { want, block } (block 0..1: how hard
+   *  to brake). */
+  avoid(want) {
+    const g = this.game, me = this.half ? Math.max(this.half.x, 1) : 1.2;
+    const fx = Math.sin(want), fz = Math.cos(want);
+    let best = null, bestD = Infinity;
+    const check = (x, z, r) => {
+      const dx = x - this.pos.x, dz = z - this.pos.z;
+      const d = Math.hypot(dx, dz), R = r + me + 0.6;
+      // Already touching: pushed back out of it.
+      if (d < R * 0.85 && d > 0.01) { const k = (R * 0.85 - d) / d; this.pos.x -= dx * k; this.pos.z -= dz * k; }
+      const ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
+      if (ahead > 0 && ahead < 14 && Math.abs(side) < R && ahead < bestD) { bestD = ahead; best = { side, R, ahead }; }
+    };
+    for (const v of g.vehicles) {
+      if (v === this || v.kind === 'plane' || !v.group) continue;
+      if (v.wreck) check(v.group.position.x, v.group.position.z, v.kind === 'tank' || v.kind === 'flametank' ? 2.4 : 1.4);
+      else if ((v.kind === 'tank' || v.kind === 'flametank') && v.alive && Math.abs(v.speed) < 0.5 && v.pos) check(v.pos.x, v.pos.z, 2.2);
+    }
+    for (const w of g.env.wrecks || []) check(w.x, w.z, 2.2);
+    if (!best) return { want, block: 0 };
+    // On a bridge (or with the far end of it ahead) there's no way round: wait behind it.
+    const B = MAP.bridge;
+    const narrow = B && Math.abs(this.pos.x - B.x) < B.half + 4 && Math.abs(this.pos.z - B.z) < B.len + 14;
+    if (narrow) {
+      if (!this.blockedSaid && g.notify) { this.blockedSaid = true; g.radio?.say('wreck-block', 'OP', 'A wreck is blocking the bridge. Their armour is backing up behind it!', 'good', 30, 3); }
+      return { want, block: clamp(1.4 - best.ahead / 10, 0, 1) };
+    }
+    // Round it on the side it's least in the way of.
+    const turn = (best.side > 0 ? -1 : 1) * clamp(1.1 - best.ahead / 16, 0.25, 0.95);
+    return { want: want + turn, block: best.ahead < 4 ? 0.5 : 0 };
+  }
+
   updateWreck(dt) {
     const w = this.wreck;
     if (!w.body) return;
@@ -259,9 +294,10 @@ export class Jeep extends GroundVehicle {
       const dx = tx - this.pos.x, dz = tz - this.pos.z;
       const rem = Math.hypot(dx, dz);
       let want = Math.atan2(dx, dz) + Math.sin(g.time * 0.7 + this.weave) * 0.12 * clamp(rem / 30, 0, 1);
+      const av = this.avoid(want); want = av.want;
       let dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
       this.heading += clamp(dh, -dt * 1.2, dt * 1.2);
-      const target = rem < 12 ? this.maxSpeed * rem / 12 : this.maxSpeed;
+      const target = (rem < 12 ? this.maxSpeed * rem / 12 : this.maxSpeed) * (1 - av.block);
       this.speed += clamp(target - this.speed, -dt * 6, dt * 4);
       if (rem < 1.5 || this.pos.z > tz) { this.stopped = true; this.speed = 0; }
     }
@@ -665,6 +701,8 @@ export class Tank extends GroundVehicle {
     // crater or a brook bed on a wet day can throw a track's grip and sit there, churning.
     const mud = g.weather.mud, depth = waterLevel(this.pos.x, this.pos.z) - heightAt(this.pos.x, this.pos.z);
     const hole = craterAt(this.pos.x, this.pos.z);
+    // Wrecks in the way: round them, or wait behind one on a bridge.
+    if (!this.withdrawing) { const av = this.avoid(want); want = av.want; target *= 1 - av.block; }
     if (!this.stuck) {
       const dh = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
       this.heading += clamp(dh, -dt * 0.35, dt * 0.35);
@@ -840,7 +878,10 @@ export class Tank extends GroundVehicle {
     g.world.addBody(tb);
     this.turretBody = tb;
     this.makeWreck({ x: 1.4, y: 0.7, z: 2.8 }, 20000, { x: 0, y: 1.5, z: 0, spin: 0.3 });
-    g.addFire(this.pos.clone().setY(this.pos.y + 1.6), 150, 1.6);
+    // It burns on, a pall of black smoke over the field, for the rest of the fight: fuel, then
+    // the rubber and the paint, the engine deck glowing.
+    g.addFire(this.pos.clone().setY(this.pos.y + 1.6), 420 + Math.random() * 200, 1.6);
+    g.addFire(this.pos.clone().add(_v.set(-Math.sin(this.heading) * 1.8, 1.2, -Math.cos(this.heading) * 1.8)), 300 + Math.random() * 200, 0.9);
     g.vehicleDestroyed(this, byPlayer ? 1500 : 400, 'TANK DESTROYED');
   }
 }

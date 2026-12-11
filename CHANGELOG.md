@@ -4,6 +4,15 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.39
+- **Burning wrecks block the road.** A knocked-out tank now burns for the rest of the fight
+  (a big fire and a second one on the engine deck, under a column of black smoke). The
+  vehicles behind steer round it, and round the map's own wrecks and a tank stopped ahead;
+  on a bridge, where there's no way round, they stop behind it and the column backs up.
+- **BACK is always in the top-left corner**: on the options, the campaign and historical
+  battle lists, arcade, what's new and the licences. It stays there as the screen scrolls.
+  (Options' DONE is now that BACK button: options still save as you change them.)
+
 ## 0.60.38
 - **Smoke you can't see through.** An enemy smoke screen, or the thick smoke over a fire, now
   hides what's in it and behind it: the other nests can't pick out men there, and the enemy's

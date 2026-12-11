@@ -1840,6 +1840,8 @@ export class Game {
 
   /** A camera of its own is flying (the intro or the last look at the battle): the gun's
    *  recoil, shake and zoom leave it alone. */
+  /** The map being fought on (terrain.js MAP). */
+  get map() { return MAP; }
   get cinema() { return !!(this.deathCam?.active || this.intro?.active); }
 
   /** The battlefield without the battle, for the intro's fly-over: time, wind, weather and
