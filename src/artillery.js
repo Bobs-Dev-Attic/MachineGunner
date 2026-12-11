@@ -50,6 +50,7 @@ export class Artillery {
       const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * spread * 2, 0, Math.min(-18, c.z + (Math.random() - 0.5) * spread * 2));
       // Gun by gun: one after another, never two landing together (at least half a gap apart).
       const t = lead + flight + i * gap + Math.random() * gap * 0.5; last = Math.max(last, t);
+      this.windDrift(p, flight); p.z = Math.min(-18, p.z);
       this.shells.push({ pos: p, t, friendly: true, mission: true, fall: i === 0 });
     }
     this.markers.expire(mark, 0);
@@ -64,6 +65,7 @@ export class Artillery {
     const tgt = tanks.length ? tanks[(Math.random() * tanks.length) | 0].pos : far[(Math.random() * far.length) | 0].pos;
     for (let i = 0; i < 4; i++) {
       const p = new THREE.Vector3(tgt.x + (Math.random() - 0.5) * 10, 0, Math.min(-30, tgt.z + (Math.random() - 0.5) * 10));
+      this.windDrift(p, 2.5); p.z = Math.min(-30, p.z);
       this.shells.push({ pos: p, t: 1.6 + i * 0.35 + Math.random() * 0.15, r: 6.5, p: 12, friendly: true });
     }
     if (!this.navalHint) { this.navalHint = true; this.notify('Naval gunfire: the destroyers are shooting for you', 'good'); }
@@ -81,6 +83,7 @@ export class Artillery {
     const c = best.pos;
     for (let i = 0; i < 14; i++) {
       const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * 24, 0, Math.min(-28, c.z + (Math.random() - 0.5) * 20));
+      this.windDrift(p, 4); p.z = Math.min(-28, p.z); // rockets weathercock: the wind takes them further
       this.shells.push({ pos: p, t: 1.4 + i * 0.16 + Math.random() * 0.06, r: 4.5, p: 8, friendly: true });
       if (i % 3 === 0) this.spawnTracer(new THREE.Vector3(p.x * 0.3 + (Math.random() - 0.5) * 20, 45, 120), new THREE.Vector3(p.x, heightAt(p.x, p.z) + 1, p.z));
     }
@@ -97,7 +100,7 @@ export class Artillery {
       const st = this.stations[(Math.random() * 3) | 0];
       const near = Math.random() < 0.35;
       const x = st.pos.x + (Math.random() - 0.5) * (near ? 10 : 50), z = st.pos.z + (near ? -3 - Math.random() * 6 : -8 - Math.random() * 30 + (Math.random() < 0.3 ? 18 : 0));
-      this.shells.push({ pos: new THREE.Vector3(x, 0, z), t: 0.6 + i * 0.55 + Math.random() * 0.3, r: 4.5, p: 9, whistle: true });
+      this.shells.push({ pos: this.windDrift(new THREE.Vector3(x, 0, z), 4), t: 0.6 + i * 0.55 + Math.random() * 0.3, r: 4.5, p: 9, whistle: true });
     }
     this.spawnTimer = 9; // the infantry waits for the guns to lift
   }

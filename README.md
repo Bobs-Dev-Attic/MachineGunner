@@ -570,7 +570,23 @@ a few are synthesized.
 - **Attack dogs** (from wave 3): packs sprint at a nest, weaving, leap the wire and go over
   the sandbags at the gunner. Shoot them off the parapet before they tear you apart.
 - **Weather**: rain, storms, snow, blizzards, fog, sandstorms and gales. Wind gusts bend
-  the rain and snow, blow dust about and sway the trees.
+  the rain and snow, blow dust about and sway the trees. Snow falls in soft flakes; in a
+  blizzard it's driven flat on the gale in streaks, and every half minute or so a **white-out**
+  closes in for ten seconds or more: the world goes white beyond the wire, and nobody on either
+  side can see or aim far until it lifts. The wind also **carries shells**: a barrage lands a
+  metre or so downwind of where it was called on a calm day, five or more in a gale, and the
+  gusts scatter it; mortar bombs and rockets, longer in the air, drift further.
+- **Shell craters**: every shell that bursts on open ground digs a fresh crater (a burst in
+  one already there deepens it). Bodies fall into them and the attackers use them as cover.
+  The next battle starts on whole ground again.
+- **Shelled buildings**: a shell bursting by a house breaks the walls near it; enough of them
+  and a wall comes down to a jagged stump in a cloud of dust, its stone in a heap below, and
+  once half the walls are down the roof falls in. Grenades only chip them. They stand again
+  for the next battle.
+- **Smoke you can't see through**: a smoke screen or the thick smoke over a fire hides the men
+  in and behind it: the other nests can't pick them out, and the enemy can't aim through it at
+  you. A shell bursting in it blows a hole that fills back in over a few seconds, a moment to
+  fire through.
 - **Incoming fire** shows as pale green tracers that whizz and snap past you.
 - **Your sandbags take damage.** Rifle and MG fire, sniper misses, shells and grenades knock
   bags out of the parapet (SANDBAGS bar). Less cover means more hits on you and your crews.

@@ -814,6 +814,7 @@ export class EnemyAI {
     p *= 0.45 + 0.55 * this.weather.visibility; // darkness, fog and rain spoil everyone's aim
     if (e.dazzleUntil > this.time) p *= 0.5;      // held in a searchlight's glare
     p *= 0.75 + (1 - st.cover) * 0.7;              // a broken parapet exposes the crew
+    p *= 1 - 0.85 * this.smokeBetween(_v3.set(e.pos.x, e.pos.y + 1.3, e.pos.z), st.aimPos); // firing blind into smoke
     const willHit = Math.random() < p;
     if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, st, willHit);
     const delay = dist / 700;
@@ -869,6 +870,7 @@ export class EnemyAI {
     p *= e.pers.accuracy * (e.inj.armL ? 0.6 : 1) * (e.inj.armR ? 0.45 : 1) * (e.fear > 0.6 ? 0.6 : 1);
     p *= 0.45 + 0.55 * this.weather.visibility;
     p *= r.exposure !== undefined ? r.exposure : r.duckT > 0 ? 0.3 : 0.75; // flat on the ground, or a moving target
+    p *= 1 - 0.85 * this.smokeBetween(_v3.set(e.pos.x, e.pos.y + 1.3, e.pos.z), _w.set(r.pos.x, r.pos.y + 1, r.pos.z));
     const willHit = Math.random() < p;
     const aim = { aimPos: new THREE.Vector3(r.pos.x, r.pos.y + (r.posture === 'prone' && r.state === 'fire' ? 0.35 : 1.1), r.pos.z) };
     if (Math.random() < (e.weapon === 'smg' ? 0.3 : 0.22)) this.incomingTracer(_v2, aim, willHit);

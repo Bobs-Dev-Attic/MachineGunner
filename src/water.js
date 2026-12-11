@@ -5,12 +5,24 @@ import { heightAt, streamZ, streams, craters, pondLevel, MAP } from './terrain.j
 // Streams, canals and flooded shell holes: ribbons and discs of water that follow the
 // channels terrain.js carves. One shader does running water, still ponds and ice.
 
+// Drawn like everything else: flat-shaded polygons. The surface is a coarse mesh of uneven
+// triangles that heave gently; each facet takes one flat tone from how it tilts to the light
+// and the sky, a facet now and then catches the sun whole, and the banks wear a hard band of
+// foam. No fine ripples, no glints: it should look made of the same stuff as the ground.
 const VERT = /* glsl */`
 #include <fog_pars_vertex>
+uniform float uTime, uFlow, uIce, uRain;
+attribute float aTone;
 varying vec3 vW;
 varying vec2 vUv;
+varying float vTone;
 void main() {
+  vTone = aTone;
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  // A slow swell: long, low waves running with the current (none under ice).
+  float amp = (0.13 + uRain * 0.06) * (1.0 - uIce);
+  wp.y += (sin(wp.x * 0.55 + wp.z * 0.2 + uTime * (0.8 + uFlow * 1.6)) * 0.6
+         + sin(wp.z * 1.3 - wp.x * 0.35 + uTime * 1.1) * 0.4) * amp * (1.0 - smoothstep(0.85, 1.0, uv.y) * 0.6);
   vW = wp.xyz; vUv = uv;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -22,43 +34,27 @@ uniform float uTime, uFlow, uIce, uRain, uDark;
 uniform vec3 uDeep, uSky, uSunDir, uSunCol;
 varying vec3 vW;
 varying vec2 vUv;
+varying float vTone;
 #include <fog_pars_fragment>
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float waves(vec2 p) {
-  return noise(p * 0.9 + vec2(uTime * uFlow * 1.6, uTime * 0.13)) * 0.6
-       + noise(p * 2.3 - vec2(uTime * uFlow * 2.4, -uTime * 0.21)) * 0.4;
-}
 void main() {
-  vec2 p = vW.xz;
-  float e = 0.08, amp = mix(0.32, 0.03, uIce);
-  float h0 = waves(p);
-  vec3 N = normalize(vec3((h0 - waves(p + vec2(e, 0.0))) / e * amp, 1.0, (h0 - waves(p + vec2(0.0, e))) / e * amp));
-  // Raindrop rings.
-  if (uRain > 0.01 && uIce < 0.5) {
-    vec2 c = floor(p * 1.5), f = fract(p * 1.5) - 0.5 - (vec2(hash(c + 3.1), hash(c + 7.7)) - 0.5) * 0.4;
-    float r = hash(c), t = fract(uTime * 0.9 + r * 7.0);
-    float ring = abs(length(f) - t * 0.45);
-    float k = (1.0 - smoothstep(0.0, 0.05, ring)) * (1.0 - t) * uRain * step(r, 0.6);
-    N.xz += normalize(f + 1e-4) * k * 0.7; N = normalize(N);
-  }
+  // The facet's own normal: one per triangle, so each is a flat plane of colour.
+  vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  if (N.y < 0.0) N = -N;
   vec3 V = normalize(cameraPosition - vW);
-  float fres = 0.14 + 0.86 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
-  vec3 col = mix(uDeep, uSky, fres);
+  float tilt = clamp(1.0 - N.y, 0.0, 1.0) * 30.0;            // how far this facet leans
+  float lit = clamp(dot(N, uSunDir), 0.0, 1.0);
+  float sky = 0.18 + 0.32 * pow(1.0 - max(dot(N, V), 0.0), 3.0) + tilt * 0.35;
+  vec3 col = mix(uDeep, uSky, clamp(sky, 0.0, 0.85));
+  col *= 0.86 + lit * 0.22;
+  // Each triangle its own shade, a touch lighter or darker, like the ground's.
+  col = mix(col * (0.88 + vTone * 0.2), uSky, vTone * 0.08);
+  // A facet turned just right flashes with the sun, the whole of it at once.
   vec3 R = reflect(-V, N);
-  col += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(80.0, 220.0, uIce)) * 1.5;
-  // Foam along the banks of running water; cracks in ice.
-  float edge = smoothstep(0.72, 1.0, vUv.y);
-  float foam = edge * (0.4 + 0.6 * noise(p * 4.0 + vec2(uTime * uFlow * 3.0, 0.0)));
-  col = mix(col, vec3(0.8, 0.82, 0.78) * (1.0 - uDark * 0.75), foam * 0.4 * (1.0 - uIce) * step(0.01, uFlow));
-  if (uIce > 0.5) {
-    float cr = 1.0 - smoothstep(0.0, 0.035, abs(noise(p * 0.8) - 0.5));
-    col = mix(col, col * 0.62, cr * 0.7);
-  }
-  float a = mix(0.84, 0.96, uIce) * (1.0 - smoothstep(0.9, 1.0, vUv.y) * 0.5);
+  col = mix(col, uSunCol * 0.85 + uSky * 0.15, step(0.985, dot(R, uSunDir)) * 0.55 * (1.0 - uDark));
+  // A hard band of foam along the banks of running water.
+  float foam = step(0.8, vUv.y) * step(0.01, uFlow) * (1.0 - uIce);
+  col = mix(col, vec3(0.78, 0.8, 0.76) * (1.0 - uDark * 0.75), foam * 0.55);
+  float a = mix(0.9, 0.97, uIce);
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
   gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0);
@@ -79,6 +75,20 @@ function makeMat(flow, ice) {
   });
 }
 
+/** Every triangle its own three corners, with one random tone for the whole triangle. */
+function faceted(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  const n = g.attributes.position.count, tone = new Float32Array(n);
+  let seed = 1234567;
+  for (let i = 0; i < n; i += 3) {
+    seed = (seed * 16807) % 2147483647;
+    tone[i] = tone[i + 1] = tone[i + 2] = seed / 2147483647;
+  }
+  g.setAttribute('aTone', new THREE.BufferAttribute(tone, 1));
+  return g;
+}
+
 /** Builds the current map's water. Returns { group, mats, nearest(pos), update(...), dispose() }. */
 export function createWater(scene) {
   const group = new THREE.Group();
@@ -87,11 +97,17 @@ export function createWater(scene) {
   // Streams: a strip along the centre line, at the stream's surface height.
   for (const s of streams) {
     const xs = [], W = s.w * 0.92, across = [-1, -0.5, 0, 0.5, 1];
-    for (let x = -140; x <= 140; x += 2) xs.push(x);
+    for (let x = -140; x <= 140; x += 2.6) xs.push(x);
     const pos = [], uv = [], idx = [];
+    // Uneven triangles: each inner point nudged a little, so the facets aren't a neat grid.
+    let seed = 7 + s.z * 13;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
     for (const x of xs) {
-      const zc = streamZ(s, x), y = heightAt(x, zc, true) + s.d * 0.55 + 0.02;
-      for (const a of across) { pos.push(x, y, zc + a * W); uv.push(x / 10, Math.abs(a)); }
+      for (const a of across) {
+        const inner = Math.abs(a) < 1, xj = x + (inner ? rnd() * 1.3 : 0);
+        const zc = streamZ(s, xj), y = heightAt(xj, zc, true) + s.d * 0.55 + 0.02;
+        pos.push(xj, y, zc + (a + (inner ? rnd() * 0.25 : 0)) * W); uv.push(xj / 10, Math.abs(a));
+      }
     }
     const n = across.length;
     for (let i = 0; i < xs.length - 1; i++) {
@@ -106,13 +122,13 @@ export function createWater(scene) {
     geo.setIndex(idx);
     const mat = makeMat(s.ice ? 0 : s.flow, s.ice);
     mats.push(mat);
-    group.add(new THREE.Mesh(geo, mat));
+    group.add(new THREE.Mesh(faceted(geo), mat));
   }
   // Flooded shell holes: discs at the water line, all in one mesh.
   const discs = [];
   for (const c of craters) {
     if (!c.pond) continue;
-    const g = new THREE.CircleGeometry(c.r * 0.68, 12);
+    const g = new THREE.CircleGeometry(c.r * 0.68, 7); // a few big facets
     g.rotateX(-Math.PI / 2);
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0, Math.hypot(uv.getX(i) - 0.5, uv.getY(i) - 0.5) * 2);
@@ -122,7 +138,7 @@ export function createWater(scene) {
   if (discs.length) {
     const mat = makeMat(0, ice);
     mats.push(mat);
-    group.add(new THREE.Mesh(mergeGeometries(discs), mat));
+    group.add(new THREE.Mesh(faceted(mergeGeometries(discs)), mat));
   }
   scene.add(group);
 

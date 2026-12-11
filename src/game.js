@@ -3,8 +3,8 @@ import * as CANNON from 'cannon-es';
 import { ARCADE_DEFAULTS } from './options.js';
 import { ARCADE_LEVELS, waveDifficulty } from './difficulty.js';
 import { DepthOfField } from './dof.js';
-import { FLORA, createEnvironment, floraFor, seasonOf } from './environment.js';
-import { createTerrain, heightAt, MAPS, NEST, setMap, MAP, raycastTerrain, waterLevel, scorch } from './terrain.js';
+import { FLORA, createEnvironment, floraFor, seasonOf, WIRE_LINES } from './environment.js';
+import { createTerrain, heightAt, MAPS, NEST, setMap, MAP, raycastTerrain, waterLevel, scorch, addCrater, clearFreshCraters, onBridge } from './terrain.js';
 import { GROUP, LOOK, Ragdoll } from './soldier.js';
 import { createWater } from './water.js';
 import { RainFX } from './rainfx.js';
@@ -37,6 +37,8 @@ import { Objective } from './objective.js';
 import { AirSupport } from './airsupport.js';
 import { Officers } from './officers.js';
 import { _shA, _shB, _shX, _shC, _shZ, _shY, _v, _v2, _q, _v3, _dir, raycaster, _m } from './scratch.js';
+const _sb = new THREE.Vector3();
+const RUBBLE_GEO = new THREE.IcosahedronGeometry(1, 0).scale(1, 0.55, 1).translate(0, -0.15, 0);
 import { MISSIONS } from './campaign.js';
 import { BELT, ARCADE_ARTY, RELOAD_TIME, YAW_LIMIT, PITCH_MIN, PITCH_MAX, RELOAD_LOADER, SWITCH_TIME, NEST_GUARD, ARTY_HELD, FLARES_HELD, MAX_FIRES, HEAT_PER_SHOT, MAX_CORPSES, COOL_RATE, FIRE_RATE } from './rules.js';
 import { squadSize, Rifleman } from './squad.js';
@@ -205,6 +207,7 @@ export class Game {
     this.scene.remove(this.terrain);
     this.world.removeBody(this.terrain.userData.body);
     this.terrain.geometry.dispose(); this.terrain.material.dispose();
+    this.rebuildHouses(); // its rubble and stumps go with it
     this.env.dispose();
     setMap(id);
     this.terrain = createTerrain(this.scene, this.world, this.groundMat);
@@ -305,6 +308,8 @@ export class Game {
   get arcadeLevel() { return ARCADE_LEVELS[this.opts.arcadeLevel] || ARCADE_LEVELS.normal; }
 
   reset() {
+    clearFreshCraters(); // the same ground as the last battle, its shell holes filled in
+    this.rebuildHouses();
     if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
     this.deathCam.stop(); if (this.intro.active) this.intro.finish(); this.audio.fadeTo(1, 0.4);
     this.rushCryT = 0; this.getEmT = 0; this.losses = []; this.lossCallT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
@@ -356,7 +361,7 @@ export class Game {
     this.yawObj.position.copy(this.station.mount);
     this.playerPos.copy(this.station.aimPos);
     this.flameLight.position.set(this.station.pos.x, this.station.ground + 1.5, this.station.pos.z - 4);
-    this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = []; this.fireMissions = [];
+    this.enemies = []; this.ragdolls = []; this.grenades = []; this.shells = []; this.fireMissions = []; this.smokeHoles = [];
     this.yaw = 0; this.pitch = -0.06;
     this.health = 100;
     this.ammo = BELT; this.reloading = 0;
@@ -617,9 +622,162 @@ export class Game {
       const cx = f.pos.x + (w ? w.x : 0) * h * 0.35, cz = f.pos.z + (w ? w.z : 0) * h * 0.35;
       const r = (screen ? 9 : 2.5 + h * 0.25) * f.scale;
       const d2 = ((p.x - cx) ** 2 + (p.z - cz) ** 2) / (r * r);
-      if (d2 < 1) best = Math.max(best, (1 - d2) * (screen ? 0.9 : 0.7) * Math.min(1, f.life / 3) * (1 - h / top * 0.5));
+      if (d2 < 1) best = Math.max(best, (1 - d2) * (screen ? 0.9 : 0.7) * Math.min(1, f.life / 3) * (1 - h / top * 0.5) * (f.thinT > 0 ? 0.4 : 1));
+    }
+    // Torn open by a blast a moment ago: a hole that fills back in over a few seconds.
+    for (const q of this.smokeHoles) {
+      const d = Math.hypot(p.x - q.x, p.z - q.z) / q.r;
+      if (d < 1 && p.y - q.y < 14) best *= 1 - (1 - d * d) * Math.min(1, q.t / q.life * 1.6);
     }
     return best;
+  }
+
+  /** How much smoke lies between `a` and `b`, 0 (clear) to 1 (nothing seen through it): sampled
+   *  along the line; about six metres of the thick of it hides a man completely. */
+  smokeBetween(a, b) {
+    if (!this.fires.length) return 0;
+    const L = a.distanceTo(b);
+    if (L < 2) return 0;
+    const n = Math.min(14, Math.max(4, Math.ceil(L / 6))), step = L / n;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n;
+      _sb.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
+      sum += this.smokeAt(_sb) * step;
+      if (sum > 6) return 1;
+    }
+    return sum / 6;
+  }
+
+  /** A shell's crater, where the ground can take one: not in the water, on the bridge, by a nest,
+   *  under a tree, a house or a wall, or on the wire (all of those would be left in the air). */
+  digCrater(pos, radius) {
+    if (radius < 3.5 || MAP.ship || onBridge(pos.x, pos.z)) return; // grenades just scorch
+    const r = THREE.MathUtils.clamp(radius * 0.36 + Math.random() * 0.4, 1.4, 3.2);
+    const clear = r * 1.5 + 0.8;
+    if (this.stations.some((st) => Math.hypot(st.pos.x - pos.x, st.pos.z - pos.z) < clear + 3)) return;
+    if (this.env.trees.some((t) => Math.hypot(t.pos.x - pos.x, t.pos.z - pos.z) < clear + (t.alive ? 0 : 2.5))) return; // a log lies long
+    if ((this.env.wrecks || []).some((w) => Math.hypot(w.x - pos.x, w.z - pos.z) < clear + 2.5)) return;
+    if ((this.env.houses || []).some((h) => Math.hypot(h.x - pos.x, h.z - pos.z) < Math.max(h.L, h.W) * 0.6 + clear)) return;
+    if ((this.env.walls || []).some((w) => Math.hypot(w.x - pos.x, w.z - pos.z) < clear + 4)) return;
+    if (WIRE_LINES.some((z) => Math.abs(pos.z - z) < clear)) return;
+    if (waterLevel(pos.x, pos.z) > heightAt(pos.x, pos.z) - 0.6) return;
+    // (The attackers' cover list picks it up within a second: a fresh hole to dive into.)
+    addCrater(pos.x, pos.z, r, 0.55 + Math.random() * 0.35 + (radius > 5 ? 0.2 : 0));
+  }
+
+  /** Where a round aimed at `p` really comes down after `flight` seconds in the air: blown
+   *  downwind. The gunners allow for the wind they know about, not for the gusts, so a calm day
+   *  costs a metre or two and a gale ten or more. Moves `p` and returns it. */
+  windDrift(p, flight) {
+    const ws = this.weather.windStrength || 1, k = (0.18 + (ws > 3 ? 0.14 : 0)) * (0.5 + Math.random() * 0.9);
+    p.x += this.wind.x * flight * k; p.z += this.wind.z * flight * k;
+    return p;
+  }
+
+  /** Shellfire on the buildings: each piece of wall near the burst takes a share of it (a shell's
+   *  worth, not a grenade's, brings one down), and once half a house's walls are down its roof
+   *  falls in. */
+  blastHouses(pos, radius, power) {
+    const houses = this.env.houses;
+    if (!houses || !houses.length || power <= 6) return;
+    const reach = radius * 1.5;
+    for (const h of houses) {
+      if (!h.segs || Math.hypot(h.x - pos.x, h.z - pos.z) > Math.max(h.L, h.W) * 0.75 + reach) continue;
+      for (const s of h.segs) {
+        if (s.down || s.roof) continue;
+        s.mesh.getWorldPosition(_v);
+        const d = Math.max(0, Math.hypot(_v.x - pos.x, _v.z - pos.z) - 0.6);
+        if (d > reach) continue;
+        s.hp -= (power - 6) * 22 * (1 - d / reach) * (0.7 + Math.random() * 0.6);
+        if (s.hp <= 0) this.collapseSeg(s, pos);
+      }
+      const walls = h.segs.filter((s) => !s.roof), roof = h.segs.find((s) => s.roof);
+      if (roof && !roof.down && (walls.filter((s) => s.down).length >= walls.length * 0.5 || Math.hypot(h.x - pos.x, h.z - pos.z) < 2.5)) this.collapseSeg(roof, pos);
+    }
+  }
+
+  /** A piece of a building comes down: a wall to a jagged stump on a heap of rubble, a roof onto
+   *  the floor; stone flying, a cloud of dust, and the marks on it gone with it. */
+  collapseSeg(s, from) {
+    s.down = true;
+    const m = s.mesh, h = s.house;
+    this.marks.dropOwner(m);
+    m.getWorldPosition(_v);
+    const base = _v2.set(_v.x, h.y, _v.z), col = h.mat.color.getHex();
+    for (let i = 0; i < 16; i++) {
+      const out = _v3.set(_v.x - from.x, 0, _v.z - from.z).normalize();
+      this.particles.debris.spawn({ x: _v.x + (Math.random() - 0.5) * 1.5, y: h.y + Math.random() * s.h0, z: _v.z + (Math.random() - 0.5) * 1.5 },
+        { x: out.x * (2 + Math.random() * 4) + (Math.random() - 0.5) * 2, y: 1 + Math.random() * 4, z: out.z * (2 + Math.random() * 4) + (Math.random() - 0.5) * 2 },
+        0.1 + Math.random() * 0.18, col, 1.6 + Math.random());
+    }
+    for (let i = 0; i < 7; i++) {
+      this.particles.smoke.spawn({ x: base.x + (Math.random() - 0.5) * 3, y: base.y + 0.5 + Math.random() * s.h0 * 0.6, z: base.z + (Math.random() - 0.5) * 3 },
+        { x: (Math.random() - 0.5) * 1.2, y: 0.5 + Math.random() * 0.6, z: (Math.random() - 0.5) * 1.2 }, 1.4 + Math.random() * 1.2, 0xa89d8a, 6 + Math.random() * 3);
+    }
+    const pd = base.distanceTo(this.playerPos), pan = this.panOf(base);
+    this.audio.brick(pd, pan); setTimeout(() => this.audio.brick(pd, pan), 120); setTimeout(() => this.audio.brick(pd * 1.2, pan), 300);
+    this.ruins ||= [];
+    if (s.roof) {
+      // Down onto the floor, tipped across the rubble.
+      s.save = { p: m.position.clone(), r: m.rotation.clone() };
+      m.position.y = 0.05; m.rotation.set((Math.random() - 0.5) * 0.25, m.rotation.y + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.25);
+      this.world.removeBody(s.body);
+      return;
+    }
+    // The wall: a ragged stump a fifth to two-fifths of its height, and a heap of its stone below.
+    const f = 0.18 + Math.random() * 0.22;
+    s.save = { p: m.position.clone(), sy: m.scale.y };
+    m.scale.y = f; m.position.y = s.h0 * f / 2 - 0.3;
+    this.world.removeBody(s.body);
+    m.updateMatrixWorld(true);
+    const gp = m.geometry.parameters, q = m.getWorldQuaternion(_q), wp = m.getWorldPosition(_v);
+    const stump = new CANNON.Body({ mass: 0, material: this.groundMat });
+    stump.addShape(new CANNON.Box(new CANNON.Vec3(gp.width / 2, Math.max(0.1, s.h0 * f / 2), gp.depth / 2)));
+    stump.position.set(wp.x, wp.y, wp.z); stump.quaternion.set(q.x, q.y, q.z, q.w);
+    this.world.addBody(stump); s.stump = stump;
+    const heap = new THREE.Mesh(RUBBLE_GEO, h.mat);
+    heap.scale.set(gp.width * 0.6, 0.35 + s.h0 * 0.12, 1.1 + Math.random() * 0.6);
+    heap.position.set(base.x, heightAt(base.x, base.z) + 0.1, base.z);
+    heap.rotation.set(0, Math.random() * Math.PI, 0);
+    this.scene.add(heap); s.heap = heap;
+    this.ruins.push(s);
+  }
+
+  /** A new battle: every building knocked about in the last one stands again. */
+  rebuildHouses() {
+    for (const h of this.env.houses || []) {
+      for (const s of h.segs || []) {
+        if (!s.down) { s.hp = s.roof ? 80 : 60 + s.h0 * 22; continue; }
+        s.down = false; s.hp = s.roof ? 80 : 60 + s.h0 * 22;
+        if (s.save) { s.mesh.position.copy(s.save.p); if (s.save.r) s.mesh.rotation.copy(s.save.r); if (s.save.sy) s.mesh.scale.y = s.save.sy; }
+        if (s.stump) { this.world.removeBody(s.stump); s.stump = null; }
+        if (s.heap) { this.scene.remove(s.heap); s.heap = null; }
+        this.world.addBody(s.body);
+      }
+    }
+    this.ruins = [];
+  }
+
+  /** A blast's shock wave in the smoke: the puffs near it are thrown outward and thinned, a smoke
+   *  pot close by is smothered for a few seconds, and the hole fills back in. */
+  blastSmoke(pos, radius) {
+    const r = radius * 2.4;
+    this.smokeHoles.push({ x: pos.x, y: pos.y, z: pos.z, r, t: 4, life: 4 });
+    if (this.smokeHoles.length > 12) this.smokeHoles.shift();
+    for (const pool of [this.particles.haze, this.particles.smoke]) {
+      for (const q of pool.p) {
+        const dx = q.x - pos.x, dz = q.z - pos.z, dy = q.y - pos.y;
+        if (dy > 14 || dy < -3) continue;
+        const d = Math.hypot(dx, dz);
+        if (d > r * 1.2) continue;
+        const k = 1 - d / (r * 1.2), push = 16 * k / Math.max(1, d);
+        q.vx += dx * push; q.vz += dz * push; q.vy += 3 * k;
+        // Torn thin: what's left of it goes sooner.
+        q.life = Math.min(q.life, q.t + (q.life - q.t) * (1 - k * 0.7));
+      }
+    }
+    for (const f of this.fires) if (f.kind === 'screen' && Math.hypot(f.pos.x - pos.x, f.pos.z - pos.z) < r) f.thinT = 3 + Math.random() * 1.5;
   }
 
   addFire(pos, life, scale = 1, kind = 'fire', follow = null) {
@@ -631,12 +789,16 @@ export class Game {
   }
 
   updateFires(dt) {
+    for (const q of this.smokeHoles) q.t -= dt;
+    if (this.smokeHoles.length && this.smokeHoles[0].t <= 0) this.smokeHoles = this.smokeHoles.filter((q) => q.t > 0);
     for (const f of this.fires) {
       f.life -= dt;
       if (f.follow) f.pos.copy(f.follow.position);
       const fade = Math.min(1, f.life / 3);
       if (f.kind === 'screen') {
-        f.acc += dt * 5 * fade;
+        // Smothered by a blast a moment ago: only a thin trickle until it gets going again.
+        if (f.thinT > 0) f.thinT -= dt;
+        f.acc += dt * 5 * fade * (f.thinT > 0 ? 0.15 : 1);
         while (f.acc >= 1) { f.acc--; this.particles.screen(f.pos, f.scale); }
         continue;
       }
@@ -951,6 +1113,9 @@ export class Game {
         this.rainfx.addRing(pos.x, pl + 0.02, pos.z, 2.5);
       }
     }
+    this.blastSmoke(pos, radius);
+    if (!wet && !incendiary) this.digCrater(pos, radius);
+    this.blastHouses(pos, radius, power);
     this.particles.explosion(pos, radius > 5 ? 1.2 : 1);
     scorch(pos.x, pos.z, radius * 0.7);
     if (incendiary) {

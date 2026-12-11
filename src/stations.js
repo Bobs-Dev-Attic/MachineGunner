@@ -55,7 +55,7 @@ export function climate(game) {
 }
 const YAW_ARC = 1.75; // ~100° each way: wide enough to fire across the front of the neighbouring nests
 const clamp = THREE.MathUtils.clamp;
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3(), _sv = new THREE.Vector3();
 const usedNames = new Set();
 
 /** A surname not already in use on our line. */
@@ -228,6 +228,7 @@ export class Station {
       if (e.team && e.team.kind === 'sniper' && e.state === 'mortarCrew' && !(e.team.revealT > 0)) continue; // a hidden sniper shows only when he fires
       const d = _v.copy(e.pos).sub(this.mount).length();
       if (d > range && !(game.searchlights && game.searchlights.lit(e.pos))) continue; // a man in a searchlight is seen at any range
+      if (game.smokeBetween(this.mount, _sv.set(e.pos.x, e.pos.y + 1, e.pos.z)) > 0.6) continue; // lost in the smoke
       const ly = this.localYaw(e.pos);
       if (Math.abs(ly) > (this.site.arc || YAW_ARC)) continue; // a nest in a house only reaches what its walls let it
       if (this.friendInLine(e.pos)) continue;
@@ -323,7 +324,8 @@ export class Station {
     if (!t) return false;
     if (t.plane) return t.plane.alive && t.plane.pos.z < this.mount.z + 5;
     if (t.dog) return t.dog.alive && Math.abs(this.localYaw(t.dog.pos)) <= YAW_ARC;
-    return t.e.alive && t.e.state !== 'dragged' && Math.abs(this.localYaw(t.e.pos)) <= YAW_ARC;
+    return t.e.alive && t.e.state !== 'dragged' && Math.abs(this.localYaw(t.e.pos)) <= YAW_ARC
+      && this.game.smokeBetween(this.mount, _sv.set(t.e.pos.x, t.e.pos.y + 1, t.e.pos.z)) < 0.8; // gone into the smoke
   }
 
   update(dt) {

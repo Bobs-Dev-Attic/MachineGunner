@@ -407,6 +407,8 @@ function ridgeK(r, x, z) {
 
 const SAND = new THREE.Color(0xb3a37a), BARE = new THREE.Color(0x7d6b4c), HULL = new THREE.Color(0x5d6266);
 let terrainGeo = null;
+let physHF = null;                       // the physics ground, reshaped with fresh craters
+const PH = { minX: 0, maxZ: 0, es: 2, nx: 0, nz: 0 };
 const T = { minX: -140, maxX: 140, minZ: -230, maxZ: 50, es: 2.5 };
 
 export function createTerrain(scene, world, groundMaterial) {
@@ -465,6 +467,7 @@ export function createTerrain(scene, world, groundMaterial) {
     data.push(row);
   }
   const hf = new CANNON.Heightfield(data, { elementSize: pes });
+  physHF = hf; Object.assign(PH, { minX: pMinX, maxZ: pMaxZ, es: pes, nx: pnx, nz: pnz });
   const body = new CANNON.Body({ mass: 0, material: groundMaterial });
   body.addShape(hf);
   body.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
@@ -492,6 +495,63 @@ export function raycastTerrain(origin, dir, maxDist = 250) {
     prevT = t;
   }
   return Infinity;
+}
+
+/** A fresh shell crater at (x, z), `r` across the bowl and `d` deep: the ground, the drawn
+ *  terrain and the physics ground all take its shape. A shell landing in one already there
+ *  deepens and widens it a little instead. Returns the crater, or null if none was made. */
+export function addCrater(x, z, r, d) {
+  if (!terrainGeo || MAP.ship) return null;
+  for (const c of craters) {
+    if (c.fresh && Math.hypot(c.x - x, c.z - z) < c.r * 0.6) {
+      if (c.d >= 1.1) return c;
+      c.d = Math.min(1.1, c.d + d * 0.35); c.r = Math.min(3.6, c.r * 1.08);
+      reshapeGround(c.x, c.z, c.r * 1.4);
+      return c;
+    }
+  }
+  if (craters.length >= MAP.craters + 90) return null;
+  const c = { x, z, r, d, fresh: true };
+  craters.push(c);
+  reshapeGround(x, z, r * 1.4);
+  return c;
+}
+
+/** A new battle on the same ground: the shell holes of the last one are filled in. */
+export function clearFreshCraters() {
+  const gone = craters.filter((c) => c.fresh);
+  if (!gone.length) return;
+  for (let i = craters.length - 1; i >= 0; i--) if (craters[i].fresh) craters.splice(i, 1);
+  for (const c of gone) reshapeGround(c.x, c.z, c.r * 1.4);
+}
+
+/** Bring the drawn terrain and the physics ground back to heightAt() within `R` of (x, z). */
+function reshapeGround(x, z, R) {
+  const { minX, minZ, maxX, maxZ, es } = T;
+  const nx = Math.round((maxX - minX) / es), nz = Math.round((maxZ - minZ) / es);
+  const i0 = Math.max(0, Math.floor((x - R - minX) / es) - 1), i1 = Math.min(nx - 1, Math.floor((x + R - minX) / es) + 1);
+  const j0 = Math.max(0, Math.floor((z - R - minZ) / es) - 1), j1 = Math.min(nz - 1, Math.floor((z + R - minZ) / es) + 1);
+  if (i0 <= i1 && j0 <= j1) {
+    const pos = terrainGeo.attributes.position, a = pos.array;
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const base = (i * nz + j) * 18;
+        for (let v = 0; v < 18; v += 3) a[base + v + 1] = heightAt(a[base + v], a[base + v + 2], true);
+      }
+    }
+    const start = (i0 * nz) * 18, end = ((i1 * nz) + nz) * 18;
+    if (pos.addUpdateRange) { pos.clearUpdateRanges(); pos.addUpdateRange(start, end - start); }
+    pos.needsUpdate = true;
+    terrainGeo.computeBoundingSphere();
+  }
+  if (physHF) {
+    const xi0 = Math.max(0, Math.floor((x - R - PH.minX) / PH.es)), xi1 = Math.min(PH.nx - 1, Math.ceil((x + R - PH.minX) / PH.es));
+    const yi0 = Math.max(0, Math.floor((PH.maxZ - (z + R)) / PH.es)), yi1 = Math.min(PH.nz - 1, Math.ceil((PH.maxZ - (z - R)) / PH.es));
+    for (let xi = xi0; xi <= xi1; xi++) {
+      for (let yi = yi0; yi <= yi1; yi++) physHF.setHeightValueAtIndex(xi, yi, heightAt(PH.minX + xi * PH.es, PH.maxZ - yi * PH.es, true));
+    }
+    physHF.updateMinValue();
+  }
 }
 
 // Blacken the ground around an explosion (vertex colours of nearby cells).

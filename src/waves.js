@@ -275,7 +275,8 @@ export class Waves {
       const err = Math.max(1.4, 14 * Math.pow(0.62, t.shots++)) * (0.6 + Math.random() * 0.6) * (1 + (1 - this.weather.visibility) * 0.8);
       const a = Math.random() * Math.PI * 2;
       const p = new THREE.Vector3(t.target.pos.x + Math.cos(a) * err, 0, t.target.pos.z + Math.sin(a) * err);
-      this.shells.push({ pos: p, t: 5.5 + Math.random(), r: 4.5, p: 8, whistle: true });
+      // A mortar bomb goes high and hangs in the air: the wind takes it furthest of all.
+      this.shells.push({ pos: this.windDrift(p, 9), t: 5.5 + Math.random(), r: 4.5, p: 8, whistle: true });
     }
   }
 

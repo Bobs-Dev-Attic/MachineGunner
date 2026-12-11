@@ -4,6 +4,28 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.38
+- **Smoke you can't see through.** An enemy smoke screen, or the thick smoke over a fire, now
+  hides what's in it and behind it: the other nests can't pick out men there, and the enemy's
+  riflemen can't aim at you through it. A shell bursting in it blows a hole for a few seconds
+  (the smoke is thrown aside and the smoke pots nearby smothered), then it fills back in.
+- **Shell craters.** Every shell bursting on open ground digs a fresh crater; one landing in
+  an old one deepens it. The attackers use them as cover. A new battle starts on whole ground.
+- **Buildings come down under shellfire.** Walls near a burst break; enough hits and a wall
+  falls to a jagged stump in a cloud of dust with its stone heaped below, and once half the
+  walls are down the roof falls in. Grenades only chip them. They stand again next battle.
+- **The wind carries shells.** Barrages land a little downwind: about a metre on a calm day,
+  five or more in a gale, scattered by the gusts. Mortar bombs and rockets drift further.
+- **Snow and blizzards**: softer, bigger flakes; in a blizzard the snow is driven along the gale
+  in streaks, and **white-outs** come every half minute or so: the world goes white beyond the
+  wire for ten seconds or more and nobody can see or aim far.
+- **Sandbags piled by hand**: every bag a little out of line, twisted, fatter or flatter; each
+  sits on the ground or the bags under it, tilted with the slope (no more floating on a
+  hillside), with gaps in the top course and now and then a spare bag slung on top.
+- **Water drawn like the rest of the world**: flat-shaded facets that heave gently, each
+  triangle its own shade, a facet flashing when it catches the sun, a hard band of foam at the
+  banks, instead of the realistic ripples and glints.
+
 ## 0.60.37
 - **Heavy flak on some missions.** On the airborne nights of 6 June (Ham and Jam, Le Port,
   The Piper), the Sicily drops (Ponte Grande, Primosole), Pointe du Hoc, Christmas at Bastogne

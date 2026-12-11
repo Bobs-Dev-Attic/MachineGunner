@@ -306,6 +306,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     b.position.set(pos.x, pos.y, pos.z);
     if (quat) b.quaternion.set(quat.x, quat.y, quat.z, quat.w);
     world.addBody(b); bodies.push(b);
+    return b;
   };
 
   // ---- defensive nests: a ring of sandbags in front of each gun, ammo crates beside it.
@@ -347,7 +348,7 @@ export function createEnvironment(scene, world, groundMaterial) {
     }
     return out;
   });
-  const bags = new THREE.InstancedMesh(bagGeo, lam(0xffffff), layouts.reduce((n, l) => n + l.length, 0));
+  const bags = new THREE.InstancedMesh(bagGeo, lam(0xffffff), layouts.reduce((n, l) => n + l.length, 0) + STATION_SITES.length * 2); // room for spares
   const stoneCol = (MAP.id === 'desert' ? [0xa89a80, 0x9a8b70, 0xb3a68c, 0x8c7f68] : [0x8b8478, 0x7a746a, 0x9a9488, 0x6c665d]).map((c) => new THREE.Color(c)), bagCol = new THREE.Color(sandy);
   const srng = mulberry32(MAP.seed + 7);
   const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.25, 0.3), lam(0x5d5a35), STATION_SITES.length * 3);
@@ -456,23 +457,55 @@ export function createEnvironment(scene, world, groundMaterial) {
     // from their own (and use up as many of the scenery's), so the rest of the map stays put.
     const horse = st.nest === 'horseshoe', jr = horse ? rng : mulberry32(MAP.seed + 500 + si);
     if (!horse) for (let k = 0; k < 56; k++) rng();
+    // Filled and dropped in a hurry: every bag a little out of line, twisted, fatter or flatter than
+    // the next; each sits on the ground under it (or the course below), tilted with the slope.
+    // From a stream of its own, so the rest of the map's scenery stays where it was.
+    const ur = mulberry32(MAP.seed + 900 + si);
+    const lay = [];                               // what's been laid so far: [x, z, top]
+    const topAt = (x, z, r) => { let t = -Infinity; for (const q of lay) if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < r * r) t = Math.max(t, q[2]); return t; };
     for (const b of layouts[si]) {
       {
         const { ang, layer } = b;
         const stone = !!MAP.sangar;
-        put(b.x, -0.02 + layer * (stone ? 0.24 : 0.18), b.z);
-        if (b.rim) tmp.position.y = heightAt(tmp.position.x, tmp.position.z) - 0.04 + layer * (stone ? 0.24 : 0.18);
-        tmp.rotation.set(0, ang + st.facing + Math.PI / 2 + (jr() - 0.5) * 0.15, 0);
-        tmp.scale.set(1, 1 + (jr() - 0.5) * 0.2, 1);
-        if (b.lie) { tmp.position.y = heightAt(tmp.position.x, tmp.position.z) - 0.03; tmp.rotation.z = (jr() - 0.5) * 0.3; }
+        if (!stone && layer > 0 && !b.lie && ur() < 0.06) continue; // a gap in the upper course
+        const lx = b.x + (ur() - 0.5) * 0.12, lz = b.z + (ur() - 0.5) * 0.12;
+        put(lx, 0, lz);
+        const yaw = ang + st.facing + Math.PI / 2 + (jr() - 0.5) * 0.15 + (ur() - 0.5) * 0.35;
+        const sy = 1 + (jr() - 0.5) * 0.2 + (ur() - 0.5) * 0.25, slen = 0.9 + ur() * 0.22, swid = 0.92 + ur() * 0.2;
+        // The ground under its two ends and two edges: it rests on the highest and tilts with them.
+        const ex = Math.cos(yaw) * 0.28 * slen, ez = -Math.sin(yaw) * 0.28 * slen, fx = Math.sin(yaw) * 0.15, fz = Math.cos(yaw) * 0.15;
+        const X = tmp.position.x, Z = tmp.position.z;
+        const hL = heightAt(X - ex, Z - ez), hR = heightAt(X + ex, Z + ez), hF = heightAt(X - fx, Z - fz), hB = heightAt(X + fx, Z + fz);
+        const ground = Math.max(hL, hR, hF, hB, heightAt(X, Z)) - 0.03;
+        const below = layer > 0 ? topAt(X, Z, 0.42) : -Infinity;
+        const y = Math.max(ground, below > -Infinity ? below - 0.015 : ground);
+        tmp.position.y = y;
+        const settle = layer > 0 && below > -Infinity ? 0.5 : 1; // upper bags follow the course below, roughly
+        tmp.rotation.set(Math.atan2(hF - hB, 0.3) * settle + (ur() - 0.5) * 0.08, yaw, Math.atan2(hR - hL, 0.56 * slen) * settle + (ur() - 0.5) * 0.1, 'YXZ');
+        tmp.scale.set(slen, sy, swid);
+        if (b.lie) { tmp.position.y = ground; tmp.rotation.z = (jr() - 0.5) * 0.3; }
         if (stone) {
-          tmp.rotation.x = (srng() - 0.5) * 0.25; tmp.rotation.z = (srng() - 0.5) * 0.3; tmp.rotation.y += (srng() - 0.5) * 0.4;
+          tmp.rotation.x += (srng() - 0.5) * 0.25; tmp.rotation.z += (srng() - 0.5) * 0.3; tmp.rotation.y += (srng() - 0.5) * 0.4;
           tmp.scale.set(0.95 + srng() * 0.35, 1.3 + srng() * 0.5, 1.1 + srng() * 0.4);
         }
+        lay.push([X, Z, tmp.position.y + 0.19 * tmp.scale.y * 0.96]); // its top: what the next course sits on
         tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix);
         bags.setColorAt(nb, stone ? stoneCol[(srng() * 4) | 0] : bagCol);
         const hp = stone ? 18 : 10;
         nestBags.push({ st: si, i: nb, layer, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp, max: hp, stone, alive: true });
+        nb++;
+      }
+    }
+    // Now and then a spare bag slung up on top of the wall and left there, slumped.
+    if (!MAP.sangar && lay.length) {
+      const spares = (ur() < 0.55 ? 1 : 0) + (ur() < 0.25 ? 1 : 0);
+      for (let k = 0; k < spares && nb < bags.count; k++) {
+        const q = lay[(ur() * lay.length) | 0], X = q[0] + (ur() - 0.5) * 0.2, Z = q[1] + (ur() - 0.5) * 0.2;
+        tmp.position.set(X, Math.max(topAt(X, Z, 0.45), heightAt(X, Z)) - 0.02, Z);
+        tmp.rotation.set((ur() - 0.5) * 0.25, ur() * Math.PI * 2, (ur() - 0.5) * 0.35, 'YXZ');
+        tmp.scale.set(0.95 + ur() * 0.15, 0.75 + ur() * 0.15, 1.05 + ur() * 0.15);
+        tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix); bags.setColorAt(nb, bagCol);
+        nestBags.push({ st: si, i: nb, layer: 9, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp: 10, max: 10, stone: false, alive: true });
         nb++;
       }
     }
@@ -484,6 +517,7 @@ export function createEnvironment(scene, world, groundMaterial) {
       tmp.updateMatrix(); crates.setMatrixAt(nc++, tmp.matrix);
     }
   });
+  bags.count = nb; // only the bags actually laid (gaps and spares vary)
   root.add(bags, crates);
 
   // Czech hedgehogs.
@@ -659,18 +693,23 @@ export function createEnvironment(scene, world, groundMaterial) {
       }
       const r = new THREE.Mesh(new THREE.BoxGeometry(L * 0.6, 0.2, W * 0.65), style.roof);
       r.position.set(1.5, 1.2, 1.5); r.rotation.set(0.5, 0.2, 0.3);
+      r.userData.roof = true;
       g.add(r);
       g.position.set(hx, y, hz);
       g.rotation.y = rng() * Math.PI;
       root.add(g);
-      houses.push({ x: hx, y, z: hz, L, W, h: Math.max(...g.children.map((c) => c.geometry.parameters.height || 0)) - 0.3, rot: g.rotation.y });
+      // Each piece of wall can be knocked down by shellfire (game.js blastHouses): its body, its
+      // strength and how tall it stood are kept with it.
+      const house = { x: hx, y, z: hz, L, W, h: Math.max(...g.children.map((c) => c.geometry.parameters.height || 0)) - 0.3, rot: g.rotation.y, group: g, segs: [], mat: style.mat };
+      houses.push(house);
       g.updateMatrixWorld(true);
       g.children.forEach((c) => {
         props.push(c);
         const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
         c.matrixWorld.decompose(p, q, s);
         const gp = c.geometry.parameters;
-        addStaticBox(p, { x: gp.width / 2, y: gp.height / 2, z: gp.depth / 2 }, q);
+        const body = addStaticBox(p, { x: gp.width / 2, y: gp.height / 2, z: gp.depth / 2 }, q);
+        house.segs.push({ mesh: c, body, h0: gp.height, hp: c.userData.roof ? 80 : 60 + gp.height * 22, roof: !!c.userData.roof, down: false, house });
       });
     }
   }

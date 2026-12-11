@@ -49,9 +49,20 @@ function haloTexture() {
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const RAIN_N = 1600, SNOW_N = 2600, DUST_N = 1400, BOX = 34, TOP = 22;
+const RAIN_N = 1600, SNOW_N = 2600, DRIFT_N = 1300, DUST_N = 1400, BOX = 34, TOP = 22;
+const WHITE_FOG = new THREE.Color(0xdfe4e8);
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const lerp = THREE.MathUtils.lerp;
+
+/** A soft round snowflake: a white disc fading at its edge. */
+function flakeTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 export class Weather {
   constructor(game) {
@@ -99,7 +110,18 @@ export class Weather {
     const sp = new Float32Array(SNOW_N * 3);
     this.snowGeo = new THREE.BufferGeometry();
     this.snowGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3).setUsage(THREE.DynamicDrawUsage));
-    this.snowMat = new THREE.PointsMaterial({ color: 0xf2f4f6, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false });
+    this.snowMat = new THREE.PointsMaterial({ color: 0xf2f4f6, size: 0.14, map: flakeTexture(), alphaTest: 0.02, transparent: true, opacity: 0.95, depthWrite: false });
+    // A blizzard: snow driven flat on the gale, drawn as short streaks along the wind.
+    const drp = new Float32Array(DRIFT_N * 6);
+    this.driftGeo = new THREE.BufferGeometry();
+    this.driftGeo.setAttribute('position', new THREE.BufferAttribute(drp, 3).setUsage(THREE.DynamicDrawUsage));
+    this.driftMat = new THREE.LineBasicMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.55, depthWrite: false });
+    this.drift = new THREE.LineSegments(this.driftGeo, this.driftMat);
+    this.drift.frustumCulled = false; this.drift.visible = false;
+    scene.add(this.drift);
+    this.drifts = [];
+    for (let i = 0; i < DRIFT_N; i++) this.drifts.push({ x: (Math.random() - 0.5) * BOX * 2, y: Math.random() * 9, z: (Math.random() - 0.5) * BOX * 2, v: 0.6 + Math.random() * 0.9, s: 0.7 + Math.random() * 0.7 });
+    this.white = 0; this.whiteT = 25 + Math.random() * 20; this.whiteOn = 0;
     this.snow = new THREE.Points(this.snowGeo, this.snowMat);
     this.snow.frustumCulled = false;
     scene.add(this.snow);
@@ -204,7 +226,8 @@ export class Weather {
     let lit = 0;
     for (const f of this.flares) if (f.active) lit += f.bright * (f.kind === 'shell' ? 1.4 : f.kind === 'para' ? 1 : 0.75);
     const nightK = lerp(0.32, 0.85, Math.min(1, lit));
-    return this.cur.vis * lerp(1, nightK, this.cur.night);
+    // A white-out: you can't see the end of the wire, and neither can anyone else.
+    return this.cur.vis * lerp(1, nightK, this.cur.night) * (1 - this.white * 0.72);
   }
 
   /** Fire a flare from `from` over `to`. `kind` 'para': a rocket that bursts high and hangs
@@ -346,7 +369,20 @@ export class Weather {
     if (boom > 0.002) horizon.lerp(BOOM_SKY, boom * 0.22);
     g.scene.background.copy(horizon);
     g.scene.fog.color.copy(horizon);
-    g.scene.fog.near = c.near; g.scene.fog.far = c.far;
+    // White-outs in a blizzard: every so often the snow and the gale close in together for a few
+    // seconds and the whole world goes white, the far end of the field gone, then it lifts.
+    const bliz = Math.max(0, Math.min(1, (c.snow - 1) / 0.5)) * Math.min(1, g.wind.length() / 4.5);
+    if (bliz > 0.3 && !silent) {
+      if (this.whiteOn > 0) this.whiteOn -= dt;
+      else if ((this.whiteT -= dt) <= 0) {
+        this.whiteOn = 8 + Math.random() * 10; this.whiteT = 30 + Math.random() * 40;
+        if (!g.inBreak && !g.over) g.notify('White-out: you can hardly see past the wire', 'warn');
+      }
+    } else this.whiteOn = 0;
+    this.white += ((this.whiteOn > 0 ? bliz : 0) - this.white) * Math.min(1, dt * (this.whiteOn > 0 ? 0.6 : 0.35));
+    const wh = this.white;
+    if (wh > 0.002) { horizon.lerp(WHITE_FOG, wh * 0.85 * (1 - n * 0.7)); g.scene.background.copy(horizon); g.scene.fog.color.copy(horizon); }
+    g.scene.fog.near = lerp(c.near, 2, wh); g.scene.fog.far = lerp(c.far, 34, wh);
     const env = g.env;
     env.hemi.intensity = c.hemi * lerp(1, 0.17, n) + this.flash * 2.2 + boom * 0.35 + flareLit * 0.22;
     env.hemi.color.copy(DAY_HEMI).lerp(c.goldSky, gold * 0.4).lerp(NIGHT_HEMI, n);
@@ -415,7 +451,7 @@ export class Weather {
     } else this.rain.visible = false;
     if (c.snow > 0.02) {
       const a = this.snowGeo.attributes.position.array;
-      const count = Math.floor(SNOW_N * Math.min(1, c.snow * 0.7));
+      const count = Math.floor(SNOW_N * Math.min(1, c.snow * 0.7 + this.white * 0.3));
       const time = g.time;
       for (let i = 0; i < count; i++) {
         const f = this.flakes[i];
@@ -432,6 +468,27 @@ export class Weather {
       this.snowMat.color.setScalar(lerp(0.95, 0.4, n));
       this.snow.visible = true;
     } else this.snow.visible = false;
+    // The gale's driven snow: streaks along the wind, thickest near the ground.
+    const windy = Math.min(1, Math.max(0, (g.wind.length() - 2.2) / 2.5)) * Math.min(1, c.snow);
+    if (windy > 0.05) {
+      const a = this.driftGeo.attributes.position.array;
+      const count = Math.floor(DRIFT_N * Math.min(1, windy * (0.7 + this.white * 0.5)));
+      const sx = wx * 2.2, sz = wz * 2.2;
+      for (let i = 0; i < count; i++) {
+        const d = this.drifts[i];
+        d.x += sx * d.s * dt; d.z += sz * d.s * dt; d.y -= d.v * dt;
+        if (d.y < -3.5) { d.y = 5 + Math.random() * 4; }
+        if (d.x > BOX) d.x -= BOX * 2; else if (d.x < -BOX) d.x += BOX * 2;
+        if (d.z > BOX) d.z -= BOX * 2; else if (d.z < -BOX) d.z += BOX * 2;
+        const x = _v.x + d.x, y = _v.y + d.y - 3, z = _v.z + d.z, j = i * 6;
+        a[j] = x; a[j + 1] = y; a[j + 2] = z;
+        a[j + 3] = x - sx * 0.07 * d.s; a[j + 4] = y + 0.02; a[j + 5] = z - sz * 0.07 * d.s;
+      }
+      this.driftGeo.setDrawRange(0, count * 2);
+      this.driftGeo.attributes.position.needsUpdate = true;
+      this.driftMat.opacity = 0.5 * lerp(1, 0.35, n);
+      this.drift.visible = true;
+    } else this.drift.visible = false;
     if (c.dust > 0.03) {
       const a = this.dustGeo.attributes.position.array;
       const count = Math.floor(DUST_N * Math.min(1, c.dust));
