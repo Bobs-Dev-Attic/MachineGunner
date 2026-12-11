@@ -156,7 +156,13 @@ body.lefty #radio { left: auto; right: calc(14px + env(safe-area-inset-right)); 
 .back-tl { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); z-index: 30;
   margin: 0 !important; padding: 9px 16px; font: inherit; font-size: 14px; letter-spacing: 3px; color: #e8d7a8;
   background: rgba(20, 19, 15, .82); border: 1px solid rgba(232, 215, 168, .45); border-radius: 6px; cursor: pointer; }
-.back-tl:hover, .back-tl:focus-visible { background: rgba(60, 50, 30, .9); border-color: #e8d7a8; }
+.back-tl:hover, .back-tl:focus-visible, .tl-btn:hover, .tl-btn:focus-visible { background: rgba(60, 50, 30, .9); border-color: #e8d7a8; }
+/* The other corner: the pause screen's RESTART and OPTIONS, the same style as BACK. */
+.corner-tr { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 30;
+  display: flex; gap: 8px; margin: 0 !important; }
+.tl-btn { padding: 9px 16px; font: inherit; font-size: 14px; letter-spacing: 3px; color: #e8d7a8;
+  background: rgba(20, 19, 15, .82); border: 1px solid rgba(232, 215, 168, .45); border-radius: 6px; cursor: pointer; }
+.tl-btn.armed, .back-tl.armed { background: rgba(140, 40, 20, .9); border-color: #e8a070; }
 .screen:has(> .back-tl) { padding-top: max(56px, calc(env(safe-area-inset-top) + 46px)); }
 .screen:not(#over) > :last-child { margin-bottom: auto; }
 .screen > * { flex-shrink: 0; }
