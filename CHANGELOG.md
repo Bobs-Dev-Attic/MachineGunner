@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.40
+- Fixed: once the orders came up in the battle intro, its black bars and shading shrank to
+  about three-quarters of the screen, leaving the right-hand side uncovered. The intro's
+  "orders" stage shared a name with the page's paragraph style, which narrowed the whole
+  overlay; they're kept apart now.
+
 ## 0.60.39
 - **Burning wrecks block the road.** A knocked-out tank now burns for the rest of the fight
   (a big fire and a second one on the engine deck, under a column of black smoke). The

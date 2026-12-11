@@ -210,7 +210,7 @@ export class BattleIntro {
     }
     set('.orders b', info.orders ? 'YOUR ORDERS' : '');
     el.querySelector('.orders span').textContent = info.orders || '';
-    el.classList.remove('hidden', 'out', 'title', 'story', 'brief', 'paused');
+    el.classList.remove('hidden', 'out', 's-title', 's-story', 's-brief', 'paused');
     el.classList.toggle('told', !!info.history); // a history was read: the title stays small after it
     void el.offsetWidth;
     el.classList.add('on');
@@ -223,9 +223,11 @@ export class BattleIntro {
     const stage = t < this.tTitle ? '' : t < this.tHist ? 'title' : t < this.tOrders ? 'story' : t < this.T - 0.9 ? 'brief' : 'gone';
     if (stage !== this.stage) {
       this.stage = stage;
-      el.classList.toggle('title', stage === 'title' || stage === 'story');
-      el.classList.toggle('story', stage === 'story');
-      el.classList.toggle('brief', stage === 'brief');
+      // (Stage classes carry an s- prefix: 'brief' is also the page's paragraph style, which
+      // shrank the whole overlay to 640 px when the orders came up.)
+      el.classList.toggle('s-title', stage === 'title' || stage === 'story');
+      el.classList.toggle('s-story', stage === 'story');
+      el.classList.toggle('s-brief', stage === 'brief');
       if (stage === 'gone') el.classList.add('out');
     }
     for (const L of this.lines) if (t >= L.at && !L.span.classList.contains('in')) L.span.classList.add('in');
@@ -238,7 +240,7 @@ export class BattleIntro {
   hide() {
     const el = this.el;
     if (!el) return;
-    el.classList.remove('on', 'title', 'story', 'brief');
+    el.classList.remove('on', 's-title', 's-story', 's-brief');
     el.classList.add('hidden');
     this.fade(0);
   }
