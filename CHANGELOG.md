@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.41
+- **The way out is in the top-left corner on the battle screens too**: QUIT TO MENU on the
+  pause screen, MENU when the position is overrun, MISSIONS when a mission is won. (In a
+  campaign mission QUIT still asks for a second tap.)
+
 ## 0.60.40
 - Fixed: once the orders came up in the battle intro, its black bars and shading shrank to
   about three-quarters of the screen, leaving the right-hand side uncovered. The intro's

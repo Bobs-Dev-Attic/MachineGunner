@@ -646,14 +646,14 @@ function confirmTap(id, label, fn) {
   const b = $(id); let armed = 0;
   b.addEventListener('click', () => {
     if (game.mode === 'campaign' && !b.classList.contains('armed')) {
-      b.classList.add('armed'); b.textContent = 'TAP AGAIN: ' + label;
+      b.classList.add('armed'); b.textContent = 'TAP AGAIN: ' + label.replace(/^‹ /, '');
       clearTimeout(armed); armed = setTimeout(() => { b.classList.remove('armed'); b.textContent = label; }, 3000);
       return;
     }
     clearTimeout(armed); b.classList.remove('armed'); b.textContent = label; fn();
   });
 }
-confirmTap('quit-btn', 'QUIT TO MENU', () => { game.reset(); game.weather.update(0); toMenu(); });
+confirmTap('quit-btn', '‹ QUIT TO MENU', () => { game.reset(); game.weather.update(0); toMenu(); });
 confirmTap('restart-btn', 'RESTART', () => start());
 // The phone's back button (and the browser's): pause a battle, resume a paused one, leave the end
 // screen, and step back out of the other screens the way their own BACK buttons do; on the main

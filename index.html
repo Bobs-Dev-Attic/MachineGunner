@@ -232,15 +232,16 @@
   </div>
 
   <div id="won" class="screen hidden">
+    <button id="won-menu-btn" class="back-tl">&lsaquo; MISSIONS</button>
     <h1>MISSION COMPLETE</h1>
     <div id="won-stats"></div>
     <div class="menu-row">
       <button id="next-btn" class="big">NEXT MISSION</button>
-      <button id="won-menu-btn" class="ghost">MISSIONS</button>
     </div>
   </div>
 
   <div id="pause" class="screen hidden">
+    <button id="quit-btn" class="back-tl">&lsaquo; QUIT TO MENU</button>
     <h1>PAUSED</h1>
     <label class="slider">Aim sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
     <label class="slider">Invert vertical <input id="invert" type="checkbox" /></label>
@@ -250,7 +251,6 @@
     <div class="menu-row">
       <button id="restart-btn" class="ghost">RESTART</button>
       <button id="p-options-btn" class="ghost">OPTIONS</button>
-      <button id="quit-btn" class="ghost">QUIT TO MENU</button>
     </div>
     <p class="brief">Pause any time: the II button, P or Esc, or your phone's back button.</p>
   </div>
@@ -266,11 +266,11 @@
   </div>
   <div id="cine" class="hidden"><div class="lb top"></div><div class="lb bot"></div><div class="dip"></div></div>
   <div id="over" class="screen hidden">
+    <button id="over-menu-btn" class="back-tl">&lsaquo; MENU</button>
     <h1>POSITION OVERRUN</h1>
     <div id="final"></div>
     <div class="menu-row">
       <button id="retry-btn" class="big">TRY AGAIN</button>
-      <button id="over-menu-btn" class="ghost">MENU</button>
     </div>
   </div>
 
