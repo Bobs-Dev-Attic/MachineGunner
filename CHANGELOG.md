@@ -4,6 +4,16 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.44
+- **More voices on the line:**
+  - "Watch the line!" in the lull between waves, a few seconds before the next one;
+  - "Here they come!" when the first of a wave comes in sight;
+  - your loader's "Short controlled bursts!" when you hold the trigger down and the barrel
+    climbs (not more than once in 45 seconds);
+  - the spotter at your nest calling the range as they close, every hundred yards from 1,000
+    down to 100, and at 50. The ranges the radio can call too (1,000, 800, 500, 300, 200, 100)
+    go one way or the other at random: the radio exchange or the spotter's shout, never both.
+
 ## 0.60.43
 - **Three more radio exchanges** between other units on the net: six now, heard now and then in
   a quiet moment of a fight (no captions for these yet).

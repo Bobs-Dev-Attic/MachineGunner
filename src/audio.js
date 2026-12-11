@@ -28,6 +28,13 @@ const SAMPLES = { mg: Array.from({ length: 8 }, (_, i) => `mg_shot${i + 1}`), mg
   shoutFallBack: Array.from({ length: 10 }, (_, i) => `shout_fallback${i + 1}`),
   // "We're getting killed out here!": our men falling fast.
   shoutLosses: Array.from({ length: 5 }, (_, i) => `shout_losses${i + 1}`),
+  // "Watch the line!" (between waves), "Here they come!" (the first of a wave in sight), "Short
+  // controlled bursts!" (your loader, when you hold the trigger down too long).
+  shoutWatch: Array.from({ length: 5 }, (_, i) => `shout_watch${i + 1}`),
+  shoutHereThey: Array.from({ length: 5 }, (_, i) => `shout_herethey${i + 1}`),
+  shoutBursts: Array.from({ length: 5 }, (_, i) => `shout_bursts${i + 1}`),
+  // The spotter at your nest calling the range as they close: "Enemy, 1,000 yards!" ... "50 yards!"
+  ...Object.fromEntries([1000, 900, 800, 700, 600, 500, 400, 300, 200, 100, 50].map((y) => [`shoutRange${y}`, [`shout_range${y}`]])),
   // "Reload!": your loader, as your belt runs low.
   shoutReloadNow: Array.from({ length: 5 }, (_, i) => `shout_reloadnow${i + 1}`),
   // "Barrel overheating!" (1-5), "Hot barrel!" (6-10): your loader's warning, or a nest's gunner.
@@ -607,7 +614,7 @@ export class Audio {
   shoutAmmo(dist = 1.5, pan = 0) { return this._shout('shoutAmmo', dist, pan, true); }
   /** "Hot barrel!": your loader warning you the barrel is near overheating, or a nest's gun overheated. */
   shoutHot(dist = 1.5, pan = 0) { return this._shout('shoutHot', dist, pan); }
-  /** A call along our line, one of 'Hold', 'GetEm', 'Close', 'PushBack', 'Arty', 'Air', 'FallBack', 'Losses', 'ReloadNow' (see
+  /** A call along our line, one of 'Hold', 'GetEm', 'Close', 'PushBack', 'Arty', 'Air', 'FallBack', 'Losses', 'ReloadNow', 'Watch', 'HereThey', 'Bursts', 'Range1000'...'Range50' (see
    *  SAMPLES). Returns true if it played. */
   shoutLine(what, dist = 1.5, pan = 0) { return this._shout('shout' + what, dist, pan); }
   /** "Fire at will!": a nest about to be overrun, every man on it shooting. */

@@ -27,7 +27,7 @@ export class Waves {
   startWave() {
     this.wave++;
     if (this.mode === 'campaign') this.missionWave++;
-    this.inBreak = false; this.openFireCalled = false; this.attackCalled = false;
+    this.inBreak = false; this.openFireCalled = false; this.attackCalled = false; this.hereCalled = false; this.watchCalled = false;
     const D = this.diff = this.difficulty(this.wave);
     // A historical mission fixes what the enemy brought that day.
     const spec = this.mode === 'campaign' ? this.mission.waves[this.missionWave - 1] || {} : {};
@@ -368,6 +368,12 @@ export class Waves {
   updateWaves(dt) {
     if (this.inBreak) {
       this.breakTimer -= dt;
+      // The lull before the next one: down the line, "Watch the line!"
+      if (this.wave >= 1 && !this.watchCalled && this.breakTimer <= 8 && !this.over) {
+        this.watchCalled = true;
+        const ours = this.stations.filter((st) => st.crew?.alive && !st.overrun), st = ours[(Math.random() * ours.length) | 0];
+        if (st) this.radio.soon(0.3, 'line', 'Watch', st);
+      }
       if (this.breakTimer <= 0) this.startWave();
     } else {
       this.spawnTimer -= dt;

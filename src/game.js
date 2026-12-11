@@ -312,7 +312,7 @@ export class Game {
     this.rebuildHouses();
     if (this.lightPool) this.lightPool.dirty = true; // the map's lights may have changed
     this.deathCam.stop(); if (this.intro.active) this.intro.finish(); this.audio.fadeTo(1, 0.4);
-    this.rushCryT = 0; this.getEmT = 0; this.losses = []; this.lossCallT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
+    this.rushCryT = 0; this.getEmT = 0; this.losses = []; this.lossCallT = 0; this.burstCallT = 0; this.trigT = 0; this.incomingCallT = 0; this.hitCallT = 0; this.spotCallT = {};
     for (const sys of this.systems) sys.reset?.();
     for (const d of this.dogs || []) d.dispose();
     for (const r of this.runners || []) r.dispose();
@@ -1544,6 +1544,12 @@ export class Game {
     this.heat = Math.max(0, this.heat - COOL_RATE * dt * (this.firing ? 0.35 : 1) * soakCool(this.soak) * climate(this).cool);
     if (!this.firing) this.soak = Math.max(0, this.soak - SOAK_DRAIN * dt);
     if (this.overheated && this.heat < 0.4) this.overheated = false;
+    // Holding the trigger down and the barrel climbing: your loader tells you, now and then.
+    this.trigT = this.firing && this.reloading === 0 && this.ammo > 0 ? (this.trigT || 0) + dt : Math.max(0, (this.trigT || 0) - dt * 3);
+    if (this.trigT > 3.2 && this.heat > 0.45 && this.station.crew.alive && this.time >= (this.burstCallT || 0)) {
+      this.burstCallT = this.time + 45;
+      this.audio.shoutLine('Bursts', 0.9, 0.35);
+    }
     if (this.heat < 0.5) this.hotCalled = false;
     // The hot barrel hisses until it has cooled, quieter as it cools.
     if (this.overheated || this.audio.hiss) this.audio.barrelHiss(this.overheated && !this.over ? 0.25 + (this.heat - 0.4) * 1.25 : 0);
@@ -1816,6 +1822,12 @@ export class Game {
         const d = e.pos.distanceTo(this.playerPos);
         this.audio.cry(LOOK.foe, 'attack', Math.max(0.12, Math.min(0.7, 1 - d / 160)), this.enemyPan(e), e.pers?.voice ?? 1, d);
       }
+    }
+    // The first of the wave in sight: someone sees them coming. "Here they come!"
+    if (!this.inBreak && !this.over && !this.hereCalled && !MAP.ship && this.enemies.some((e) => e.alive && !e.isMedic && e.pos.z > -130)) {
+      this.hereCalled = true;
+      const ok = this.stations.filter((s) => !s.overrun && s.crew.alive), st = ok[(Math.random() * ok.length) | 0];
+      if (st) this.radio.soon(0.2, 'line', 'HereThey', st);
     }
     // The first of the wave coming into range: a nest gives the order to open fire.
     if (!this.inBreak && !this.over && !this.openFireCalled && !MAP.ship && this.enemies.some((e) => e.alive && e.pos.z > -90)) {

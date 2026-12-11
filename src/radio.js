@@ -12,6 +12,11 @@ const pick = (a) => a[(Math.random() * a.length) | 0];
 /** "Left gun" from "LEFT NEST". */
 export const gunCall = (st) => ({ L: 'Left gun', C: 'Centre gun', R: 'Right gun' }[st.site.id] || st.name.toLowerCase());
 
+// The spotter's ladder: yards called, and how near (m) on our compressed field, matching the
+// radio's own range calls where they overlap.
+const RADIO_YARDS = [1000, 800, 500, 300, 200, 100];
+const SPOT = [[1000, 125], [900, 110], [800, 95], [700, 88], [600, 80], [500, 72], [400, 63], [300, 55], [200, 38], [100, 22], [50, 13]];
+
 export class Radio {
   constructor(game) {
     this.game = game;
@@ -21,7 +26,7 @@ export class Radio {
   reset() {
     this.q = []; this.cool = new Map(); this.busy = 0; this.scanT = 2; this.time = 0; this.lastGroup = null;
     this.lastTx = 0; this.chatT = 20 + Math.random() * 20; this.later = []; this.adviseT = 25;
-    this.voWave = new Set(); this.voCool = new Map(); this.voCur = null; this.voPend = []; this.voLines = []; this.voNear = 0;
+    this.voWave = new Set(); this.voCool = new Map(); this.voCur = null; this.voPend = []; this.voLines = []; this.voNear = 0; this.spotNear = 0;
     this.game.audio?.voStop?.(); // a clip from the last battle doesn't carry over
   }
 
@@ -180,14 +185,28 @@ export class Radio {
       if (!e.alive || e.isMedic || e.retreat || e.state === 'dragged') continue;
       d = Math.min(d, Math.hypot(e.pos.x - P.x, e.pos.z - P.z));
     }
-    const STEPS = [[1000, 125], [800, 95], [500, 72], [300, 55], [200, 38], [100, 22]];
-    let hit = -1;
-    for (let i = 0; i < STEPS.length; i++) if (d <= STEPS[i][1]) hit = i;
-    if (hit < 0 || hit < this.voNear) return;
-    // Everything up to here counts as called; only the closest is spoken.
-    for (let i = this.voNear; i < hit; i++) this.voWave.add(`enemy_distance:${STEPS[i][0]}`);
-    this.voNear = hit + 1;
-    this.voCue('enemy_distance', { yards: STEPS[hit][0] });
+    // One ladder of ranges as they close, the closest crossed only: every hundred yards from 1,000,
+    // and fifty. Where the radio has a call for the range too (1,000, 800, 500, 300, 200, 100), it's
+    // a toss-up who calls it: the radio, or the spotter at your nest (and him if the radio can't
+    // get on the air). The rest are the spotter's alone.
+    let s = -1;
+    for (let i = 0; i < SPOT.length; i++) if (d <= SPOT[i][1]) s = i;
+    if (s < 0 || s < this.spotNear) return;
+    this.spotNear = s + 1;
+    const y = SPOT[s][0];
+    const r = RADIO_YARDS.indexOf(y);
+    // Everything the radio would have said further out counts as said.
+    for (const ry of RADIO_YARDS) if (ry > y) this.voWave.add(`enemy_distance:${ry}`);
+    if (r >= 0) {
+      this.voWave.add(`enemy_distance:${y}`);
+      this.voNear = r + 1;
+      if (Math.random() < 0.5) {
+        this.voWave.delete(`enemy_distance:${y}`);
+        if (this.voCue('enemy_distance', { yards: y })) return;
+      }
+    }
+    const me = g.station;
+    if (me && me.crew.alive && !g.over) this.soon(0.2, 'line', 'Range' + y, me);
   }
 
   /** A nest reloading in the fight: about one in three is called in. */
@@ -225,7 +244,7 @@ export class Radio {
 
   /** A new attack coming in: what higher up knows about it. */
   wave(g, D, tanks) {
-    this.voWave.clear(); this.voNear = 0; // the cue sheet: reset when a new wave starts
+    this.voWave.clear(); this.voNear = 0; this.spotNear = 0; // the cue sheet: reset when a new wave starts
     const N = this.net(), out = [];
     if (g.weather.night) out.push(['Movement out in front of you. They\'re using the dark', 'Listening post reports men crawling up through the wire']);
     else if ((g.mode === 'campaign' ? g.missionWave : g.wave) === 1) out.push(['Enemy forming up in front of you. Hold your fire till they\'re in range', 'Patrol reports the enemy moving up. Stand to']);
