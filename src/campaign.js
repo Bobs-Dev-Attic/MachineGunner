@@ -10,7 +10,8 @@ import { getJSON, setJSON } from './storage.js';
 // `note` (the date and what happened), `mods`, and `supply` (an airdrop: artillery, flares, care;
 // 'sea' brings the same by landing craft). `naval` (mission or wave): destroyers offshore fire
 // salvos on enemies and tanks out in the field; `rockets` likewise brings Katyusha salvos from
-// across the river. `airborne`: our side wears British airborne kit; `soviet`: Red Army kit and
+// across the river. `heavyFlak`: a big night of it overhead, the sky full of anti-aircraft fire
+// (skywar.js). `airborne`: our side wears British airborne kit; `soviet`: Red Army kit and
 // names. `smocks: false` keeps snow smocks off the enemy in a winter mission. `crew`: names
 // for nest crews (index -> [rank, surname]). `kit`: whose army holds the line (us, british,
 // desert, aussie, indian, french, airborne, soviet); `foe` (mission or wave): whose army
@@ -171,7 +172,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'pointeduhoc', camp: 'omaha', map: 'bluffs', title: 'Pointe du Hoc', place: '6–8 June 1944', level: 4,
+    id: 'pointeduhoc', heavyFlak: true, camp: 'omaha', map: 'bluffs', title: 'Pointe du Hoc', place: '6–8 June 1944', level: 4,
     naval: true, artyRation: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, rush: 0.5, smg: 0.4 },
     brief: 'West of Omaha, Rangers climbed a hundred-foot cliff on ropes and ladders and found the guns moved inland. Now they are cut off on the headland, short of ammunition, with the sea at their backs. The destroyers offshore are their artillery. Hold until relieved.',
     waves: [
@@ -243,7 +244,7 @@ export const MISSIONS = [
 
   // ---- Pegasus Bridge
   {
-    id: 'hamandjam', objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'Ham and Jam', place: 'Caen Canal · 6 June 1944', level: 1,
+    id: 'hamandjam', heavyFlak: true, objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'Ham and Jam', place: 'Caen Canal · 6 June 1944', level: 1,
     airborne: true, mods: { tanks: 0, jeeps: 0, planeGap: Infinity, dogPacks: 0, mortars: 0, snipers: 0, mgnests: 0 },
     brief: '00:16. Three gliders come down in the dark yards from the bridge, and ten minutes later it is yours: "Ham and Jam". Fewer than ninety men hold both ends. They will come down the road from the village and over the canal. Hold until the paratroopers get in from the drop zone.',
     waves: [
@@ -253,7 +254,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'leport', nest: 'hasty', camp: 'pegasus', map: 'town', title: 'Le Port', place: 'Bénouville · 6 June 1944', level: 2,
+    id: 'leport', heavyFlak: true, nest: 'hasty', camp: 'pegasus', map: 'town', title: 'Le Port', place: 'Bénouville · 6 June 1944', level: 2,
     airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0, snipers: 2 },
     brief: 'At dawn a parachute battalion holds the villages west of the bridge. Panzer grenadiers attack from the south; snipers work from the church tower and the rooftops. Hold the houses until the troops from the beaches get through.',
     waves: [
@@ -264,7 +265,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'piper', objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'The Piper', place: 'Caen Canal · 6 June 1944', level: 3,
+    id: 'piper', heavyFlak: true, objective: 'bridge', camp: 'pegasus', map: 'canal', title: 'The Piper', place: 'Caen Canal · 6 June 1944', level: 3,
     airborne: true, mods: { jeeps: 0, planeGap: Infinity, dogPacks: 0 },
     brief: 'Daylight, and the bridge is in full view. Snipers and mortars on the far bank range on everyone who crosses it, and the enemy wants it back before the seaborne troops arrive. Somewhere down the road from the beaches the commandos are coming, with a piper at their head.',
     waves: [
@@ -343,7 +344,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'christmas', nest: 'pit', camp: 'bulge', map: 'fields', title: 'Christmas Day', place: 'Bastogne · 24–26 December 1944', level: 6,
+    id: 'christmas', heavyFlak: true, nest: 'pit', camp: 'bulge', map: 'fields', title: 'Christmas Day', place: 'Bastogne · 24–26 December 1944', level: 6,
     winter: true, artyRation: true, mods: { tanks: 3, planeGap: 22, dogPacks: 0 },
     brief: 'Christmas Eve: bombers hit the town. Before dawn on Christmas Day tanks and grenadiers come over the open snow on the west side of the perimeter. Hold until the relief column breaks through.',
     waves: [
@@ -581,7 +582,7 @@ export const MISSIONS = [
 
   // ---- Sicily
   {
-    id: 'pontegrande', objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Ponte Grande', place: '10 July 1943', level: 1,
+    id: 'pontegrande', heavyFlak: true, objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Ponte Grande', place: '10 July 1943', level: 1,
     kit: 'airborne', foe: 'italian', artyRation: true, mods: { tanks: 0, jeeps: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'Most of the gliders came down in the sea. A few dozen airborne soldiers reach the bridge outside Syracuse and take it. Now they have to hold it until the troops from the beaches arrive.',
     waves: [
@@ -611,7 +612,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'primosole', objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Primosole Bridge', place: '13–16 July 1943', level: 4,
+    id: 'primosole', heavyFlak: true, objective: 'bridge', camp: 'sicily', map: 'canal', title: 'Primosole Bridge', place: '13–16 July 1943', level: 4,
     kit: 'airborne', mods: { jeeps: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'A steel girder bridge over the Simeto, the gateway to the plain of Catania. British paratroopers take it in the night; German paratroopers, dropped nearby only hours before, come at them at dawn.',
     waves: [
@@ -699,7 +700,7 @@ export const MISSIONS = [
     ],
   },
   {
-    id: 'okinawa', camp: 'pacific', map: 'battleship', title: 'Off Okinawa', place: 'Okinawa · April 1945', level: 4,
+    id: 'okinawa', heavyFlak: true, camp: 'pacific', map: 'battleship', title: 'Off Okinawa', place: 'Okinawa · April 1945', level: 4,
     kit: 'us', foe: 'japanese', mods: { men: 0, menCap: 0, tanks: 0, jeeps: 0, mortars: 0, snipers: 0, mgnests: 0, dogPacks: 0, planeGap: Infinity },
     brief: 'A battleship off the invasion beaches. The gunners on her anti-aircraft mounts face the mass air attacks: fighter-bombers, and pilots who mean to fly their aircraft into the ship. Shoot them down before they reach her.',
     waves: [

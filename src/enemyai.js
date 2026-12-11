@@ -1028,6 +1028,8 @@ export class EnemyAI {
           const caller = fighters.find((e) => e.alive && e.officer) || fighters.filter((e) => e.retreat).sort((a, b) => a.pos.distanceTo(this.playerPos) - b.pos.distanceTo(this.playerPos))[0];
           if (caller) { const d = caller.pos.distanceTo(this.playerPos); this.audio.cry(LOOK.foe, 'retreat', Math.max(0.12, Math.min(0.8, 1 - d / 160)), this.enemyPan(caller), caller.pers?.voice ?? 1, d); }
         }
+        // Red stars from out beyond the field: called off.
+        if (!MAP.ship) this.weather.signal(0xff4030, 'foe', 1);
         // And down our line, someone sees them go: "Push them back!"
         {
           const ours = this.stations.filter((st) => st.crew?.alive && !st.overrun), st = ours[(Math.random() * ours.length) | 0];

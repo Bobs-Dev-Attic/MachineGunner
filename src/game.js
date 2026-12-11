@@ -603,6 +603,25 @@ export class Game {
     this.hud.banner('ENEMY SMOKE', 1.5);
   }
 
+  /** How thick the smoke is at `p`, 0..1: the columns over fires and wrecks, drifting downwind
+   *  as they rise and spreading, and smoke screens low over the field (a flare passing through
+   *  one turns to a soft glow, weather.js). */
+  smokeAt(p) {
+    let best = 0;
+    const w = this.wind;
+    for (const f of this.fires) {
+      const screen = f.kind === 'screen';
+      if (!screen && !f.plume) continue;
+      const h = p.y - f.pos.y, top = screen ? 10 : 45 * f.scale;
+      if (h < 0 || h > top) continue;
+      const cx = f.pos.x + (w ? w.x : 0) * h * 0.35, cz = f.pos.z + (w ? w.z : 0) * h * 0.35;
+      const r = (screen ? 9 : 2.5 + h * 0.25) * f.scale;
+      const d2 = ((p.x - cx) ** 2 + (p.z - cz) ** 2) / (r * r);
+      if (d2 < 1) best = Math.max(best, (1 - d2) * (screen ? 0.9 : 0.7) * Math.min(1, f.life / 3) * (1 - h / top * 0.5));
+    }
+    return best;
+  }
+
   addFire(pos, life, scale = 1, kind = 'fire', follow = null) {
     if (this.fires.length >= MAX_FIRES) {
       const i = this.fires.findIndex((f) => f.life !== Infinity);
@@ -1261,6 +1280,8 @@ export class Game {
     this.hud.banner(`${st.name} OVERRUN!`, 2.5);
     this.notify('Enemy flanking along the line', 'bad');
     this.radio.overrun(st);
+    // A red star from the line: help, they're through.
+    this.weather.signal(0xff4030, 'ours', 1, st.pos);
     // Whoever is left at that nest pulls out, shouting it: "Fall back!"
     this.audio.shoutLine('FallBack', st.pos.distanceTo(this.playerPos), this.panOf(st.pos));
     for (const e of this.enemies) if (e.alive && e.target === st) e.target = this.pickStation(e.pos);

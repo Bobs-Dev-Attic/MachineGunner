@@ -41,6 +41,8 @@ export class Waves {
     // Night attacks run longer: more men come on through the dark.
     if (this.weather.night) this.toSpawn = Math.min(D.menCap || 90, Math.round(this.toSpawn * 1.25));
     this.spawnTimer = 0.5;
+    // Their signal to go: green stars, high over the field.
+    if (!MAP.ship) this.weather.signal(0x6cff70, 'foe', 1 + (Math.random() < 0.5 ? 1 : 0));
     // A nest's gunner calls it down the line as they come on: "Hold the line!"
     {
       const ours = this.stations.filter((st) => st.crew?.alive && !st.overrun), st = ours[(Math.random() * ours.length) | 0];

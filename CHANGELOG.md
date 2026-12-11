@@ -4,6 +4,23 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.37
+- **Heavy flak on some missions.** On the airborne nights of 6 June (Ham and Jam, Le Port,
+  The Piper), the Sicily drops (Ponte Grande, Primosole), Pointe du Hoc, Christmas at Bastogne
+  and off Okinawa (and now and then an endless battle at night with a raid going over) the sky
+  is full of it: flak bursting every few seconds, bigger and higher, red-gold flashes through
+  the cloud, streams of light flak tracer climbing from the ground far off, and more bombers.
+- **Flares that fly high.** New rockets climb 90-130 m on a long trail of smoke and sparks and
+  arc over the field. Ours go up at night among the Very lights; the enemy fires his from beyond
+  the field toward our wire.
+- **Signal stars**, by day as well as by night: green from the enemy's rear as each attack goes
+  in, red as it's called off, and a red star from a nest that's overrun.
+- **Through cloud and smoke**: any flare passing through a cloud, a smoke screen or the smoke
+  over a fire is hidden, and its light spreads into a soft glow moving through it until it
+  comes out the other side.
+- Fixed: a flare launched from close to the ground could go out the instant it was fired on a
+  fast device.
+
 ## 0.60.36
 - **Officers who get it wrong.** Your company commander, named on the radio as the battle
   starts, and the enemy officers who come up with the waves are each steady, green or nervous.

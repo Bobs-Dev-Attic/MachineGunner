@@ -222,6 +222,12 @@ a few are synthesized.
   of tiny fighters wheeling round each other with specks of tracer until one goes down
   smoking, and formations of bombers droning over toward the enemy's rear with flak around
   them (now and then one is hit and falls out of the formation).
+  On some missions it's a **heavy night (or day) of flak**: Ham and Jam, Le Port and The Piper
+  on 6 June, the Sicily drops at Ponte Grande and Primosole, Pointe du Hoc, Christmas at
+  Bastogne and off Okinawa, and now and then an endless battle at night with a raid going
+  over. Then the flak never lets up: clusters every few seconds, bigger and higher, each burst
+  a red-gold flash through the cloud and a flicker on the sky, streams of light flak tracer
+  climbing from the ground far off, and bomber streams coming over more often.
 - **Gliders** (from wave 4, by day or night, some waves): big plywood-and-canvas gliders
   come in silently over the line, only the rush of air giving them away, and land on open
   ground behind the nests. They skid to a stop and a section of 9 men (11 later in the war)
@@ -499,6 +505,13 @@ a few are synthesized.
   do), and on a night battle a house or two out on the field is already burning. The whole shell
   of the house goes up in flames, sparks and a column of smoke, lighting the ground and the walls
   round it at night, and after a couple of minutes it burns down to a glowing ruin.
+- **Rockets and signal stars**: rockets climb 90-130 m on a long trail of smoke and sparks and
+  arc over the field, burning nearly all the way down: ours at night among the Very lights, and
+  the enemy's from beyond the field toward our wire. By day or night their signals go up too:
+  green stars as an attack goes in, red as it's called off, and a red star from a nest that's
+  overrun. A flare that passes through cloud or thick smoke (a smoke screen, the column over a
+  fire) is lost from sight and its light spreads into a soft glow moving through the murk, until
+  it comes out the other side.
 - **Star shells**: every half minute or so at night the guns behind our line put a star shell
   over the field. It bursts high with a crack and a puff of smoke, and a big flare drifts down on its
   parachute for half a minute, lighting the whole field, washing out the stars and turning the

@@ -7,6 +7,11 @@
 // then one is hit and falls out of the formation.
 //
 // All of it is drawn small and hazed, inside the sky dome, so it reads as miles away.
+//
+// Heavy flak (a mission's `heavyFlak`, or now and then an endless battle at night with a raid
+// going over): the barrage never lets up. Clusters every few seconds, bigger and higher, the
+// bursts flickering on the night sky, streams of light flak tracer climbing from the ground far
+// off, and bomber streams coming over more often.
 import * as THREE from 'three';
 
 const _v = new THREE.Vector3(), _c = new THREE.Color();
@@ -43,10 +48,19 @@ export class SkyWar {
     this.flakT = rnd(6, 18);
     this.fightT = rnd(25, 70);
     this.bomberT = rnd(40, 100);
+    this.streamT = rnd(3, 8);
+    this.raid = null; // decided once the battle's light is known (see heavy)
   }
 
   get on() { return this.game.opts.skyWar !== false && !this.game.mission?.noSkyWar; }
   get night() { return this.game.weather.cur.night > 0.5; }
+  /** A heavy night (or day) of flak: the mission says so, or a raid is going over this battle. */
+  get heavy() {
+    const g = this.game;
+    if (g.mission?.heavyFlak) return true;
+    if (this.raid == null && g.time > 1) this.raid = g.mode !== 'campaign' && g.weather.tgt.night > 0.5 && Math.random() < 0.2;
+    return !!this.raid;
+  }
 
   /** Haze a silhouette into the sky, the more the farther and the thicker the weather. */
   tint() {
@@ -67,23 +81,28 @@ export class SkyWar {
   burst(pos) {
     const g = this.game;
     const flash = new THREE.Mesh(this.ico, this.flashMat);
-    flash.position.copy(pos); flash.scale.setScalar(2);
+    // A heavy night of it: each burst a bright red-gold flash, seen through the cloud.
+    const big = this.heavy && this.night;
+    flash.position.copy(pos); flash.scale.setScalar(big ? 3 : 2);
     this.root.add(flash);
-    this.puffs.push({ m: flash, t: 0, life: 0.2, s0: 2, s1: 4, flash: true });
+    this.puffs.push({ m: flash, t: 0, life: big ? 0.3 : 0.2, s0: big ? 3 : 2, s1: big ? 7.5 : 4, flash: true });
     const puff = new THREE.Mesh(this.ico, this.puffMat);
     puff.position.copy(pos); puff.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     this.root.add(puff);
     this.puffs.push({ m: puff, t: 0, life: rnd(8, 12), s0: 1.2, s1: rnd(8, 11), drift: true });
     const d = pos.distanceTo(g.playerPos) * 3;   // drawn near, heard as far as it looks
     g.audio.flak?.(d, g.panOf(pos));
+    // At night each burst flickers on the sky and the cloud.
+    if (this.night && g.booms) g.booms.sky = Math.min(1, g.booms.sky + (this.heavy ? 0.05 : 0.025));
   }
 
   /** A few rounds of flak somewhere over the enemy side, or round a formation. */
   flakCluster(at = null) {
     const g = this.game, P = g.playerPos;
-    const n = at ? 1 + (Math.random() * 2 | 0) : 3 + (Math.random() * 4 | 0);
-    const cx = at ? at.x : P.x + rnd(-200, 200), cz = at ? at.z : P.z - rnd(120, 240);
-    const cy = at ? at.y : P.y + rnd(110, 180);
+    const heavy = this.heavy;
+    const n = at ? 1 + (Math.random() * (heavy ? 4 : 2) | 0) : heavy ? 6 + (Math.random() * 7 | 0) : 3 + (Math.random() * 4 | 0);
+    const cx = at ? at.x : P.x + rnd(-200, 200), cz = at ? at.z : P.z - rnd(heavy ? 60 : 120, 240);
+    const cy = at ? at.y : P.y + (heavy ? rnd(150, 215) : rnd(110, 180));
     // Now and then you hear the guns themselves, far off on the enemy side.
     if (!g.over && Math.random() < 0.4) g.audio.aaFire?.(rnd(650, 950), THREE.MathUtils.clamp((cx - P.x) / 250, -0.8, 0.8));
     for (let i = 0; i < n; i++) {
@@ -171,13 +190,28 @@ export class SkyWar {
     }
   }
 
-  tracer(from, vel, delay) {
+  tracer(from, vel, delay, life = 0.7) {
     const m = new THREE.Mesh(this.tracerGeo, this.tracerMat);
     const d = _v.copy(vel).normalize();
     m.position.copy(from); m.lookAt(_v.copy(from).add(d));
     m.visible = false;
     this.root.add(m);
-    this.tracers.push({ m, v: d.clone().multiplyScalar(90).add(vel), t: -delay, life: 0.7 });
+    this.tracers.push({ m, v: d.clone().multiplyScalar(90).add(vel), t: -delay, life });
+  }
+
+  /** Light flak hosing up from the ground far off: a stream of tracer climbing and fading. */
+  tracerStream() {
+    const P = this.game.playerPos;
+    const from = new THREE.Vector3(P.x + rnd(-230, 230), P.y + rnd(0, 6), P.z - rnd(150, 240));
+    this.keepIn(from);
+    const a = rnd(-0.5, 0.5), el = rnd(0.95, 1.3);
+    const n = 8 + (Math.random() * 10 | 0);
+    for (let i = 0; i < n; i++) {
+      // The gunner swings his gun a little as he fires: the stream bends across the sky.
+      const sw = a + i * rnd(-0.012, 0.025), e2 = el + i * rnd(-0.01, 0.01);
+      const v = new THREE.Vector3(Math.sin(sw) * Math.cos(e2), Math.sin(e2), -0.25 * Math.cos(e2)).multiplyScalar(20);
+      this.tracer(from, v, i * rnd(0.09, 0.16), 1.6);
+    }
   }
 
   // ------------------------------------------------------------------ bombers
@@ -276,13 +310,15 @@ export class SkyWar {
     this.tint();
     const night = this.night;
     // What comes along next.
-    if ((this.flakT -= dt) <= 0) { this.flakT = night ? rnd(10, 25) : rnd(14, 40); this.flakCluster(); }
+    const heavy = this.heavy;
+    if ((this.flakT -= dt) <= 0) { this.flakT = heavy ? (night ? rnd(1.5, 4) : rnd(3, 7)) : night ? rnd(10, 25) : rnd(14, 40); this.flakCluster(); }
+    if (heavy && night && (this.streamT -= dt) <= 0) { this.streamT = rnd(2.5, 7); this.tracerStream(); }
     if ((this.fightT -= dt) <= 0) {
       this.fightT = rnd(70, 150);
       if (!night && this.fights.length === 0) this.startFight();
     }
     if ((this.bomberT -= dt) <= 0) {
-      this.bomberT = rnd(110, 220);
+      this.bomberT = heavy ? rnd(45, 90) : rnd(110, 220);
       if (this.flights.length === 0) this.startFlight();
     }
     if (this.pending) {

@@ -306,6 +306,18 @@ export class Sky {
    * horizon, zenith (Colors), sunDir, sunCol, sunVis (0..1 disc), glow, moonDir, moonVis,
    * stars (0..1), cover (0..1 cloud cover), cloudCol, mist (0..1), mistCol, haze, wind (Vector3).
    */
+  /** How deep inside a cloud `p` is, 0 (clear air) to 1 (its heart), by the cloud's opacity. */
+  cloudAt(p) {
+    let best = 0;
+    for (let i = 0; i < (this.nVis || 0); i++) {
+      const o = this.vis[i], dy = (p.y - o.y) / o.h;
+      if (dy > 1 || dy < -1) continue;
+      const dx = p.x - o.x, dz = p.z - o.z, rr = (dx * dx + dz * dz) / (o.r * o.r) + dy * dy;
+      if (rr < 1) best = Math.max(best, (1 - rr) * Math.min(1, o.op * 2));
+    }
+    return best;
+  }
+
   update(dt, camera, s) {
     const u = this.uniforms;
     camera.getWorldPosition(_v);
@@ -342,6 +354,9 @@ export class Sky {
     const heading = Math.atan2(s.wind.z, s.wind.x), ws = Math.hypot(s.wind.x, s.wind.z);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const counts = new Map();
+    // The clouds out now, kept for cloudAt(): a flare passing through one (weather.js).
+    const vis = (this.vis ||= this.clouds.map(() => ({ x: 0, y: 0, z: 0, r: 1, h: 1, op: 1 })));
+    let nv = 0;
     for (const c of this.clouds) {
       const K = this.KINDS[c.kind], high = c.kind === 'cirrus' || c.kind === 'alto';
       const a = heading + (high ? 0.3 : 0); // the wind aloft veers
@@ -364,6 +379,10 @@ export class Sky {
       m4.compose(p.set(c.x, c.y - (c.kind === 'cumulus' ? cover * 12 : 0), c.z), q, sc.set(c.sx * big, c.sy * big * thick, c.sz * big));
       const mesh = K.meshes[c.mesh], n = counts.get(mesh) || 0;
       mesh.setMatrixAt(n, m4); counts.set(mesh, n + 1);
+      if (c.kind !== 'tower' && c.kind !== 'cirrus') {
+        const o = vis[nv++];
+        o.x = p.x; o.y = p.y; o.z = p.z; o.r = Math.max(sc.x, sc.z) * 0.8; o.h = sc.y * 0.75; o.op = this.cloudMats[c.kind].opacity;
+      }
       if (c.kind === 'alto' && c.streak < mix.virga && c.mesh !== 3) { // virga (not under the smooth lenses)
         m4.compose(p.set(c.x, c.y - c.sy * 0.35, c.z), q, sc.set(c.sx * 0.55, c.fall, c.sz * 0.5));
         const k = counts.get(this.virga) || 0; this.virga.setMatrixAt(k, m4); counts.set(this.virga, k + 1);
@@ -374,6 +393,7 @@ export class Sky {
       }
     }
     for (const m of this.cloudMeshes) { m.count = counts.get(m) || 0; m.instanceMatrix.needsUpdate = true; }
+    this.nVis = nv;
 
     // Ground mist.
     this.mistK += (s.mist - this.mistK) * Math.min(1, dt * 0.4);
