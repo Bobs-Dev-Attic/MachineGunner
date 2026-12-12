@@ -4,6 +4,10 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.49
+- **Long-range hits lose their force from 120 m** (was 100 m), reaching a bit over half at
+  200 m: a head shot now kills outright out to 120 m.
+
 ## 0.60.48
 - **A clearer view over the parapet.** The hand-piled sandbags (and the stone walls in the
   desert) had come out too tall in places, built up where the ground rises in front of the nest
