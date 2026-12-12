@@ -13,6 +13,14 @@ function restrictedRegion() {
   } catch { return false; }
 }
 
+/** The device is set to French (fr, fr-FR, fr-CA, ...). */
+export function frenchLocale() {
+  try {
+    const langs = (typeof navigator !== 'undefined' && (navigator.languages || [navigator.language])) || [];
+    return langs.length > 0 && /^fr\b/i.test(langs[0] || '');
+  } catch { return false; }
+}
+
 /** The arcade rules, all on by default (game.js re-exports this). */
 export const ARCADE_DEFAULTS = { infAmmo: true, noHeat: true, fastReload: true, infArty: true, infFlares: true, regen: true };
 

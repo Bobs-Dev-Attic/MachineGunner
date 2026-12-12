@@ -81,6 +81,7 @@ shout_fallback1-5.mp3 ("Fall back!"), shout_fallback6-10.mp3 ("Retreat!"), shout
 shout_reloadnow1-5.mp3 ("Reload!"), shout_watch1-5.mp3 ("Watch the line!"),
 shout_herethey1-5.mp3 ("Here they come!"), shout_bursts1-5.mp3 ("Short controlled bursts!"),
 shout_range1000/900/800/700/600/500/400/300/200/100/50.mp3 ("Enemy, 1,000 yards!" ... "Enemy, 50 yards!").
+shout_rangefr<metres>_<take>.mp3: the same from a French spotter in metres, 1,000 to 50, one to seven takes of each.
 shout_fire1-5.mp3 ("Fire!"), shout_fireatwill1-3.mp3 ("Fire at will!"), shout_armor1-5.mp3 ("Enemy armor!"),
 shout_tank1-5.mp3 ("Enemy tank!").
 cry_de1-5.mp3 ("Angriff!"), cry_decharge1-5.mp3 ("Angreifen!"), cry_deretreat1-5.mp3 ("Rückzug!").

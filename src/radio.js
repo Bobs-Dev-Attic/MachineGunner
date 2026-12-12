@@ -5,6 +5,7 @@
 // Messages queue up and go out one at a time with a burst of static; each kind of call has its
 // own cooldown so the net doesn't drown the battle.
 import { LOOK } from './soldier.js';
+import { frenchLocale } from './options.js';
 import { matchCues, repeatRule, clockCall } from './radiocues.js';
 
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -206,7 +207,9 @@ export class Radio {
       }
     }
     const me = g.station;
-    if (me && me.crew.alive && !g.over) this.soon(0.2, 'line', 'Range' + y, me);
+    // French troops (or a French-language device): the French spotter, in metres, where he has the call.
+    const fr = (LOOK.kit === 'french' || frenchLocale()) && g.audio.samples['shoutRangeFr' + y];
+    if (me && me.crew.alive && !g.over) this.soon(0.2, 'line', (fr ? 'RangeFr' : 'Range') + y, me);
   }
 
   /** A nest reloading in the fight: about one in three is called in. */

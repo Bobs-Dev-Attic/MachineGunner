@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.45
+- **A French spotter** calls the range in metres, 1,000 down to 50 (several takes of each), on
+  the French missions and when your device is set to French. Everywhere else it's the English
+  spotter in yards as before.
+
 ## 0.60.44
 - **More voices on the line:**
   - "Watch the line!" in the lull between waves, a few seconds before the next one;
