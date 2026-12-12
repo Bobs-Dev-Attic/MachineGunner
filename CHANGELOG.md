@@ -4,6 +4,11 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.46
+- **SIGHTS tighten your grouping**: aimed through the sights, your rounds scatter about a third
+  less. The first rounds of a burst now hit a man at 150 m about 85% of the time (56% from the
+  hip); long, hot bursts still spray, a little less.
+
 ## 0.60.45
 - **A French spotter** calls the range in metres, 1,000 down to 50 (several takes of each), on
   the French missions and when your device is set to French. Everywhere else it's the English
