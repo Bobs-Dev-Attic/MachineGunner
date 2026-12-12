@@ -1006,7 +1006,13 @@ export class Game {
         return;
       }
       this.particles.blood(p, dir);
-      const dmg = ud.part === 'head' ? 200 : ud.part === 'torso' ? 55 : 34;
+      // At long range a round has lost some of its force and seldom strikes square: past about
+      // 100 m it does less (a bit over half from 180 m), and a man not yet hurt is more often left
+      // wounded, down or limping and bleeding, than killed outright. A wounded man can still be
+      // finished off at any range.
+      const far = THREE.MathUtils.clamp(((hit.distance ?? 0) - 100) / 80, 0, 1);
+      let dmg = (ud.part === 'head' ? 200 : ud.part === 'torso' ? 55 : 34) * (1 - 0.45 * far);
+      if (far > 0 && enemy.hp > (enemy.hp0 || 100) * 0.6 && enemy.hp - dmg <= 0 && Math.random() < 0.85 * far) dmg = Math.max(0, enemy.hp - (8 + Math.random() * 12));
       enemy.hp -= dmg;
       enemy.suppress += 1.2;
       if (mine) { this.audio.hitMarker(); this.hud.hitMarker(enemy.hp <= 0); }

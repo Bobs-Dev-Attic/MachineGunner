@@ -4,6 +4,14 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.47
+- **Long-range hits wound more than they kill.** Past about 100 m a round has lost some of its
+  force: it does less (a bit over half from 180 m), and a man who isn't hurt yet is usually
+  left wounded, down or limping and bleeding, rather than killed outright. A head shot still
+  kills at 100 m; at 180 m it's more likely a wound. A man already hurt can be finished off at
+  any range, and the badly bleeding die within a few seconds unless a stretcher party reaches
+  them. The same goes for the other nests' gunners.
+
 ## 0.60.46
 - **SIGHTS tighten your grouping**: aimed through the sights, your rounds scatter about a third
   less. The first rounds of a burst now hit a man at 150 m about 85% of the time (56% from the

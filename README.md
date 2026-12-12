@@ -63,7 +63,7 @@ a few are synthesized.
 - **Wide traverse**: every gun swings about 100° either side of straight ahead, so a nest
   can fire across the front of its neighbours. AI gunners turn on attackers closing on
   another nest, and hold fire when one of our own nests is in the line of fire.
-- **SIGHTS** zooms in for long-range shots, and your rounds group about a third tighter through them. **ARTY** calls an 8-shell barrage onto the
+- **SIGHTS** zooms in for long-range shots, and your rounds group about a third tighter through them. Past about 100 m a hit does less, and an unhurt man is usually wounded rather than killed outright. **ARTY** calls an 8-shell barrage onto the
   spot your gun is aimed at (never closer than about 20 m in front of our line); one charge
   per wave cleared.
 - **AIR** (or C) calls in a pair of our fighters. They come in low from behind our line,
