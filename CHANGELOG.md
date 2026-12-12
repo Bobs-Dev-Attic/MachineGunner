@@ -4,6 +4,15 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.48
+- **A clearer view over the parapet.** The hand-piled sandbags (and the stone walls in the
+  desert) had come out too tall in places, built up where the ground rises in front of the nest
+  and with spare bags on top. A wall now never stands higher than its courses would on the
+  flat: any bag that would rise above that sits lower in the ground, and the spares go only
+  where they stay below it. The view from the gun clears the wall by 0.75-0.95 m on every map.
+- **Bunkers and dugouts** (the forest's log dugouts, palm-log and concrete bunkers): the roof is
+  higher and the firing slit wider, so they frame the field instead of closing it in.
+
 ## 0.60.47
 - **Long-range hits wound more than they kill.** Past about 100 m a round has lost some of its
   force: it does less (a bit over half from 180 m), and a man who isn't hurt yet is usually

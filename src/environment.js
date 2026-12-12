@@ -403,7 +403,9 @@ export function createEnvironment(scene, world, groundMaterial) {
     const concrete = kind === 'bunker';
     const wallMat = lam(concrete ? 0x8d8a80 : kind === 'palmlogs' ? 0x6e5a3e : 0x5a4a34);
     const topMat = lam(concrete ? 0x847f74 : snowy ? 0xe6eaec : kind === 'palmlogs' ? 0x4b4a2a : 0x4a3f2a);
-    const F = -2.3, B = 2.5, S = 3.1, O = 2.6, R = 1.85, SILL = 0.5, D = -0.6;
+    // R (the roof) high and O (half the slit) wide enough that the roof and the corners frame the
+    // view from the gun rather than close it in.
+    const F = -2.3, B = 2.5, S = 3.1, O = 2.85, R = 2.3, SILL = 0.5, D = -0.6;
     const logGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 6);
     const solid = (m) => { root.add(m); props.push(m); m.updateMatrixWorld(true); };
     const body = (cx, cz, len, h, th, ry, y0) => {
@@ -462,6 +464,11 @@ export function createEnvironment(scene, world, groundMaterial) {
     // From a stream of its own, so the rest of the map's scenery stays where it was.
     const ur = mulberry32(MAP.seed + 900 + si);
     const lay = [];                               // what's been laid so far: [x, z, top]
+    // However the ground lies, the wall is never built higher than its courses would stand on the
+    // flat: a bag that would rise above that is set lower into the ground instead, so the gunner
+    // still sees over it.
+    const courses = Math.max(0, ...layouts[si].filter((q) => !q.lie).map((q) => q.layer));
+    const capTop = g0 - 0.02 + courses * (MAP.sangar ? 0.24 : 0.18) + 0.19 * (MAP.sangar ? 1.8 : 1.12);
     const topAt = (x, z, r) => { let t = -Infinity; for (const q of lay) if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < r * r) t = Math.max(t, q[2]); return t; };
     for (const b of layouts[si]) {
       {
@@ -488,6 +495,8 @@ export function createEnvironment(scene, world, groundMaterial) {
           tmp.rotation.x += (srng() - 0.5) * 0.25; tmp.rotation.z += (srng() - 0.5) * 0.3; tmp.rotation.y += (srng() - 0.5) * 0.4;
           tmp.scale.set(0.95 + srng() * 0.35, 1.3 + srng() * 0.5, 1.1 + srng() * 0.4);
         }
+        const over = tmp.position.y + 0.19 * tmp.scale.y - capTop;
+        if (over > 0 && !b.lie) tmp.position.y -= over;
         lay.push([X, Z, tmp.position.y + 0.19 * tmp.scale.y * 0.96]); // its top: what the next course sits on
         tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix);
         bags.setColorAt(nb, stone ? stoneCol[(srng() * 4) | 0] : bagCol);
@@ -504,6 +513,7 @@ export function createEnvironment(scene, world, groundMaterial) {
         tmp.position.set(X, Math.max(topAt(X, Z, 0.45), heightAt(X, Z)) - 0.02, Z);
         tmp.rotation.set((ur() - 0.5) * 0.25, ur() * Math.PI * 2, (ur() - 0.5) * 0.35, 'YXZ');
         tmp.scale.set(0.95 + ur() * 0.15, 0.75 + ur() * 0.15, 1.05 + ur() * 0.15);
+        if (tmp.position.y + 0.19 * tmp.scale.y > capTop) continue; // not where it would stand above the wall
         tmp.updateMatrix(); bags.setMatrixAt(nb, tmp.matrix); bags.setColorAt(nb, bagCol);
         nestBags.push({ st: si, i: nb, layer: 9, matrix: tmp.matrix.clone(), pos: tmp.position.clone(), hp: 10, max: 10, stone: false, alive: true });
         nb++;
