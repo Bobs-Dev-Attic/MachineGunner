@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.50
+- **Long bursts scatter less steeply.** Holding the trigger, your rounds now stay fairly tight
+  for the first dozen or so and spread out more as the burst goes on, and a hot barrel adds a
+  little less: ten rounds into a burst, about 38% hit a man at 100 m (was 26%); a long hot burst
+  still sprays, a little less than before.
+
 ## 0.60.49
 - **Long-range hits lose their force from 120 m** (was 100 m), reaching a bit over half at
   200 m: a head shot now kills outright out to 120 m.

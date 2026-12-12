@@ -863,7 +863,9 @@ export class Game {
 
     // Hitscan from crosshair with spread from heat and sustained fire.
     // Through the SIGHTS, braced and taking care, the rounds group about a third tighter.
-    const spread = (0.003 + this.sustained * 0.011 + this.heat * 0.012) * (1 - 0.35 * (this.zoomT || 0));
+    // Holding the trigger, the gun walks off slowly at first and faster as the burst goes on
+    // (the first dozen rounds stay fairly tight); a hot barrel opens it up a little more.
+    const spread = (0.003 + 0.009 * this.sustained ** 1.6 + this.heat * 0.010) * (1 - 0.35 * (this.zoomT || 0));
     const origin = this.camera.getWorldPosition(new THREE.Vector3());
     this.camera.getWorldDirection(_dir);
     _dir.x += (Math.random() - 0.5) * spread * 2; _dir.y += (Math.random() - 0.5) * spread * 2; _dir.z += (Math.random() - 0.5) * spread * 2;
