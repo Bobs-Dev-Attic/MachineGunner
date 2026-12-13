@@ -4,6 +4,12 @@ Every push to the default branch is built by CI and published as a numbered buil
 (`build-N`). The version below is set in `package.json`; bump it and add a section here
 when a change ships. The game shows this file under its version on the home page.
 
+## 0.60.51
+- **Veteran gunners shoot a little straighter.** An experienced crew's rounds group up to 15%
+  tighter and the gun is held a little steadier, so a veteran nest now hits more often at
+  range: about a third of its rounds on a man at 70 m (was a fifth). Green and average crews
+  are unchanged.
+
 ## 0.60.50
 - **Long bursts scatter less steeply.** Holding the trigger, your rounds now stay fairly tight
   for the first dozen or so and spread out more as the burst goes on, and a hot barrel adds a

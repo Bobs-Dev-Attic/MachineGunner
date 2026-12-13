@@ -397,7 +397,10 @@ export class Station {
     // Ordered to cease fire: he waits on the gun, finger off the trigger.
     if (this.holdT > 0) { this.holdT -= dt; this.target = null; this.burst = 0; }
     // Lay the gun: turn rate and steadiness come from skill; pressure and heat make it worse.
-    const shake = 0.003 + (1 - c.skill) * 0.016 + Math.min(1, this.pressure) * 0.01 + this.heat * 0.006;
+    // A veteran's hands are steadier and his rounds group a little tighter (up to 15%).
+    const vet = 1 - 0.15 * Math.max(0, (c.exp - 0.6) / 0.4);
+    this.vet = vet;
+    const shake = (0.003 + (1 - c.skill) * 0.016 + Math.min(1, this.pressure) * 0.01 + this.heat * 0.006) * vet;
     this.err.x = this.err.x * 0.92 + (Math.random() - 0.5) * shake;
     this.err.y = this.err.y * 0.92 + (Math.random() - 0.5) * shake * 0.6;
     let onTarget = false;
@@ -505,7 +508,8 @@ export class Station {
     const cov = !!(t && t.cover);
     const spread = (c.trait === 'eagle' ? 0.0025 : 0.004) + (1 - c.skill) * 0.01 + this.heat * 0.01 + (t && t.e && t.e.team ? 0.014 : 0) + (1 - game.weather.visibility) * 0.008
       + (cov ? 0.008 : 0); // sweeping the area rather than picking off one man
-    _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
+    const spreadV = spread * (this.vet ?? 1);
+    _d.x += (Math.random() - 0.5) * spreadV * 2; _d.y += (Math.random() - 0.5) * spreadV * 2; _d.z += (Math.random() - 0.5) * spreadV * 2;
     _d.normalize();
     const origin = _v.clone();
     if (Math.random() < 0.3) game.particles.muzzleSmoke(origin, _d);
